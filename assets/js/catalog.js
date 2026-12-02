@@ -366,6 +366,22 @@ function openPetPurchase(pet){
  panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 
+let sellerAwayBanner=null;
+async function loadSellerPresence(){
+ try{
+  const {data,error}=await supabase.from("shop_settings").select("seller_absent").eq("id",1).maybeSingle();
+  if(error)throw error;
+  const absent=Boolean(data?.seller_absent);
+  if(!sellerAwayBanner){
+   sellerAwayBanner=document.createElement("aside");
+   sellerAwayBanner.className="seller-away-banner";
+   sellerAwayBanner.setAttribute("role","status");
+   sellerAwayBanner.innerHTML="<span class=\"seller-away-moon\" aria-hidden=\"true\">🌙</span><span><strong>A vendedora está ausente neste momento.</strong><span class=\"seller-away-message\">Você pode encomendar agora e aguardar a disponibilidade ou voltar mais tarde. 💙</span></span>";
+   document.querySelector(".catalog-shell")?.insertBefore(sellerAwayBanner,document.querySelector(".catalog-controls"));
+  }
+  sellerAwayBanner.hidden=!absent;
+ }catch(error){console.warn("Não foi possível consultar o aviso de ausência:",error);}
+}
 async function loadCatalog() {
   if (!isSupabaseConfigured) {
     count.textContent = "Configuração pendente";
@@ -535,3 +551,5 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
 
 loadCustomerOrders();
 loadCatalog();
+loadSellerPresence();
+window.setInterval(loadSellerPresence,30000);
