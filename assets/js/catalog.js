@@ -119,7 +119,7 @@ function openCart() {
         return pet.name + " " + (pet.variation || "Normal") + " × " + quantity +
           " — " + money(Number(pet.price) * quantity);
       });
-      const emailItems = itemLines.join("\\n");
+      const emailItems = itemLines.join("\n");
       try {
         if (!window.emailjs) throw new Error("EmailJS não está carregado.");
         await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID, {
