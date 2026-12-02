@@ -75,7 +75,7 @@ async function loadCatalog() {
   }
 
   count.textContent = "Carregando catálogo...";
-  const { data, error } = await supabase.functions.invoke("public-catalog", { method: "GET" });
+  const { data, error } = await supabase.functions.invoke("smart-worker", { method: "GET" });
   if (error) {
     count.textContent = "Não foi possível carregar";
     let detail = error.message || "Erro sem mensagem";
