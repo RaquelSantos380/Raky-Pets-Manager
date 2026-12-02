@@ -266,10 +266,13 @@ const header=document.querySelector(".site-header");
 const accountButton=document.createElement("button");
 accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar com Google';
 header.append(accountButton);
+const ordersToggle=document.createElement("button");
+ordersToggle.type="button";ordersToggle.className="orders-toggle";ordersToggle.textContent="Meus pedidos";ordersToggle.setAttribute("aria-expanded","false");
 const accountArea=document.createElement("section");
-accountArea.className="customer-account";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><button type="button" class="account-refresh" hidden>↻</button></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
-document.querySelector(".catalog-shell").append(accountArea);
+accountArea.className="customer-account";accountArea.hidden=true;
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><button type="button" class="account-refresh" hidden>↻ Atualizar</button></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
+document.querySelector(".catalog-shell").after(ordersToggle,accountArea);
+ordersToggle.addEventListener("click",()=>{const opening=accountArea.hidden;accountArea.hidden=!opening;ordersToggle.setAttribute("aria-expanded",String(opening));if(opening&&signedInUser)loadCustomerOrders();});
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
@@ -280,15 +283,19 @@ async function loadCustomerOrders(){
  if(!signedInUser){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos";
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
- const {data,error}=await supabase.from("orders").select("id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("orders").select("id,pet_id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
  customerOrders.replaceChildren();
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  if(!data?.length){customerOrders.append(orderNode("p","account-empty","Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer."));return;}
  for(const order of data){
   const card=orderNode("article","customer-order-card");
   const top=orderNode("div","customer-order-top");
-  top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleString("pt-BR")));
-  card.append(top,orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(order.pet_price))),orderNode("p","customer-order-status",orderStatusLabels[order.status]||order.status));
+  top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
+  const summary=orderNode("div","customer-order-summary");
+  const petImage=orderNode("img","customer-order-image");const matchingPet=pets.find(p=>p.id===order.pet_id);if(matchingPet?.image_url){petImage.src=matchingPet.image_url;petImage.alt=order.pet_name;}else{petImage.hidden=true;}
+  const details=orderNode("div","customer-order-details");details.append(orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",money(order.pet_price)));
+  summary.append(petImage,details);
+  card.append(top,summary,orderNode("p","customer-order-status",orderStatusLabels[order.status]||order.status));
   const historyButton=orderNode("button","account-history-button","Ver histórico");historyButton.type="button";
   historyButton.addEventListener("click",async()=>{
    historyButton.disabled=true;
@@ -314,7 +321,7 @@ refreshOrders.addEventListener("click",loadCustomerOrders);
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;window.setTimeout(loadCustomerOrders,0);}
+ if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
  else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
