@@ -8,7 +8,7 @@ const grid=document.querySelector("#admin-pet-grid"), search=document.querySelec
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
-let currentUser=null, pets=[], adminFunctionResult=null;
+let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
 function showDashboard(){loginView.hidden=true;dashboardView.hidden=false;status.textContent="Conectado. Verificação da função de administrador: "+(adminFunctionResult===null?"não disponível":String(adminFunctionResult))+". Alterações salvas como rascunho só aparecem no catálogo depois da publicação.";}
@@ -138,20 +138,22 @@ function openEditor(pet=null, initialFile=null){
 
 const orderLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
-async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;await loadOrders();}
+async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function loadOrders(){
- ordersStatus.textContent="Carregando pedidos...";ordersList.replaceChildren();
+ ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
  const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
- if(!data?.length){ordersStatus.textContent="Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.";return;}
- const petIds=[...new Set(data.map(order=>order.pet_id).filter(Boolean))];
+ const completedStatuses=["delivered","cancelled"];
+ const visibleOrders=(data||[]).filter(order=>showingOrderHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
+ if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
+ const petIds=[...new Set(visibleOrders.map(order=>order.pet_id).filter(Boolean))];
  let petImages={};
  if(petIds.length){
   const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);
   for(const pet of petRows||[])petImages[pet.id]=pet.image_url;
  }
- ordersStatus.textContent=data.length+" pedido(s) encontrado(s).";
- for(const order of data){
+ ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
+ for(const order of visibleOrders){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":"")),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
   const petHeading=node("div","admin-order-pet-heading");
@@ -201,4 +203,5 @@ search.addEventListener("input",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
+document.querySelector("#admin-history-button").addEventListener("click",()=>{showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
