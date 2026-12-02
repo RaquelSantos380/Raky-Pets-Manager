@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f7f2">
+<meta name="description" content="Catálogo de pets disponíveis."><title>Catálogo | Raky Pets</title>
+<link rel="stylesheet" href="assets/css/catalog.css"></head>
+<body>
+<header class="site-header"><a class="brand" href="./"><span class="brand-mark">✿</span> Raky Pets</a><span class="header-note">Catálogo de pets</span></header>
+<main class="catalog-shell"><section class="intro"><p class="eyebrow">ADOPT ME · INVENTÁRIO</p><h1>Pets disponíveis</h1><p class="intro-copy">Confira os pets, valores e disponibilidades.</p></section>
+<section class="catalog-controls"><label class="search-field"><span class="sr-only">Pesquisar pet</span><input id="search-input" type="search" placeholder="Pesquisar pet..."></label>
+<label><span class="sr-only">Variação</span><select id="variation-filter"><option value="">Todas as variações</option><option>N</option><option>NR</option><option>NF</option><option>NFR</option><option>M</option><option>MFR</option><option value="normal">Normal</option></select></label>
+<label><span class="sr-only">Ordenação</span><select id="sort-filter"><option value="name">Nome: A–Z</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label></section>
+<p id="results-count" class="catalog-meta" aria-live="polite">Carregando catálogo...</p><section id="pet-grid" class="pet-grid" aria-live="polite"><div class="state-card">O catálogo será ativado após a conexão com o banco de dados.</div></section></main>
+<footer class="site-footer">Raky Pets · Catálogo informativo</footer><script type="module" src="assets/js/catalog.js"></script></body></html>
