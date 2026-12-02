@@ -96,6 +96,7 @@ function openCart() {
       form.remove();
       const summary = document.createElement("p"); summary.className = "payment-summary";
       summary.textContent = customer.value.trim() + " · Roblox: " + nick.value.trim() + " · Total: " + money(total) + (createdOrderCodes.length ? " · Pedido: " + createdOrderCodes.join(", ") : "");
+      const friendLink = document.createElement("a"); friendLink.className = "roblox-friend-action"; friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile"; friendLink.target = "_blank"; friendLink.rel = "noopener"; friendLink.textContent = "＋ Enviar pedido de amizade no Roblox";
       const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix (celular): " + PIX_KEY;
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
       copy.onclick = async () => { try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; } catch { copy.textContent = "Chave Pix: " + PIX_KEY; } };
@@ -116,7 +117,7 @@ function openCart() {
         }
       });
       const pixHint = document.createElement("p"); pixHint.className = "payment-hint"; pixHint.textContent = "Depois de fazer o Pix, toque no botão abaixo. A entrega acontece após a conferência.";
-      panel.append(summary, pix, copy, pixHint, paid);
+      panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = completed ? completed + " pedido(s) foram enviados. Ocorreu um erro no próximo: " + error.message : "Não foi possível enviar: " + error.message;
       send.disabled = false; send.textContent = "Tentar novamente";
@@ -210,6 +211,7 @@ function openPetPurchase(pet){
  const intro=document.createElement("p");intro.textContent="Preencha seus dados para solicitar este pet. O pedido só será confirmado após conferirmos o pagamento.";
  const pix=document.createElement("div");pix.className="pix-box";pix.textContent="Chave Pix (celular): "+PIX_KEY;
  const copy=document.createElement("button");copy.type="button";copy.className="secondary-action";copy.textContent="Copiar chave Pix";copy.onclick=async()=>{try{await navigator.clipboard.writeText(PIX_KEY);copy.textContent="Chave copiada!";}catch{copy.textContent="Copie: "+PIX_KEY;}};
+ const friendLink=document.createElement("a");friendLink.className="roblox-friend-action";friendLink.href="https://www.roblox.com/pt/users/3259941596/profile";friendLink.target="_blank";friendLink.rel="noopener";friendLink.textContent="＋ Enviar pedido de amizade no Roblox";
  const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
  const form=document.createElement("form");form.className="purchase-form";
  const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
@@ -222,7 +224,7 @@ function openPetPurchase(pet){
  try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
  }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
- panel.append(close,title,price,intro,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
+ panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 
 async function loadCatalog() {
