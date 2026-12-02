@@ -26,3 +26,7 @@
 .pet-editor-details{display:grid;gap:13px}.pet-editor-details[hidden]{display:none}
 
 .admin-order-pet-heading{display:flex;align-items:center;gap:10px;min-width:0}.admin-order-pet-image{width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:9px;background:#f1f5ef;border:1px solid var(--line)}.admin-order-pet-heading h3{min-width:0}
+
+
+/* Acesso discreto ao histórico */
+.history-quiet-button{min-height:34px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--muted);font-size:.76rem;font-weight:650}.history-quiet-button.active{background:var(--soft);border-color:#d5e2d1;color:var(--dark)}
