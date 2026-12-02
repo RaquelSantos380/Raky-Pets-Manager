@@ -283,10 +283,13 @@ const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em ve
 function orderStatusLabel(order){return order.status==="delivered"?"Pedido realizado · Pet entregue":(orderStatusLabels[order.status]||order.status);}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
- if(!signedInUser){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
+ const requestedUserId=signedInUser?.id;
+ if(!requestedUserId){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos";
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
- const {data,error}=await supabase.from("orders").select("id,pet_id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("orders").select("id,pet_id,order_code,pet_name,pet_variation,pet_price,status,created_at").eq("user_id",requestedUserId).order("created_at",{ascending:false});
+ // Ignora respostas antigas se a pessoa trocou de conta enquanto os pedidos carregavam.
+ if(signedInUser?.id!==requestedUserId)return;
  customerOrders.replaceChildren();
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  if(!data?.length){customerOrders.append(orderNode("p","account-empty","Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer."));return;}
