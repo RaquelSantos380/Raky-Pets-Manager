@@ -134,4 +134,61 @@ async function loadCatalog() {
   control.addEventListener("change", render);
 });
 
+
+const header=document.querySelector(".site-header");
+const accountButton=document.createElement("button");
+accountButton.type="button";accountButton.className="account-button";accountButton.textContent="Entrar com Google";
+header.append(accountButton);
+const accountArea=document.createElement("section");
+accountArea.className="customer-account";
+accountArea.innerHTML='<div class="customer-account-top"><div><strong>Meus pedidos</strong><p class="account-hint">Entre com Google para acompanhar suas compras.</p></div><button type="button" class="account-refresh" hidden>Atualizar</button></div><div class="customer-orders" aria-live="polite"></div>';
+document.querySelector(".catalog-shell").append(accountArea);
+const accountHint=accountArea.querySelector(".account-hint");
+const customerOrders=accountArea.querySelector(".customer-orders");
+const refreshOrders=accountArea.querySelector(".account-refresh");
+let signedInUser=null;
+const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
+function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+async function loadCustomerOrders(){
+ if(!signedInUser){customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Entre com Google para visualizar seus pedidos."));return;}
+ accountHint.textContent="Conectado como "+(signedInUser.email||"sua conta Google");
+ customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
+ const {data,error}=await supabase.from("orders").select("id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
+ customerOrders.replaceChildren();
+ if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
+ if(!data?.length){customerOrders.append(orderNode("p","account-empty","Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer."));return;}
+ for(const order of data){
+  const card=orderNode("article","customer-order-card");
+  const top=orderNode("div","customer-order-top");
+  top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleString("pt-BR")));
+  card.append(top,orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(order.pet_price))),orderNode("p","customer-order-status",orderStatusLabels[order.status]||order.status));
+  const historyButton=orderNode("button","account-history-button","Ver histórico");historyButton.type="button";
+  historyButton.addEventListener("click",async()=>{
+   historyButton.disabled=true;
+   const {data:history,error:historyError}=await supabase.from("order_status_history").select("changed_at,new_status").eq("order_id",order.id).order("changed_at");
+   historyButton.disabled=false;
+   let historyBox=card.querySelector(".customer-order-history");
+   if(!historyBox){historyBox=orderNode("div","customer-order-history");card.append(historyBox);}
+   historyBox.replaceChildren();
+   if(historyError){historyBox.textContent="Não foi possível carregar o histórico: "+historyError.message;return;}
+   if(!history?.length){historyBox.textContent="Nenhuma alteração de status registrada ainda.";return;}
+   for(const item of history)historyBox.append(orderNode("p","",new Date(item.changed_at).toLocaleString("pt-BR")+" — "+(orderStatusLabels[item.new_status]||item.new_status)));
+  });
+  card.append(historyButton);customerOrders.append(card);
+ }
+}
+accountButton.addEventListener("click",async()=>{
+ if(signedInUser){await supabase.auth.signOut();return;}
+ accountButton.disabled=true;accountButton.textContent="Abrindo Google...";
+ const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
+ if(error){accountHint.textContent="Não foi possível iniciar o login: "+error.message;accountButton.disabled=false;accountButton.textContent="Entrar com Google";}
+});
+refreshOrders.addEventListener("click",loadCustomerOrders);
+supabase?.auth.onAuthStateChange((_event,session)=>{
+ signedInUser=session?.user||null;
+ accountButton.disabled=false;
+ if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com Google para acompanhar suas compras.";loadCustomerOrders();}
+});
+
 loadCatalog();
