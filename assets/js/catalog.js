@@ -253,7 +253,7 @@ const refreshOrders=accountArea.querySelector(".account-refresh");
 const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
- if(!signedInUser){customerOrders.replaceChildren();return;}
+ if(!signedInUser){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos · "+(signedInUser.email||"Conta conectada");
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
  const {data,error}=await supabase.from("orders").select("id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
