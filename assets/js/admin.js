@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+let cropperInstance=null;
 
 const loginView=document.querySelector("#login-view"), dashboardView=document.querySelector("#dashboard-view");
 const form=document.querySelector("#login-form"), message=document.querySelector("#login-message");
@@ -63,8 +64,32 @@ function openEditor(pet=null){
  const price=addField(editor,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
  const quantity=addField(editor,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
  const imageLabel=node("label","","Foto do pet"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
- if(pet?.image_url){const preview=node("img","editor-preview");preview.src=pet.image_url;preview.alt="Foto atual";editor.append(preview);}
+ const preview=node("img","editor-preview");preview.alt="Prévia da foto";preview.hidden=true;
+ if(pet?.image_url){preview.src=pet.image_url;preview.hidden=false;}editor.append(preview);
+ let croppedBlob=null;
+ const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;editor.append(cropButton);
  const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Escolha uma foto para o pet.");
+ file.addEventListener("change",()=>{
+  cropButton.disabled=true;croppedBlob=null;
+  const selected=file.files?.[0];if(!selected)return;
+  if(!selected.type.startsWith("image/")){hint.textContent="Escolha um arquivo de imagem.";file.value="";return;}
+  const reader=new FileReader();
+  reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto carregada. Toque em Cortar foto para ajustar."};
+  reader.readAsDataURL(selected);
+ });
+ cropButton.addEventListener("click",()=>{
+  if(!preview.src)return;
+  document.querySelector("#crop-editor")?.remove();
+  const cropOverlay=node("div","editor-overlay");cropOverlay.id="crop-editor";
+  const cropPanel=node("section","editor-panel crop-panel");cropPanel.append(node("h2","","Cortar foto do pet"));
+  const cropImage=node("img","crop-image");cropImage.src=preview.src;cropPanel.append(cropImage);
+  const cropActions=node("div","editor-actions"),cancelCrop=node("button","button-secondary","Cancelar"),okCrop=node("button","","OK · Usar foto");
+  cancelCrop.type="button";okCrop.type="button";cropActions.append(cancelCrop,okCrop);cropPanel.append(cropActions);cropOverlay.append(cropPanel);document.body.append(cropOverlay);
+  const clean=()=>{if(cropperInstance){cropperInstance.destroy();cropperInstance=null;}cropOverlay.remove();};
+  cancelCrop.addEventListener("click",clean);
+  cropperInstance=new window.Cropper(cropImage,{viewMode:1,dragMode:"move",aspectRatio:1,autoCropArea:.9,responsive:true,background:false});
+  okCrop.addEventListener("click",()=>{okCrop.disabled=true;cropperInstance.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(blob=>{if(!blob){hint.textContent="Não foi possível cortar a foto.";okCrop.disabled=false;return;}croppedBlob=blob;preview.src=URL.createObjectURL(blob);hint.textContent="Corte confirmado! A foto será salva ao salvar o pet.";clean();},"image/jpeg",.9);});
+ });
  const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),save=node("button","","Salvar rascunho");
  cancel.type="button";save.type="submit";cancel.addEventListener("click",closeEditor);actions.append(cancel,save);editor.append(hint,actions);
  editor.addEventListener("submit",async e=>{
