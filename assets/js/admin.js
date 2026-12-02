@@ -66,25 +66,27 @@ function addField(formEl,labelText,name,value,type="text"){
  if(name==="quantity"){input.min="0";input.step="1";}
  label.append(input);formEl.append(label);return input;
 }
-function openEditor(pet=null){
+function openEditor(pet=null, initialFile=null){
  closeEditor();
  const overlay=node("div","editor-overlay");overlay.id="pet-editor";
  const panel=node("section","editor-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
  panel.append(node("p","eyebrow","INVENTÁRIO"),node("h2","",pet?"Editar pet":"Adicionar pet"));
  const editor=document.createElement("form");editor.className="pet-editor-form";
- const name=addField(editor,"Nome do pet","name",pet?.name||"");
- const variation=addField(editor,"Variação (deixe vazio se for Normal)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR...";
- const price=addField(editor,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
- const quantity=addField(editor,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
  const imageLabel=node("label","","Foto do pet"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
  const preview=node("img","editor-preview");preview.alt="Prévia da foto";preview.hidden=true;
  if(pet?.image_url){preview.src=pet.image_url;preview.hidden=false;}editor.append(preview);
- let croppedBlob=null;
+ let croppedBlob=null,selectedFile=initialFile;
+ const details=node("div","pet-editor-details");
+ const name=addField(details,"Nome do pet","name",pet?.name||"");
+ const variation=addField(details,"Variação (deixe vazio se for Normal)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR...";
+ const price=addField(details,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
+ const quantity=addField(details,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
+ if(!pet)details.hidden=true;
  const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;editor.append(cropButton);
- const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Escolha uma foto para o pet.");
+ const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Primeiro selecione e recorte a foto. Depois preencha os dados do pet.");
  file.addEventListener("change",()=>{
   cropButton.disabled=true;croppedBlob=null;
-  const selected=file.files?.[0];if(!selected)return;
+  const selected=file.files?.[0];if(!selected)return;selectedFile=selected;
   if(!selected.type.startsWith("image/")){hint.textContent="Escolha um arquivo de imagem.";file.value="";return;}
   const reader=new FileReader();
   reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto carregada. Toque em Cortar foto para ajustar."};
@@ -101,10 +103,11 @@ function openEditor(pet=null){
   const clean=()=>{if(cropperInstance){cropperInstance.destroy();cropperInstance=null;}cropOverlay.remove();};
   cancelCrop.addEventListener("click",clean);
   cropperInstance=new window.Cropper(cropImage,{viewMode:1,dragMode:"move",aspectRatio:1,autoCropArea:.9,responsive:true,background:false});
-  okCrop.addEventListener("click",()=>{okCrop.disabled=true;cropperInstance.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(blob=>{if(!blob){hint.textContent="Não foi possível cortar a foto.";okCrop.disabled=false;return;}croppedBlob=blob;preview.src=URL.createObjectURL(blob);hint.textContent="Corte confirmado! A foto será salva ao salvar o pet.";clean();},"image/jpeg",.9);});
+  okCrop.addEventListener("click",()=>{okCrop.disabled=true;cropperInstance.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(blob=>{if(!blob){hint.textContent="Não foi possível cortar a foto.";okCrop.disabled=false;return;}croppedBlob=blob;preview.src=URL.createObjectURL(blob);hint.textContent="Corte confirmado! Agora preencha os dados do pet.";details.hidden=false;clean();},"image/jpeg",.9);});
  });
+ if(initialFile){const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto selecionada! Toque em Cortar foto para continuar.";};reader.readAsDataURL(initialFile);}
  const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),save=node("button","","Salvar rascunho");
- cancel.type="button";save.type="submit";cancel.addEventListener("click",closeEditor);actions.append(cancel,save);editor.append(hint,actions);
+ cancel.type="button";save.type="submit";cancel.addEventListener("click",closeEditor);actions.append(cancel,save);editor.append(details,hint,actions);
  editor.addEventListener("submit",async e=>{
   e.preventDefault();
   const nm=name.value.trim(),vr=variation.value.trim()||"Normal";
@@ -114,8 +117,9 @@ function openEditor(pet=null){
   save.disabled=true;cancel.disabled=true;hint.textContent="Salvando rascunho...";
   try{
    let image_path=pet?.image_path||null,image_url=pet?.image_url||null;
-   if(file.files[0]){
-    const f=croppedBlob?new File([croppedBlob],"pet-cortado.jpg",{type:"image/jpeg"}):file.files[0];if(!f.type.startsWith("image/"))throw new Error("Selecione um arquivo de imagem.");
+   if(selectedFile){
+    if(!pet&&!croppedBlob)throw new Error("Selecione e recorte a foto antes de continuar.");
+    const f=croppedBlob?new File([croppedBlob],"pet-cortado.jpg",{type:"image/jpeg"}):selectedFile;if(!f.type.startsWith("image/"))throw new Error("Selecione um arquivo de imagem.");
     const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
     image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,f,{upsert:false,contentType:f.type});
@@ -175,7 +179,12 @@ else{
  else if(session?.user){try{await enterIfAdmin(session.user);}catch{await supabase.auth.signOut();showLogin("Não foi possível validar sua permissão.");}}
  else showLogin();
 }
-addButton.addEventListener("click",()=>openEditor());
+addButton.addEventListener("click",()=>{
+ const picker=document.createElement("input");picker.type="file";picker.accept="image/*";picker.hidden=true;document.body.append(picker);
+ picker.addEventListener("change",()=>{const selected=picker.files?.[0];picker.remove();if(selected)openEditor(null,selected);});
+ picker.addEventListener("cancel",()=>picker.remove());
+ picker.click();
+});
 publishButton.addEventListener("click",publish);
 search.addEventListener("input",renderPets);
 
