@@ -51,3 +51,9 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .customer-orders{margin-top:12px}
 .account-empty{padding:4px 0}
 @media(max-width:600px){.intro{padding:20px}.intro h1{font-size:1.8rem}.cart-item{grid-template-columns:1fr auto}.cart-item button{grid-column:1/-1;text-align:left}.customer-account{padding:14px}}
+
+.payment-summary{margin:0;color:#536b51;font-size:.9rem;font-weight:650}
+.payment-hint{margin:0;color:#778273;font-size:.82rem;line-height:1.5}
+.payment-confirm-button{min-height:48px;border:0;border-radius:13px;padding:12px 16px;background:#46664a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.payment-confirm-button:disabled{opacity:.65;cursor:wait}
+.customer-order-status{font-weight:750}
