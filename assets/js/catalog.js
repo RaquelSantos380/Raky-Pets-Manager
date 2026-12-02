@@ -91,64 +91,117 @@ function openCart() {
   form.append(send);
   const notice = document.createElement("p"); notice.className = "purchase-notice";
   form.addEventListener("submit", async event => {
-    event.preventDefault(); send.disabled = true; send.textContent = "Enviando...";
-    let completed = 0;
-    const createdOrderIds = [];
-    const createdOrderCodes = [];
+    event.preventDefault();
+    send.disabled = true;
+    send.textContent = "Enviando...";
+    let mailSent = false;
     try {
-      for (const pet of cart) {
-        for (let unit = 0; unit < Number(pet.cartQuantity || 1); unit++) {
-          const { data, error } = await supabase.rpc("create_public_order", {
-            p_pet_id: pet.id,
-            p_customer_name: customer.value.trim(),
-            p_customer_email: signedInUser?.email || "",
-            p_roblox_nick: savedNick || nick.value.trim(),
-            p_customer_message: "Pedido feito pelo carrinho Raky Pets."
-          });
-          if (error) throw error;
-          const created = Array.isArray(data) ? data[0] : data;
-          if (created?.id) createdOrderIds.push(created.id);
-          if (created?.order_code) createdOrderCodes.push(created.order_code);
-          completed++;
-        }
+      const orderItems = cart.map(pet => ({
+        pet_id: pet.id,
+        quantity: Number(pet.cartQuantity || 1)
+      }));
+      const customerName = customer.value.trim();
+      const customerNick = savedNick || nick.value.trim();
+      const { data, error } = await supabase.rpc("create_grouped_public_order", {
+        p_items: orderItems,
+        p_customer_name: customerName,
+        p_customer_email: signedInUser?.email || "",
+        p_roblox_nick: customerNick,
+        p_customer_message: "Pedido feito pelo carrinho Raky Pets."
+      });
+      if (error) throw error;
+      const created = Array.isArray(data) ? data[0] : data;
+      if (!created?.id) throw new Error("O pedido foi criado, mas não recebemos seu número. Entre em contato com a vendedora antes de tentar novamente.");
+      const orderCode = created.order_code || created.id;
+      const orderDate = new Date().toLocaleString("pt-BR");
+      const itemLines = cart.map(pet => {
+        const quantity = Number(pet.cartQuantity || 1);
+        return pet.name + " " + (pet.variation || "Normal") + " × " + quantity +
+          " — " + money(Number(pet.price) * quantity);
+      });
+      const emailItems = itemLines.join("\\n");
+      try {
+        if (!window.emailjs) throw new Error("EmailJS não está carregado.");
+        await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID, {
+          to_email: "raquelgata780@gmail.com",
+          order_code: orderCode,
+          order_id: created.id,
+          customer_name: customerName,
+          customer_email: signedInUser?.email || "",
+          roblox_nick: customerNick,
+          order_items: emailItems,
+          pet_name: cart.map(pet => pet.name).join(", "),
+          pet_variation: cart.map(pet => pet.variation || "Normal").join(", "),
+          pet_price: money(total),
+          order_total: money(total),
+          order_date: orderDate,
+          message: "Novo pedido recebido pela Raky Pets."
+        });
+        mailSent = true;
+      } catch (mailError) {
+        console.warn("Notificação por e-mail não enviada:", mailError);
       }
-      notice.textContent = "Pedido criado! Faça o Pix e confirme abaixo.";
+
+      notice.textContent = mailSent
+        ? "Pedido criado! A notificação foi enviada. Faça o Pix e confirme abaixo."
+        : "Pedido criado! Faça o Pix e confirme abaixo. Atenção: não conseguimos enviar a notificação por e-mail.";
       form.remove();
-      const summary = document.createElement("p"); summary.className = "payment-summary";
-      summary.textContent = customer.value.trim() +  " · Roblox: " + (savedNick || nick.value.trim()) + " · Total: " + money(total) + (createdOrderCodes.length ? " · Pedido: " + createdOrderCodes.join(", ") : "");
-      const friendLink = document.createElement("a"); friendLink.className = "roblox-friend-action"; friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile"; friendLink.target = "_blank"; friendLink.rel = "noopener"; friendLink.textContent = "＋ Enviar pedido de amizade no Roblox";
-      const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix (celular): " + PIX_KEY;
-      const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
-      copy.onclick = async () => { try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; } catch { copy.textContent = "Chave Pix: " + PIX_KEY; } };
-      const paid = document.createElement("button"); paid.type = "button"; paid.className = "payment-confirm-button"; paid.textContent = "Já realizei o pagamento";
+      const summary = document.createElement("p");
+      summary.className = "payment-summary";
+      summary.textContent = customerName + " · Roblox: " + customerNick +
+        " · Total: " + money(total) + " · Pedido: " + orderCode;
+      const friendLink = document.createElement("a");
+      friendLink.className = "roblox-friend-action";
+      friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile";
+      friendLink.target = "_blank";
+      friendLink.rel = "noopener";
+      friendLink.textContent = "＋ Enviar pedido de amizade no Roblox";
+      const pix = document.createElement("div");
+      pix.className = "pix-box";
+      pix.textContent = "Chave Pix (celular): " + PIX_KEY;
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "secondary-action";
+      copy.textContent = "Copiar chave Pix";
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; }
+        catch { copy.textContent = "Chave Pix: " + PIX_KEY; }
+      };
+      const paid = document.createElement("button");
+      paid.type = "button";
+      paid.className = "payment-confirm-button";
+      paid.textContent = "Já realizei o pagamento";
       paid.addEventListener("click", async () => {
-        paid.disabled = true; paid.textContent = "Enviando confirmação...";
+        paid.disabled = true;
+        paid.textContent = "Enviando confirmação...";
         try {
-          for (const orderId of createdOrderIds) {
-            const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: orderId });
-            if (confirmError) throw confirmError;
-          }
+          const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: created.id });
+          if (confirmError) throw confirmError;
           const celebration = document.createElement("section");
           celebration.className = "order-success";
           celebration.setAttribute("role", "status");
           const emoji = document.createElement("div"); emoji.className = "order-success-emoji"; emoji.textContent = "🎊";
           const heading = document.createElement("h2"); heading.textContent = "Parabéns! Pedido realizado!";
           const message = document.createElement("p"); message.textContent = "Deu tudo certo! Recebemos sua confirmação de pagamento. Agora é só aguardar: seu pagamento será conferido e você receberá a atualização do pedido em Meus pedidos.";
-          const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = createdOrderCodes.length ? "Número do pedido: " + createdOrderCodes.join(", ") : "Seu pedido foi registrado com sucesso.";
+          const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
           celebration.append(emoji, heading, message, code, thanks);
           panel.replaceChildren(close, celebration);
           cart = []; updateCartBar(); render();
         } catch (confirmError) {
           notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
-          paid.disabled = false; paid.textContent = "Tentar confirmar novamente";
+          paid.disabled = false;
+          paid.textContent = "Tentar confirmar novamente";
         }
       });
-      const pixHint = document.createElement("p"); pixHint.className = "payment-hint"; pixHint.textContent = "Depois de fazer o Pix, toque no botão abaixo. A entrega acontece após a conferência.";
+      const pixHint = document.createElement("p");
+      pixHint.className = "payment-hint";
+      pixHint.textContent = "Depois de fazer o Pix, toque no botão abaixo. A entrega acontece após a conferência.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
-      notice.textContent = completed ? completed + " pedido(s) foram enviados. Ocorreu um erro no próximo: " + error.message : "Não foi possível enviar: " + error.message;
-      send.disabled = false; send.textContent = "Tentar novamente";
+      notice.textContent = "Não foi possível enviar: " + error.message;
+      send.disabled = false;
+      send.textContent = "Tentar novamente";
     }
   });
   panel.append(close, title, list, totalLine, form, notice);
@@ -325,15 +378,19 @@ async function loadCustomerOrders(){
  if(!requestedUserId){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos";
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
- const {data,error}=await supabase.from("orders").select("id,pet_id,order_code,pet_name,pet_variation,pet_price,status,created_at").eq("user_id",requestedUserId).order("created_at",{ascending:false});
- // Ignora respostas antigas se a pessoa trocou de conta enquanto os pedidos carregavam.
+ const {data,error}=await supabase.from("orders").select("*").eq("user_id",requestedUserId).order("created_at",{ascending:false});
  if(signedInUser?.id!==requestedUserId)return;
  customerOrders.replaceChildren();
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  const completedStatuses=["delivered","cancelled"];
  const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){customerOrders.append(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
- const petIds=[...new Set(visibleOrders.map(order=>order.pet_id).filter(Boolean))];
+ const orderIds=visibleOrders.map(order=>order.id);
+ const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
+ if(itemError){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar os itens dos pedidos: "+itemError.message));return;}
+ const itemsByOrder={};
+ for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
+ const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
  const petImagesById={};
  if(petIds.length){const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);for(const pet of petRows||[])petImagesById[pet.id]=pet.image_url;}
  if(signedInUser?.id!==requestedUserId)return;
@@ -341,11 +398,28 @@ async function loadCustomerOrders(){
   const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":""));
   const top=orderNode("div","customer-order-top");
   top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
-  const summary=orderNode("div","customer-order-summary");
-  const petImage=orderNode("img","customer-order-image");const imageUrl=petImagesById[order.pet_id];if(imageUrl){petImage.src=imageUrl;petImage.alt=order.pet_name;petImage.loading="lazy";petImage.addEventListener("error",()=>{petImage.hidden=true;});}else{petImage.hidden=true;}
-  const details=orderNode("div","customer-order-details");details.append(orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",money(order.pet_price)));
-  summary.append(petImage,details);
-  card.append(top,summary,orderStatusLabel(order));
+  card.append(top);
+  const items=itemsByOrder[order.id]?.length?itemsByOrder[order.id]:[{
+   pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,
+   unit_price:order.pet_price,quantity:1
+  }];
+  for(const item of items){
+   const summary=orderNode("div","customer-order-summary");
+   const petImage=orderNode("img","customer-order-image");
+   const imageUrl=petImagesById[item.pet_id];
+   if(imageUrl){petImage.src=imageUrl;petImage.alt=item.pet_name;petImage.loading="lazy";petImage.addEventListener("error",()=>{petImage.hidden=true;});}
+   else{petImage.hidden=true;}
+   const details=orderNode("div","customer-order-details");
+   const quantity=Number(item.quantity||1);
+   details.append(
+    orderNode("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+quantity),
+    orderNode("p","customer-order-price",money(Number(item.unit_price)*quantity))
+   );
+   summary.append(petImage,details);
+   card.append(summary);
+  }
+  card.append(orderNode("p","customer-order-price","Total do pedido: "+money(order.pet_price)));
+  card.append(orderStatusLabel(order));
   if(order.status==="received"||order.status==="awaiting_payment"){
    const cancelButton=orderNode("button","customer-cancel-order","Cancelar pedido");
    cancelButton.type="button";
