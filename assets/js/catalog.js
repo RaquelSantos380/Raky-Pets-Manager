@@ -415,13 +415,23 @@ const header=document.querySelector(".site-header");
 const accountButton=document.createElement("button");
 accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar com Google';
 header.append(accountButton);
-const ordersToggle=document.createElement("button");
-ordersToggle.type="button";ordersToggle.className="orders-toggle";ordersToggle.textContent="Meus pedidos";ordersToggle.setAttribute("aria-expanded","false");
+const ordersShortcut=document.createElement("button");
+ordersShortcut.type="button";
+ordersShortcut.className="orders-shortcut";
+ordersShortcut.textContent="Meus pedidos ↓";
+ordersShortcut.hidden=true;
+ordersShortcut.setAttribute("aria-controls","customer-orders-area");
+ordersShortcut.addEventListener("click",()=>{
+  accountArea.hidden=false;
+  accountArea.scrollIntoView({behavior:"smooth",block:"start"});
+  if(signedInUser)loadCustomerOrders();
+});
+header.append(ordersShortcut);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
+accountArea.id="customer-orders-area";
 accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
-document.querySelector(".catalog-shell").after(ordersToggle,accountArea);
-ordersToggle.addEventListener("click",()=>{const opening=accountArea.hidden;accountArea.hidden=!opening;ordersToggle.setAttribute("aria-expanded",String(opening));if(opening&&signedInUser)loadCustomerOrders();});
+document.querySelector(".catalog-shell").after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
@@ -519,8 +529,8 @@ customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!show
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;editRobloxNickButton.hidden=false;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
+ if(signedInUser){accountButton.textContent="Sair da conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
+ else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=true;accountArea.hidden=true;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
