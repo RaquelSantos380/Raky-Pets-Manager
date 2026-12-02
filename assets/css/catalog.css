@@ -150,3 +150,7 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .orders-shortcut[hidden]{display:none}
 #customer-orders-area{scroll-margin-top:18px}
 @media(max-width:600px){.site-header{gap:7px;padding-left:12px;padding-right:12px}.orders-shortcut{padding:7px 8px;font-size:.62rem}.account-button{font-size:.72rem;padding:8px 10px}}
+
+
+/* Aviso azul de ausência da vendedora */
+.seller-away-banner{display:flex;align-items:center;gap:13px;margin:0 0 20px;padding:14px 17px;border:1px solid #cfe2f7;border-radius:15px;background:linear-gradient(110deg,#edf6ff,#f5f9ff);color:#285b89;box-shadow:0 5px 16px #3978ad0d}.seller-away-banner[hidden]{display:none}.seller-away-moon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:13px;background:#dceeff;font-size:1.35rem}.seller-away-banner strong{display:block;font-size:.88rem}.seller-away-message{display:block;margin-top:3px;color:#54799b;font-size:.8rem;line-height:1.45}@media(max-width:600px){.seller-away-banner{margin-bottom:15px;padding:12px 13px;gap:10px}.seller-away-banner strong{font-size:.82rem}.seller-away-message{font-size:.74rem}}
