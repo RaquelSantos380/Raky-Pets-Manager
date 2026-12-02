@@ -118,3 +118,8 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .cart-quantity-controls button:disabled{opacity:.35;cursor:not-allowed}
 .cart-quantity-controls strong{min-width:28px;text-align:center;font-size:.85rem}
 @media(max-width:600px){.cart-item{grid-template-columns:minmax(0,1fr) auto}.cart-quantity-controls{grid-column:1;grid-row:2}.cart-item>strong{grid-column:2;grid-row:1}.cart-item>button:last-child{grid-column:2;grid-row:2;text-align:right}}
+
+
+/* Variação do pet com o mesmo destaque do nome */
+.pet-title-line .pet-variation{font-size:1.1rem;font-weight:750;line-height:1.2}
+@media(max-width:600px){.pet-title-line .pet-variation{font-size:1.02rem}}
