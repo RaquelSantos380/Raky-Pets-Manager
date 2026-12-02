@@ -36,6 +36,7 @@ function addToCart(pet) {
   render();
 }
 function openCart() {
+  if (signedInUser && !getSavedRobloxNick()) { openRobloxNickEditor(true); return; }
   document.querySelector("#purchase-modal")?.remove();
   const overlay = document.createElement("div");
   overlay.id = "purchase-modal";
@@ -68,7 +69,8 @@ function openCart() {
     label.append(input); form.append(label); return input;
   };
   const customer = makeField("Seu nome", "customer_name");
-  const nick = makeField("Nick do Roblox", "roblox_nick");
+  const savedNick = getSavedRobloxNick();
+  const nick = savedNick ? null : makeField("Nick do Roblox", "roblox_nick");
   const send = document.createElement("button"); send.type = "submit"; send.textContent = "Finalizar pedido";
   form.append(send);
   const notice = document.createElement("p"); notice.className = "purchase-notice";
@@ -83,7 +85,7 @@ function openCart() {
           p_pet_id: pet.id,
           p_customer_name: customer.value.trim(),
           p_customer_email: signedInUser?.email || "",
-          p_roblox_nick: nick.value.trim(),
+          p_roblox_nick: savedNick || nick.value.trim(),
           p_customer_message: "Pedido feito pelo carrinho Raky Pets."
         });
         if (error) throw error;
@@ -95,7 +97,7 @@ function openCart() {
       notice.textContent = "Pedido criado! Faça o Pix e confirme abaixo.";
       form.remove();
       const summary = document.createElement("p"); summary.className = "payment-summary";
-      summary.textContent = customer.value.trim() + " · Roblox: " + nick.value.trim() + " · Total: " + money(total) + (createdOrderCodes.length ? " · Pedido: " + createdOrderCodes.join(", ") : "");
+      summary.textContent = customer.value.trim() +  " · Roblox: " + (savedNick || nick.value.trim()) + " · Total: " + money(total) + (createdOrderCodes.length ? " · Pedido: " + createdOrderCodes.join(", ") : "");
       const friendLink = document.createElement("a"); friendLink.className = "roblox-friend-action"; friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile"; friendLink.target = "_blank"; friendLink.rel = "noopener"; friendLink.textContent = "＋ Enviar pedido de amizade no Roblox";
       const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix (celular): " + PIX_KEY;
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
@@ -210,6 +212,7 @@ function render() {
 
 
 function openPetPurchase(pet){
+ if(signedInUser && !getSavedRobloxNick()){openRobloxNickEditor(true);return;}
  document.querySelector("#purchase-modal")?.remove();
  const overlay=document.createElement("div");overlay.id="purchase-modal";overlay.className="purchase-overlay";
  const panel=document.createElement("section");panel.className="purchase-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
@@ -223,13 +226,13 @@ function openPetPurchase(pet){
  const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
  const form=document.createElement("form");form.className="purchase-form";
  const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
- const customer=field("Seu nome","customer_name"),nick=field("Nick do Roblox","roblox_nick");
+ const customer=field("Seu nome","customer_name"),savedNick=getSavedRobloxNick(),nick=savedNick?null:field("Nick do Roblox","roblox_nick");
  const ml=document.createElement("label");ml.textContent="Mensagem (opcional)";const msg=document.createElement("textarea");msg.name="message";msg.rows=3;ml.append(msg);form.append(ml);
  const send=document.createElement("button");send.type="submit";send.textContent="Enviar pedido";form.append(send);
  const notice=document.createElement("p");notice.className="purchase-notice";
  form.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;notice.textContent="Enviando...";
- try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
- try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
+ try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:savedNick||nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
+ try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:savedNick||nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
  }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
  panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
@@ -280,13 +283,15 @@ const ordersToggle=document.createElement("button");
 ordersToggle.type="button";ordersToggle.className="orders-toggle";ordersToggle.textContent="Meus pedidos";ordersToggle.setAttribute("aria-expanded","false");
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
 document.querySelector(".catalog-shell").after(ordersToggle,accountArea);
 ordersToggle.addEventListener("click",()=>{const opening=accountArea.hidden;accountArea.hidden=!opening;ordersToggle.setAttribute("aria-expanded",String(opening));if(opening&&signedInUser)loadCustomerOrders();});
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
 const customerHistoryButton=accountArea.querySelector(".customer-history-button");
+const editRobloxNickButton=accountArea.querySelector(".edit-roblox-nick");
+editRobloxNickButton.addEventListener("click",()=>openRobloxNickEditor(false));
 let showingCustomerHistory=false;
 
 const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
@@ -320,6 +325,19 @@ async function loadCustomerOrders(){
   card.append(top,summary,orderStatusLabel(order));customerOrders.append(card);
  }
 }
+function getSavedRobloxNick(){return String(signedInUser?.user_metadata?.roblox_nick||"").trim();}
+function openRobloxNickEditor(required=false){
+ document.querySelector("#roblox-nick-modal")?.remove();
+ const overlay=document.createElement("div");overlay.id="roblox-nick-modal";overlay.className="purchase-overlay";
+ const panel=document.createElement("section");panel.className="purchase-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+ const title=document.createElement("h2");title.textContent=required?"Quase lá! 💚":"Seu nick do Roblox";
+ const intro=document.createElement("p");intro.textContent=required?"Informe seu nick do Roblox para salvar na conta. Assim, ele será preenchido automaticamente nos próximos pedidos.":"Atualize seu nick do Roblox. O novo nick será usado nos próximos pedidos.";
+ const form=document.createElement("form");form.className="purchase-form";const label=document.createElement("label");label.textContent="Nick do Roblox";const input=document.createElement("input");input.name="roblox_nick";input.required=true;input.maxLength=40;input.autocomplete="off";input.value=getSavedRobloxNick();label.append(input);form.append(label);
+ const save=document.createElement("button");save.type="submit";save.textContent="Salvar nick";form.append(save);
+ if(!required){const close=document.createElement("button");close.type="button";close.className="secondary-action";close.textContent="Cancelar";close.addEventListener("click",()=>overlay.remove());panel.append(close);}
+ const notice=document.createElement("p");notice.className="purchase-notice";form.addEventListener("submit",async event=>{event.preventDefault();const value=input.value.trim();if(value.length<2){notice.textContent="Digite um nick válido.";return;}save.disabled=true;save.textContent="Salvando...";try{const {data,error}=await supabase.auth.updateUser({data:{roblox_nick:value}});if(error)throw error;signedInUser=data.user||signedInUser;editRobloxNickButton.hidden=false;overlay.remove();}catch(error){notice.textContent="Não foi possível salvar: "+error.message;save.disabled=false;save.textContent="Tentar novamente";}});
+ panel.append(title,intro,form,notice);overlay.append(panel);document.body.append(overlay);input.focus();
+}
 accountButton.addEventListener("click",async()=>{
  if(signedInUser){await supabase.auth.signOut();return;}
  accountButton.disabled=true;accountButton.textContent="Abrindo Google...";
@@ -331,8 +349,8 @@ customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!show
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
+ if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;editRobloxNickButton.hidden=false;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
+ else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
