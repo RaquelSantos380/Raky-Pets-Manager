@@ -59,7 +59,7 @@ function openEditor(pet=null){
  panel.append(node("p","eyebrow","INVENTÁRIO"),node("h2","",pet?"Editar pet":"Adicionar pet"));
  const editor=document.createElement("form");editor.className="pet-editor-form";
  const name=addField(editor,"Nome do pet","name",pet?.name||"");
- const variation=addField(editor,"Variação (Normal, N, NR, NF, NFR, MFR...)","variation",pet?.variation||"Normal");
+ const variation=addField(editor,"Variação (deixe vazio se for Normal)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR...";
  const price=addField(editor,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
  const quantity=addField(editor,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
  const imageLabel=node("label","","Foto do pet"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
@@ -84,7 +84,7 @@ function openEditor(pet=null){
     if(upErr)throw upErr;
     image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
    }
-   const record={name:nm,variation:vr,price:pr,quantity:qt,image_path,image_url,archived:false};
+   const record={name:nm,variation:vr||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false};
    const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id});
    if(result.error)throw result.error;
    closeEditor();await loadPets();status.textContent="Rascunho salvo! O catálogo público ainda não mudou.";
