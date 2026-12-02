@@ -39,7 +39,17 @@ function renderPets(){
   const img=node("img","admin-pet-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;
   img.addEventListener("error",()=>img.hidden=true);
   info.append(node("h2","",pet.name),node("p","muted",pet.variation||"Normal"),node("p","admin-pet-details",brl(pet.price)+" · Estoque: "+pet.quantity),node("span",Number(pet.quantity)>0?"stock-ok":"stock-empty",Number(pet.quantity)>0?"Disponível":"Esgotado"));
-  const edit=node("button","button-secondary","Editar");edit.type="button";edit.addEventListener("click",()=>openEditor(pet));info.append(edit);
+  const actions=node("div","admin-pet-actions");
+  const edit=node("button","button-secondary","Editar");edit.type="button";edit.addEventListener("click",()=>openEditor(pet));
+  const remove=node("button","delete-pet-button","×");remove.type="button";remove.title="Excluir pet vendido";remove.setAttribute("aria-label","Excluir "+pet.name);
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Excluir "+pet.name+" do inventário? Ele deixará de aparecer no catálogo."))return;
+   remove.disabled=true;remove.textContent="…";
+   const {error}=await supabase.from("pets").update({archived:true,quantity:0}).eq("id",pet.id);
+   if(error){status.textContent="Não foi possível excluir: "+error.message;remove.disabled=false;remove.textContent="×";return;}
+   pets=pets.filter(item=>item.id!==pet.id);renderPets();status.textContent=pet.name+" removido do inventário. Toque em Salvar e publicar para atualizar o catálogo.";
+  });
+  actions.append(edit,remove);info.append(actions);
   card.append(img,info);grid.append(card);
  }
 }
