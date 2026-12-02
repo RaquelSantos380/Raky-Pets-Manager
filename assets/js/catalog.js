@@ -181,12 +181,15 @@ function render() {
 
     const info = document.createElement("div");
     info.className = "pet-info";
+    const titleLine = document.createElement("div");
+    titleLine.className = "pet-title-line";
     const name = document.createElement("h2");
     name.className = "pet-name";
     name.textContent = pet.name;
-    const variationText = document.createElement("p");
+    const variationText = document.createElement("span");
     variationText.className = "pet-variation";
     variationText.textContent = pet.variation || "Normal";
+    titleLine.append(name, variationText);
     const bottom = document.createElement("div");
     bottom.className = "pet-bottom";
     const price = document.createElement("strong");
@@ -196,7 +199,7 @@ function render() {
     stock.className = "stock-label";
     stock.textContent = Number(pet.quantity) === 1 ? "1 disponível" : `${pet.quantity} disponíveis`;
     bottom.append(price, stock);
-    info.append(name, variationText, bottom);
+    info.append(titleLine, bottom);
     const addButton = document.createElement("button");
     addButton.type = "button";
     addButton.className = "add-cart-button";
