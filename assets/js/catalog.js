@@ -76,6 +76,7 @@ function openCart() {
     event.preventDefault(); send.disabled = true; send.textContent = "Enviando...";
     let completed = 0;
     const createdOrderIds = [];
+    const createdOrderCodes = [];
     try {
       for (const pet of cart) {
         const { data, error } = await supabase.rpc("create_public_order", {
@@ -88,12 +89,13 @@ function openCart() {
         if (error) throw error;
         const created = Array.isArray(data) ? data[0] : data;
         if (created?.id) createdOrderIds.push(created.id);
+        if (created?.order_code) createdOrderCodes.push(created.order_code);
         completed++;
       }
       notice.textContent = "Pedido criado! Faça o Pix e confirme abaixo.";
       form.remove();
       const summary = document.createElement("p"); summary.className = "payment-summary";
-      summary.textContent = customer.value.trim() + " · Roblox: " + nick.value.trim() + " · Total: " + money(total);
+      summary.textContent = customer.value.trim() + " · Roblox: " + nick.value.trim() + " · Total: " + money(total) + (createdOrderCodes.length ? " · Pedido: " + createdOrderCodes.join(", ") : "");
       const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix (celular): " + PIX_KEY;
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
       copy.onclick = async () => { try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; } catch { copy.textContent = "Chave Pix: " + PIX_KEY; } };
