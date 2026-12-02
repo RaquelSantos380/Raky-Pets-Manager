@@ -92,3 +92,9 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Pedido entregue: concluído */
 .customer-order-card.order-completed{background:#f0f5ed;border-color:#d6e3d1;opacity:.82}.customer-order-card.order-completed h3{text-decoration:line-through;text-decoration-color:#8da58a}.customer-order-card.order-completed .customer-order-status{background:#dfeadd;color:#46664a}
+
+
+/* Rodapé: separar o nome da mensagem */
+.site-footer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;line-height:1.5}
+.site-footer strong{display:block;font-size:1rem;color:var(--ink)}
+.site-footer span{display:block}
