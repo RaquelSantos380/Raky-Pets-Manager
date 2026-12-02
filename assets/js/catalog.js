@@ -137,11 +137,11 @@ async function loadCatalog() {
 
 const header=document.querySelector(".site-header");
 const accountButton=document.createElement("button");
-accountButton.type="button";accountButton.className="account-button";accountButton.textContent="Entrar com Google";
+accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar com Google';
 header.append(accountButton);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";
-accountArea.innerHTML='<div class="customer-account-top"><div><strong>Meus pedidos</strong><p class="account-hint">Entre com Google para acompanhar suas compras.</p></div><button type="button" class="account-refresh" hidden>Atualizar</button></div><div class="customer-orders" aria-live="polite"></div>';
+accountArea.innerHTML='<div class="account-visual"><div class="account-icon">🐾</div><div class="account-copy"><p class="eyebrow">ÁREA DO CLIENTE</p><strong>Suas compras, sempre por perto.</strong><p class="account-hint">Entre com sua conta Google para acompanhar o andamento dos seus pedidos e consultar cada atualização.</p></div><div class="account-decoration" aria-hidden="true">♡</div></div><div class="customer-account-bottom"><div class="customer-account-top"><div><strong>Meus pedidos</strong><p class="account-subhint">Acompanhe o status e o histórico das suas compras.</p></div><button type="button" class="account-refresh" hidden>↻ Atualizar</button></div><div class="customer-orders" aria-live="polite"><div class="account-welcome"><span>✧</span><p>Faça login para ver seus pedidos em um só lugar.</p></div></div></div>';
 document.querySelector(".catalog-shell").append(accountArea);
 const accountHint=accountArea.querySelector(".account-hint");
 const customerOrders=accountArea.querySelector(".customer-orders");
@@ -188,7 +188,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
  if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com Google para acompanhar suas compras.";loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com sua conta Google para acompanhar o andamento dos seus pedidos e consultar cada atualização.";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
