@@ -78,7 +78,18 @@ async function loadCatalog() {
   const { data, error } = await supabase.functions.invoke("public-catalog", { method: "GET" });
   if (error) {
     count.textContent = "Não foi possível carregar";
-    grid.innerHTML = '<div class="state-card">Não foi possível carregar o catálogo agora. Tente novamente mais tarde.</div>';
+    let detail = error.message || "Erro sem mensagem";
+    if (error.context && typeof error.context.clone === "function") {
+      try {
+        const responseText = await error.context.clone().text();
+        if (responseText) detail += " — " + responseText;
+      } catch (_) {}
+    }
+    grid.replaceChildren();
+    const errorCard = document.createElement("div");
+    errorCard.className = "state-card";
+    errorCard.textContent = "Falha técnica: " + detail;
+    grid.append(errorCard);
     console.error("Falha ao carregar catálogo:", error);
     return;
   }
