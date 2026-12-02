@@ -146,8 +146,13 @@ async function loadOrders(){
  const completedStatuses=["delivered","cancelled"];
  const visibleOrders=(data||[]).filter(order=>showingOrderHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
- const petIds=[...new Set(visibleOrders.map(order=>order.pet_id).filter(Boolean))];
- let petImages={};
+ const orderIds=visibleOrders.map(order=>order.id);
+ const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
+ if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
+ const itemsByOrder={};
+ for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
+ const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
+ const petImages={};
  if(petIds.length){
   const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);
   for(const pet of petRows||[])petImages[pet.id]=pet.image_url;
@@ -156,22 +161,50 @@ async function loadOrders(){
  for(const order of visibleOrders){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":"")),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
-  const petHeading=node("div","admin-order-pet-heading");
-  const petImage=node("img","admin-order-pet-image");petImage.alt="";petImage.loading="lazy";petImage.src=petImages[order.pet_id]||"";
-  if(!petImage.src)petImage.hidden=true;
-  petImage.addEventListener("error",()=>{petImage.hidden=true;});
-  const title=node("h3","",order.pet_name+" · "+(order.pet_variation||"Normal"));
-  petHeading.append(petImage,title);
-  const details=node("p","", "Valor: "+brl(order.pet_price)+" · Roblox: "+order.roblox_nick);
-  const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
+  const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
+  const items=itemsByOrder[order.id]?.length?itemsByOrder[order.id]:[{
+   pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,
+   unit_price:order.pet_price,quantity:1
+  }];
+  const itemList=node("div","admin-order-items");
+  for(const item of items){
+   const petHeading=node("div","admin-order-pet-heading");
+   const petImage=node("img","admin-order-pet-image");petImage.alt="";petImage.loading="lazy";petImage.src=petImages[item.pet_id]||"";
+   if(!petImages[item.pet_id])petImage.hidden=true;
+   petImage.addEventListener("error",()=>{petImage.hidden=true;});
+   const quantity=Number(item.quantity||1);
+   const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+quantity);
+   petHeading.append(petImage,title);
+   const lineTotal=Number(item.unit_price)*quantity;
+   const details=node("p","", "Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal));
+   itemList.append(petHeading,details);
+  }
+  const total=node("p","admin-order-total","Total do pedido: "+brl(order.pet_price));
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
-  select.value=order.status;select.addEventListener("change",async()=>{const nextStatus=select.value;select.disabled=true;let updateError=null;if(nextStatus==="delivered"&&order.status!=="delivered"){const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;}else{const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;}select.disabled=false;if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;}else{order.status=nextStatus;card.classList.toggle("order-completed",order.status==="delivered");ordersStatus.textContent=nextStatus==="delivered"?"Pet entregue! Uma unidade foi descontada do estoque e o catálogo foi atualizado.":"Status do pedido "+order.order_code+" atualizado.";await loadPets();await loadOrders();} });
-  statusLabel.append(select);card.append(top,petHeading,details,buyer);if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));card.append(statusLabel);
+  select.value=order.status;
+  select.addEventListener("change",async()=>{
+   const nextStatus=select.value;select.disabled=true;let updateError=null;
+   if(nextStatus==="delivered"&&order.status!=="delivered"){
+    const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;
+   }else{
+    const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;
+   }
+   select.disabled=false;
+   if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;}
+   else{
+    order.status=nextStatus;card.classList.toggle("order-completed",order.status==="delivered");
+    ordersStatus.textContent=nextStatus==="delivered"?"Pedido entregue! As quantidades de todos os pets foram descontadas do estoque.":"Status do pedido "+order.order_code+" atualizado.";
+    await loadPets();await loadOrders();
+   }
+  });
+  statusLabel.append(select);
+  card.append(top,buyer,itemList,total);
+  if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
+  card.append(statusLabel);
   ordersList.append(card);
  }
 }
-
 async function publish(){
  publishButton.disabled=true;status.textContent="Publicando catálogo...";
  try{const {data,error}=await supabase.rpc("publish_changes");if(error)throw error;status.textContent="Catálogo publicado! Publicação: "+data;}
