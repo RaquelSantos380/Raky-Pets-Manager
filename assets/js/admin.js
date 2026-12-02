@@ -8,6 +8,8 @@ const grid=document.querySelector("#admin-pet-grid"), search=document.querySelec
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
+const awayToggle=document.querySelector("#away-toggle");
+let sellerAbsent=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
@@ -21,10 +23,36 @@ async function verifyAdmin(user){
 }
 async function enterIfAdmin(user){
  if(!await verifyAdmin(user)){await supabase.auth.signOut();showLogin("Sua conta não está autorizada como administradora.");return false;}
- currentUser=user;showDashboard();await loadPets();return true;
+ currentUser=user;showDashboard();await loadPets();await loadSellerPresence();return true;
 }
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
+async function loadSellerPresence(){
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent").eq("id",1).maybeSingle();
+ if(error){status.textContent="Não foi possível carregar o modo ausente: "+error.message;return;}
+ sellerAbsent=Boolean(data?.seller_absent);updateAwayButton();
+}
+function updateAwayButton(){
+ if(!awayToggle)return;
+ awayToggle.classList.toggle("is-away",sellerAbsent);
+ awayToggle.setAttribute("aria-pressed",String(sellerAbsent));
+ awayToggle.title=sellerAbsent?"Desativar aviso de ausência":"Ativar aviso de ausência";
+ awayToggle.setAttribute("aria-label",awayToggle.title);
+ awayToggle.textContent=sellerAbsent?"☀️":"🌙";
+}
+async function toggleSellerPresence(){
+ if(!currentUser)return;
+ awayToggle.disabled=true;
+ const nextValue=!sellerAbsent;
+ try{
+  const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:nextValue,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  sellerAbsent=nextValue;updateAwayButton();
+  status.textContent=sellerAbsent?"Modo ausente ativado. O aviso azul já aparece para os clientes.":"Modo ausente desativado. O aviso foi retirado do catálogo.";
+ }catch(error){
+  status.textContent="Não foi possível alterar o modo ausente: "+error.message;
+ }finally{awayToggle.disabled=false;}
+}
 async function loadPets(){
  status.textContent="Carregando inventário...";
  const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
@@ -232,6 +260,7 @@ addButton.addEventListener("click",()=>{
  picker.click();
 });
 publishButton.addEventListener("click",publish);
+awayToggle?.addEventListener("click",toggleSellerPresence);
 search.addEventListener("input",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
