@@ -323,7 +323,7 @@ accountButton.addEventListener("click",async()=>{
  if(error){accountHint.textContent="Não foi possível iniciar o login: "+error.message;accountButton.disabled=false;accountButton.textContent="Entrar com Google";}
 });
 refreshOrders.addEventListener("click",loadCustomerOrders);
-customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!showingCustomerHistory;customerHistoryButton.classList.toggle("active",showingCustomerHistory);customerHistoryButton.setAttribute("aria-pressed",String(showingCustomerHistory));loadCustomerOrders();});
+customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!showingCustomerHistory;customerHistoryButton.textContent=showingCustomerHistory?"← Pedidos":"◷ Histórico";customerHistoryButton.classList.toggle("active",showingCustomerHistory);customerHistoryButton.setAttribute("aria-pressed",String(showingCustomerHistory));loadCustomerOrders();});
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
