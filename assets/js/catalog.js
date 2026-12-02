@@ -108,8 +108,16 @@ function openCart() {
             const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: orderId });
             if (confirmError) throw confirmError;
           }
-          notice.textContent = "Pagamento informado! Seu pedido está em verificação. Você receberá a atualização do status em Meus pedidos.";
-          paid.remove();
+          const celebration = document.createElement("section");
+          celebration.className = "order-success";
+          celebration.setAttribute("role", "status");
+          const emoji = document.createElement("div"); emoji.className = "order-success-emoji"; emoji.textContent = "🎊";
+          const heading = document.createElement("h2"); heading.textContent = "Parabéns! Pedido realizado!";
+          const message = document.createElement("p"); message.textContent = "Deu tudo certo! Recebemos sua confirmação de pagamento. Agora é só aguardar: seu pagamento será conferido e você receberá a atualização do pedido em Meus pedidos.";
+          const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = createdOrderCodes.length ? "Número do pedido: " + createdOrderCodes.join(", ") : "Seu pedido foi registrado com sucesso.";
+          const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
+          celebration.append(emoji, heading, message, code, thanks);
+          panel.replaceChildren(close, celebration);
           cart = []; updateCartBar(); render();
         } catch (confirmError) {
           notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
