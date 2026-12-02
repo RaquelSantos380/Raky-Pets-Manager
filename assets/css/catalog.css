@@ -104,3 +104,5 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Histórico discreto dos pedidos do cliente */
 .customer-account-actions{display:flex;align-items:center;gap:8px}.customer-history-button{border:0;background:transparent;color:#879080;padding:6px 8px;font:inherit;font-size:.72rem;font-weight:700;border-radius:9px;cursor:pointer}.customer-history-button.active{background:#edf3e9;color:#557d5c}.account-refresh{min-width:34px;min-height:32px;padding:5px 9px;font-size:.75rem}
+
+.customer-cancel-order{display:inline-flex;align-items:center;justify-content:center;margin-top:9px;padding:8px 13px;border:1px solid #ead7d2;border-radius:10px;background:#fff8f6;color:#a34d43;font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}.customer-cancel-order:disabled{opacity:.6;cursor:wait}
