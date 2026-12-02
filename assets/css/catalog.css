@@ -128,3 +128,16 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 /* Botão alternável de ordenação de preços */
 .sort-toggle{min-height:50px;padding:0 16px;border:1px solid #e6e4d9;border-radius:14px;background:#fffefa;color:#557b59;font:inherit;font-size:.88rem;font-weight:800;box-shadow:0 3px 12px #394b3210;cursor:pointer;white-space:nowrap}.sort-toggle:focus-visible{outline:2px solid #a9c2a1;outline-offset:2px}
 @media(max-width:700px){.sort-toggle{width:100%;min-height:48px}}
+
+
+/* Faixa discreta após a confirmação do pedido */
+.guest-order-bar{position:fixed;z-index:950;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,calc(100% - 28px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;border:1px solid #dce8d6;border-radius:18px;background:#fffefa;box-shadow:0 12px 40px #26352b25;color:#3d4b3c}
+.guest-order-bar[hidden],.guest-order-bar [hidden]{display:none!important}
+.guest-order-copy{min-width:0;flex:1}
+.guest-order-copy strong{display:block;font-size:.9rem}
+.guest-order-copy p{margin:4px 0 0;color:#778273;font-size:.76rem;line-height:1.4}
+.guest-order-copy .guest-order-login-hint{color:#668568;font-weight:650}
+.guest-order-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.guest-order-login{border:0;border-radius:999px;background:#668568;color:#fff;padding:10px 13px;font:inherit;font-size:.77rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.guest-order-whatsapp{display:inline-flex;align-items:center;justify-content:center;padding:9px 11px;border:1px solid #dce8d6;border-radius:999px;color:#557b59;background:#f5f8f1;text-decoration:none;font-size:.76rem;font-weight:750;white-space:nowrap}
+@media(max-width:600px){.guest-order-bar{bottom:10px;gap:8px;padding:11px 12px;border-radius:15px}.guest-order-copy strong{font-size:.78rem}.guest-order-copy p{font-size:.67rem}.guest-order-actions{gap:6px;flex-direction:column;align-items:stretch}.guest-order-login{padding:8px 9px;font-size:.68rem}.guest-order-whatsapp{padding:7px 9px;font-size:.68rem}}
