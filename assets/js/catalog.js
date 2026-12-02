@@ -191,4 +191,5 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com Google para acompanhar suas compras.";loadCustomerOrders();}
 });
 
+loadCustomerOrders();
 loadCatalog();
