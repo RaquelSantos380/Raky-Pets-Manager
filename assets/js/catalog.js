@@ -280,6 +280,7 @@ const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
 
 const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
+function orderStatusLabel(order){return order.status==="delivered"?"Pedido realizado · Pet entregue":(orderStatusLabels[order.status]||order.status);}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
  if(!signedInUser){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
@@ -290,27 +291,14 @@ async function loadCustomerOrders(){
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  if(!data?.length){customerOrders.append(orderNode("p","account-empty","Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer."));return;}
  for(const order of data){
-  const card=orderNode("article","customer-order-card");
+  const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":""));
   const top=orderNode("div","customer-order-top");
   top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
   const summary=orderNode("div","customer-order-summary");
   const petImage=orderNode("img","customer-order-image");const matchingPet=pets.find(p=>p.id===order.pet_id);if(matchingPet?.image_url){petImage.src=matchingPet.image_url;petImage.alt=order.pet_name;}else{petImage.hidden=true;}
   const details=orderNode("div","customer-order-details");details.append(orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",money(order.pet_price)));
   summary.append(petImage,details);
-  card.append(top,summary,orderNode("p","customer-order-status",orderStatusLabels[order.status]||order.status));
-  const historyButton=orderNode("button","account-history-button","Ver histórico");historyButton.type="button";
-  historyButton.addEventListener("click",async()=>{
-   historyButton.disabled=true;
-   const {data:history,error:historyError}=await supabase.from("order_status_history").select("changed_at,new_status").eq("order_id",order.id).order("changed_at");
-   historyButton.disabled=false;
-   let historyBox=card.querySelector(".customer-order-history");
-   if(!historyBox){historyBox=orderNode("div","customer-order-history");card.append(historyBox);}
-   historyBox.replaceChildren();
-   if(historyError){historyBox.textContent="Não foi possível carregar o histórico: "+historyError.message;return;}
-   if(!history?.length){historyBox.textContent="Nenhuma alteração de status registrada ainda.";return;}
-   for(const item of history)historyBox.append(orderNode("p","",new Date(item.changed_at).toLocaleString("pt-BR")+" — "+(orderStatusLabels[item.new_status]||item.new_status)));
-  });
-  card.append(historyButton);customerOrders.append(card);
+  card.append(top,summary,orderStatusLabel(order));customerOrders.append(card);
  }
 }
 accountButton.addEventListener("click",async()=>{
