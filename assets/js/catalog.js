@@ -1,4 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+import { EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID } from "./config.js";
+const PIX_KEY="62992900737"; const WHATSAPP="5562992900737";
 
 const grid = document.querySelector("#pet-grid");
 const count = document.querySelector("#results-count");
@@ -34,6 +36,9 @@ function render() {
   for (const pet of rows) {
     const card = document.createElement("article");
     card.className = "pet-card";
+    card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Comprar "+pet.name);
+    card.addEventListener("click",()=>openPetPurchase(pet));
+    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPetPurchase(pet);}});
     const imageWrap = document.createElement("div");
     imageWrap.className = "pet-image-wrap";
     const img = document.createElement("img");
@@ -65,6 +70,32 @@ function render() {
     card.append(imageWrap, info);
     grid.append(card);
   }
+}
+
+
+function openPetPurchase(pet){
+ document.querySelector("#purchase-modal")?.remove();
+ const overlay=document.createElement("div");overlay.id="purchase-modal";overlay.className="purchase-overlay";
+ const panel=document.createElement("section");panel.className="purchase-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+ const close=document.createElement("button");close.type="button";close.className="purchase-close";close.textContent="✕";close.onclick=()=>overlay.remove();
+ const title=document.createElement("h2");title.textContent="🐾 "+pet.name+" · "+(pet.variation||"Normal");
+ const price=document.createElement("p");price.className="purchase-price";price.textContent=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(pet.price));
+ const intro=document.createElement("p");intro.textContent="Preencha seus dados para solicitar este pet. O pedido só será confirmado após conferirmos o pagamento.";
+ const pix=document.createElement("div");pix.className="pix-box";pix.textContent="Chave Pix (celular): "+PIX_KEY;
+ const copy=document.createElement("button");copy.type="button";copy.className="secondary-action";copy.textContent="Copiar chave Pix";copy.onclick=async()=>{try{await navigator.clipboard.writeText(PIX_KEY);copy.textContent="Chave copiada!";}catch{copy.textContent="Copie: "+PIX_KEY;}};
+ const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! 🌷 Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets. 🐾");wa.textContent="Conversar pelo WhatsApp";
+ const form=document.createElement("form");form.className="purchase-form";
+ const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
+ const customer=field("Seu nome","customer_name"),email=field("Seu e-mail","customer_email","email"),nick=field("Nick do Roblox","roblox_nick");
+ const ml=document.createElement("label");ml.textContent="Mensagem (opcional)";const msg=document.createElement("textarea");msg.name="message";msg.rows=3;ml.append(msg);form.append(ml);
+ const send=document.createElement("button");send.type="submit";send.textContent="Enviar pedido";form.append(send);
+ const notice=document.createElement("p");notice.className="purchase-notice";
+ form.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;notice.textContent="Enviando...";
+ try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:email.value.trim(),p_roblox_nick:nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
+ try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:email.value.trim(),roblox_nick:nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
+ notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
+ }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
+ panel.append(close,title,price,intro,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 
 async function loadCatalog() {
