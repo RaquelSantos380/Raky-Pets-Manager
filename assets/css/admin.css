@@ -22,3 +22,5 @@
 
 /* Pedido entregue: concluído */
 .admin-order-card.order-completed{background:#f0f5ed;border-color:#d6e3d1;opacity:.82}.admin-order-card.order-completed h3{text-decoration:line-through;text-decoration-color:#8da58a}.admin-order-card.order-completed .order-top strong{color:#557d5c}
+
+.pet-editor-details{display:grid;gap:13px}.pet-editor-details[hidden]{display:none}
