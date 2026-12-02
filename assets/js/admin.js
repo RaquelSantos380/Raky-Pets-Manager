@@ -144,17 +144,28 @@ async function loadOrders(){
  const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
  if(!data?.length){ordersStatus.textContent="Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.";return;}
+ const petIds=[...new Set(data.map(order=>order.pet_id).filter(Boolean))];
+ let petImages={};
+ if(petIds.length){
+  const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);
+  for(const pet of petRows||[])petImages[pet.id]=pet.image_url;
+ }
  ordersStatus.textContent=data.length+" pedido(s) encontrado(s).";
  for(const order of data){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":"")),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
+  const petHeading=node("div","admin-order-pet-heading");
+  const petImage=node("img","admin-order-pet-image");petImage.alt="";petImage.loading="lazy";petImage.src=petImages[order.pet_id]||"";
+  if(!petImage.src)petImage.hidden=true;
+  petImage.addEventListener("error",()=>{petImage.hidden=true;});
   const title=node("h3","",order.pet_name+" · "+(order.pet_variation||"Normal"));
+  petHeading.append(petImage,title);
   const details=node("p","", "Valor: "+brl(order.pet_price)+" · Roblox: "+order.roblox_nick);
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
   select.value=order.status;select.addEventListener("change",async()=>{select.disabled=true;const {error:updateError}=await supabase.from("orders").update({status:select.value}).eq("id",order.id);select.disabled=false;if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;}else{order.status=select.value;card.classList.toggle("order-completed",order.status==="delivered");ordersStatus.textContent="Status do pedido "+order.order_code+" atualizado.";} });
-  statusLabel.append(select);card.append(top,title,details,buyer);if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));card.append(statusLabel);
+  statusLabel.append(select);card.append(top,petHeading,details,buyer);if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));card.append(statusLabel);
   ordersList.append(card);
  }
 }
