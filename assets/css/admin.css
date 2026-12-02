@@ -18,3 +18,7 @@
 
 /* Ações rápidas dos pets */
 .admin-pet-actions{display:flex;align-items:center;gap:9px;margin-top:4px}.delete-pet-button{width:38px;min-width:38px;height:38px;min-height:38px;padding:0;border-radius:11px;background:#fff0ef;color:#c43d36;font-size:1.65rem;line-height:1;border:1px solid #f2cfcc}.delete-pet-button:hover{background:#c43d36;color:#fff}.delete-pet-button:disabled{opacity:.55;cursor:wait}
+
+
+/* Pedido entregue: concluído */
+.admin-order-card.order-completed{background:#f0f5ed;border-color:#d6e3d1;opacity:.82}.admin-order-card.order-completed h3{text-decoration:line-through;text-decoration-color:#8da58a}.admin-order-card.order-completed .order-top strong{color:#557d5c}
