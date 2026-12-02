@@ -38,7 +38,7 @@ function updateAwayButton(){
  awayToggle.setAttribute("aria-pressed",String(sellerAbsent));
  awayToggle.title=sellerAbsent?"Desativar aviso de ausência":"Ativar aviso de ausência";
  awayToggle.setAttribute("aria-label",awayToggle.title);
- awayToggle.textContent=sellerAbsent?"☀️":"🌙";
+ awayToggle.textContent="🌙";
 }
 async function toggleSellerPresence(){
  if(!currentUser)return;
