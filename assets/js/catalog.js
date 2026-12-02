@@ -11,6 +11,54 @@ let sortMode = "price-desc";
 let pets = [];
 let cart = [];
 let signedInUser = null;
+let guestOrderBar = null;
+
+function showOrderFollowUp(orderCode) {
+  if (!guestOrderBar) {
+    guestOrderBar = document.createElement("aside");
+    guestOrderBar.className = "guest-order-bar";
+    guestOrderBar.setAttribute("aria-live", "polite");
+
+    const copy = document.createElement("div");
+    copy.className = "guest-order-copy";
+    const heading = document.createElement("strong");
+    const detail = document.createElement("p");
+    const loginHint = document.createElement("p");
+    loginHint.className = "guest-order-login-hint";
+    loginHint.textContent = "Entre com Google uma única vez para acessar seus pedidos nas próximas compras.";
+    copy.append(heading, detail, loginHint);
+
+    const actions = document.createElement("div");
+    actions.className = "guest-order-actions";
+    const login = document.createElement("button");
+    login.type = "button";
+    login.className = "guest-order-login";
+    login.textContent = "Entrar com Google";
+    login.addEventListener("click", () => accountButton.click());
+
+    const whatsapp = document.createElement("a");
+    whatsapp.className = "guest-order-whatsapp";
+    whatsapp.target = "_blank";
+    whatsapp.rel = "noopener noreferrer";
+    whatsapp.textContent = "WhatsApp";
+    actions.append(login, whatsapp);
+    guestOrderBar.append(copy, actions);
+    document.body.append(guestOrderBar);
+    guestOrderBar._heading = heading;
+    guestOrderBar._detail = detail;
+    guestOrderBar._login = login;
+    guestOrderBar._loginHint = loginHint;
+    guestOrderBar._whatsapp = whatsapp;
+  }
+
+  guestOrderBar._heading.textContent = "🐾 Pedido recebido · " + orderCode;
+  guestOrderBar._detail.textContent = "Pagamento em conferência. Assim que for confirmado, seu pedido seguirá para preparação e entrega.";
+  guestOrderBar._whatsapp.href = "https://wa.me/" + WHATSAPP + "?text=" +
+    encodeURIComponent("Olá! Fiz um pedido na Raky Pets. Meu ID é: " + orderCode);
+  guestOrderBar._login.hidden = Boolean(signedInUser);
+  guestOrderBar._loginHint.hidden = Boolean(signedInUser);
+  guestOrderBar.hidden = false;
+}
 
 const cartBar = document.createElement("button");
 cartBar.type = "button";
@@ -188,6 +236,7 @@ function openCart() {
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
           celebration.append(emoji, heading, message, code, thanks);
           panel.replaceChildren(close, celebration);
+          showOrderFollowUp(orderCode);
           cart = []; updateCartBar(); render();
         } catch (confirmError) {
           notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
