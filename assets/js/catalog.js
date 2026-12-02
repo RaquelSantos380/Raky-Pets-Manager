@@ -75,26 +75,27 @@ async function loadCatalog() {
   }
 
   count.textContent = "Carregando catálogo...";
-  const { data, error } = await supabase.functions.invoke("smart-worker", { method: "GET" });
-  if (error) {
-    count.textContent = "Não foi possível carregar";
-    let detail = error.message || "Erro sem mensagem";
-    if (error.context && typeof error.context.clone === "function") {
-      try {
-        const responseText = await error.context.clone().text();
-        if (responseText) detail += " — " + responseText;
-      } catch (_) {}
+  try {
+    const response = await fetch("https://tbwqkfdfzldozdrjdylo.supabase.co/functions/v1/smart-worker", {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(`HTTP ${response.status}: ${detail || response.statusText}`);
     }
+    const data = await response.json();
+    pets = Array.isArray(data?.pets) ? data.pets : [];
+    render();
+  } catch (error) {
+    count.textContent = "Não foi possível carregar";
     grid.replaceChildren();
     const errorCard = document.createElement("div");
     errorCard.className = "state-card";
-    errorCard.textContent = "Falha técnica: " + detail;
+    errorCard.textContent = "Falha técnica: " + (error.message || "Não foi possível acessar o catálogo");
     grid.append(errorCard);
     console.error("Falha ao carregar catálogo:", error);
-    return;
   }
-  pets = Array.isArray(data?.pets) ? data.pets : [];
-  render();
 }
 
 [search, variation, sort].forEach((control) => {
