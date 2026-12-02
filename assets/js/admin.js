@@ -78,7 +78,7 @@ function openEditor(pet=null, initialFile=null){
  let croppedBlob=null,selectedFile=initialFile;
  const details=node("div","pet-editor-details");
  const name=addField(details,"Nome do pet","name",pet?.name||"");
- const variation=addField(details,"Variação (deixe vazio se for Normal)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR...";
+ const variation=addField(details,"Variação (T aparece na categoria Outros)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR, T...";
  const price=addField(details,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
  const quantity=addField(details,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
  if(!pet)details.hidden=true;
