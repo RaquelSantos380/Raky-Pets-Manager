@@ -100,3 +100,7 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .site-footer span{display:block}
 
 .order-success{padding:30px 22px;text-align:center;border:1px solid #dcebd9;border-radius:20px;background:linear-gradient(145deg,#f5fbf2,#fff);color:#304b35}.order-success-emoji{font-size:3.2rem;margin-bottom:8px}.order-success h2{margin:0 0 12px;font-size:1.55rem;color:#315d3a}.order-success p{max-width:520px;margin:10px auto;line-height:1.6}.order-success-code{padding:11px;border-radius:12px;background:#eaf3e7;font-weight:800}
+
+
+/* Histórico discreto dos pedidos do cliente */
+.customer-account-actions{display:flex;align-items:center;gap:8px}.customer-history-button{border:0;background:transparent;color:#879080;padding:6px 8px;font:inherit;font-size:.72rem;font-weight:700;border-radius:9px;cursor:pointer}.customer-history-button:before{content:'◷';margin-right:4px}.customer-history-button.active{background:#edf3e9;color:#557d5c}.account-refresh{min-width:34px;min-height:32px;padding:5px 9px;font-size:.75rem}
