@@ -119,7 +119,7 @@ function openEditor(pet=null){
  document.body.append(overlay);name.focus();
 }
 
-const orderLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
+const orderLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;await loadOrders();}
 async function loadOrders(){
