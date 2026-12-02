@@ -123,3 +123,8 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 /* Variação do pet com o mesmo destaque do nome */
 .pet-title-line .pet-variation{font-size:1.1rem;font-weight:750;line-height:1.2}
 @media(max-width:600px){.pet-title-line .pet-variation{font-size:1.02rem}}
+
+
+/* Botão alternável de ordenação de preços */
+.sort-toggle{min-height:50px;padding:0 16px;border:1px solid #e6e4d9;border-radius:14px;background:#fffefa;color:#557b59;font:inherit;font-size:.88rem;font-weight:800;box-shadow:0 3px 12px #394b3210;cursor:pointer;white-space:nowrap}.sort-toggle:focus-visible{outline:2px solid #a9c2a1;outline-offset:2px}
+@media(max-width:700px){.sort-toggle{width:100%;min-height:48px}}
