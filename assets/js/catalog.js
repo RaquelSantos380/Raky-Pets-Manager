@@ -86,13 +86,13 @@ function openPetPurchase(pet){
  const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
  const form=document.createElement("form");form.className="purchase-form";
  const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
- const customer=field("Seu nome","customer_name"),email=field("Seu e-mail","customer_email","email"),nick=field("Nick do Roblox","roblox_nick");
+ const customer=field("Seu nome","customer_name"),nick=field("Nick do Roblox","roblox_nick");
  const ml=document.createElement("label");ml.textContent="Mensagem (opcional)";const msg=document.createElement("textarea");msg.name="message";msg.rows=3;ml.append(msg);form.append(ml);
  const send=document.createElement("button");send.type="submit";send.textContent="Enviar pedido";form.append(send);
  const notice=document.createElement("p");notice.className="purchase-notice";
  form.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;notice.textContent="Enviando...";
- try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:email.value.trim(),p_roblox_nick:nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
- try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:email.value.trim(),roblox_nick:nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
+ try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
+ try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
  }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
  panel.append(close,title,price,intro,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
@@ -150,7 +150,7 @@ let signedInUser=null;
 const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
- if(!signedInUser){customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Entre com Google para visualizar seus pedidos."));return;}
+ if(!signedInUser){customerOrders.replaceChildren();return;}
  accountHint.textContent="Conectado como "+(signedInUser.email||"sua conta Google");
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
  const {data,error}=await supabase.from("orders").select("id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
