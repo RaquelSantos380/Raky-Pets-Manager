@@ -214,8 +214,10 @@ function render() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   let rows = pets.filter((pet) => {
     const text = `${pet.name} ${pet.variation || ""}`.toLocaleLowerCase("pt-BR");
+    const petVariation = (pet.variation || "Normal").trim().toUpperCase();
     const matchesVariation = !variation.value ||
-      (variation.value === "normal" ? !pet.variation || pet.variation === "Normal" : pet.variation === variation.value);
+      (variation.value === "normal" ? petVariation === "NORMAL" :
+       variation.value === "outros" ? petVariation === "T" : petVariation === variation.value.toUpperCase());
     return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
   });
 
