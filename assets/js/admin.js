@@ -102,7 +102,7 @@ function openEditor(pet=null){
   try{
    let image_path=pet?.image_path||null,image_url=pet?.image_url||null;
    if(file.files[0]){
-    const f=file.files[0];if(!f.type.startsWith("image/"))throw new Error("Selecione um arquivo de imagem.");
+    const f=croppedBlob?new File([croppedBlob],"pet-cortado.jpg",{type:"image/jpeg"}):file.files[0];if(!f.type.startsWith("image/"))throw new Error("Selecione um arquivo de imagem.");
     const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
     image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,f,{upsert:false,contentType:f.type});
