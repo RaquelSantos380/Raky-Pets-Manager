@@ -1,4 +1,94 @@
-// Renderização e filtros do catálogo. A consulta real ao Supabase será conectada na etapa de integração.
-const grid=document.querySelector('#pet-grid');const count=document.querySelector('#results-count');const search=document.querySelector('#search-input');const variation=document.querySelector('#variation-filter');const sort=document.querySelector('#sort-filter');let pets=[];
-function render(){const term=search.value.trim().toLocaleLowerCase('pt-BR');let rows=pets.filter(p=>`${p.name} ${p.variation||''}`.toLocaleLowerCase('pt-BR').includes(term)&&(!variation.value||(variation.value==='normal'?!p.variation:p.variation===variation.value))&&Number(p.quantity)>0);if(sort.value==='price-asc')rows.sort((a,b)=>a.price-b.price);else if(sort.value==='price-desc')rows.sort((a,b)=>b.price-a.price);else rows.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));count.textContent=`${rows.length} pet(s) disponível(is)`;grid.replaceChildren();if(!rows.length){const e=document.createElement('div');e.className='state-card';e.textContent='O catálogo ainda não tem pets publicados.';grid.append(e);return;}for(const p of rows){const card=document.createElement('article');card.className='pet-card';const wrap=document.createElement('div');wrap.className='pet-image-wrap';const img=document.createElement('img');img.className='pet-image';img.src=p.image_url;img.alt=p.name;img.loading='lazy';wrap.append(img);const info=document.createElement('div');info.className='pet-info';const name=document.createElement('h2');name.className='pet-name';name.textContent=p.name;const v=document.createElement('p');v.className='pet-variation';v.textContent=p.variation||'Normal';const bottom=document.createElement('div');bottom.className='pet-bottom';const price=document.createElement('strong');price.className='pet-price';price.textContent=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(p.price);const stock=document.createElement('span');stock.className='stock-label';stock.textContent=`${p.quantity} disponível(is)`;bottom.append(price,stock);info.append(name,v,bottom);card.append(wrap,info);grid.append(card);}}
-[search,variation,sort].forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});render();
+import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+
+const grid = document.querySelector("#pet-grid");
+const count = document.querySelector("#results-count");
+const search = document.querySelector("#search-input");
+const variation = document.querySelector("#variation-filter");
+const sort = document.querySelector("#sort-filter");
+let pets = [];
+
+function render() {
+  const term = search.value.trim().toLocaleLowerCase("pt-BR");
+  let rows = pets.filter((pet) => {
+    const text = `${pet.name} ${pet.variation || ""}`.toLocaleLowerCase("pt-BR");
+    const matchesVariation = !variation.value ||
+      (variation.value === "normal" ? !pet.variation || pet.variation === "Normal" : pet.variation === variation.value);
+    return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
+  });
+
+  if (sort.value === "price-asc") rows.sort((a, b) => Number(a.price) - Number(b.price));
+  else if (sort.value === "price-desc") rows.sort((a, b) => Number(b.price) - Number(a.price));
+  else rows.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+  count.textContent = `${rows.length} pet(s) disponível(is)`;
+  grid.replaceChildren();
+
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "state-card";
+    empty.textContent = pets.length ? "Nenhum pet encontrado com esses filtros." : "Ainda não há pets publicados.";
+    grid.append(empty);
+    return;
+  }
+
+  for (const pet of rows) {
+    const card = document.createElement("article");
+    card.className = "pet-card";
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "pet-image-wrap";
+    const img = document.createElement("img");
+    img.className = "pet-image";
+    img.src = pet.image_url || "";
+    img.alt = pet.name;
+    img.loading = "lazy";
+    img.addEventListener("error", () => { img.hidden = true; });
+    imageWrap.append(img);
+
+    const info = document.createElement("div");
+    info.className = "pet-info";
+    const name = document.createElement("h2");
+    name.className = "pet-name";
+    name.textContent = pet.name;
+    const variationText = document.createElement("p");
+    variationText.className = "pet-variation";
+    variationText.textContent = pet.variation || "Normal";
+    const bottom = document.createElement("div");
+    bottom.className = "pet-bottom";
+    const price = document.createElement("strong");
+    price.className = "pet-price";
+    price.textContent = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(pet.price));
+    const stock = document.createElement("span");
+    stock.className = "stock-label";
+    stock.textContent = Number(pet.quantity) === 1 ? "1 disponível" : `${pet.quantity} disponíveis`;
+    bottom.append(price, stock);
+    info.append(name, variationText, bottom);
+    card.append(imageWrap, info);
+    grid.append(card);
+  }
+}
+
+async function loadCatalog() {
+  if (!isSupabaseConfigured) {
+    count.textContent = "Configuração pendente";
+    grid.innerHTML = '<div class="state-card">O catálogo está pronto para conexão. Configure a URL e a chave pública do Supabase em assets/js/config.js.</div>';
+    return;
+  }
+
+  count.textContent = "Carregando catálogo...";
+  const { data, error } = await supabase.functions.invoke("public-catalog", { method: "GET" });
+  if (error) {
+    count.textContent = "Não foi possível carregar";
+    grid.innerHTML = '<div class="state-card">Não foi possível carregar o catálogo agora. Tente novamente mais tarde.</div>';
+    console.error("Falha ao carregar catálogo:", error);
+    return;
+  }
+  pets = Array.isArray(data?.pets) ? data.pets : [];
+  render();
+}
+
+[search, variation, sort].forEach((control) => {
+  control.addEventListener("input", render);
+  control.addEventListener("change", render);
+});
+
+loadCatalog();
