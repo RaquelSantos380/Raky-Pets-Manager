@@ -141,3 +141,12 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .guest-order-login{border:0;border-radius:999px;background:#668568;color:#fff;padding:10px 13px;font:inherit;font-size:.77rem;font-weight:800;cursor:pointer;white-space:nowrap}
 .guest-order-whatsapp{display:inline-flex;align-items:center;justify-content:center;padding:9px 11px;border:1px solid #dce8d6;border-radius:999px;color:#557b59;background:#f5f8f1;text-decoration:none;font-size:.76rem;font-weight:750;white-space:nowrap}
 @media(max-width:600px){.guest-order-bar{bottom:10px;gap:8px;padding:11px 12px;border-radius:15px}.guest-order-copy strong{font-size:.78rem}.guest-order-copy p{font-size:.67rem}.guest-order-actions{gap:6px;flex-direction:column;align-items:stretch}.guest-order-login{padding:8px 9px;font-size:.68rem}.guest-order-whatsapp{padding:7px 9px;font-size:.68rem}}
+
+
+/* Atalho pequeno no topo para a área de pedidos */
+.site-header{display:flex;align-items:center;gap:10px}
+.orders-shortcut{flex:0 0 auto;border:0;border-radius:999px;background:#668568;color:#fff;padding:7px 10px;font:inherit;font-size:.68rem;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px #46664a20}
+.orders-shortcut:hover{background:#4f7354}
+.orders-shortcut[hidden]{display:none}
+#customer-orders-area{scroll-margin-top:18px}
+@media(max-width:600px){.site-header{gap:7px;padding-left:12px;padding-right:12px}.orders-shortcut{padding:7px 8px;font-size:.62rem}.account-button{font-size:.72rem;padding:8px 10px}}
