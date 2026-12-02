@@ -117,7 +117,8 @@ async function loadOrders(){
   card.append(historyButton);ordersList.append(card);
  }
 }
-\nasync function publish(){
+
+async function publish(){
  publishButton.disabled=true;status.textContent="Publicando catálogo...";
  try{const {data,error}=await supabase.rpc("publish_changes");if(error)throw error;status.textContent="Catálogo publicado! Publicação: "+data;}
  catch(err){status.textContent="Falha ao publicar: "+err.message;}
@@ -140,4 +141,7 @@ else{
 addButton.addEventListener("click",()=>openEditor());
 publishButton.addEventListener("click",publish);
 search.addEventListener("input",renderPets);
-\ndocument.querySelector("#show-inventory-button").addEventListener("click",showInventory);\ndocument.querySelector("#show-orders-button").addEventListener("click",showOrders);\ndocument.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);\n
+
+document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
+document.querySelector("#show-orders-button").addEventListener("click",showOrders);
+document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
