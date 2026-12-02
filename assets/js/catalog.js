@@ -249,7 +249,7 @@ document.querySelector(".catalog-shell").append(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
-let signedInUser=null;
+
 const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
