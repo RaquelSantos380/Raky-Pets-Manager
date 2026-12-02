@@ -322,7 +322,20 @@ async function loadCustomerOrders(){
   const petImage=orderNode("img","customer-order-image");const imageUrl=petImagesById[order.pet_id];if(imageUrl){petImage.src=imageUrl;petImage.alt=order.pet_name;petImage.loading="lazy";petImage.addEventListener("error",()=>{petImage.hidden=true;});}else{petImage.hidden=true;}
   const details=orderNode("div","customer-order-details");details.append(orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",money(order.pet_price)));
   summary.append(petImage,details);
-  card.append(top,summary,orderStatusLabel(order));customerOrders.append(card);
+  card.append(top,summary,orderStatusLabel(order));
+  if(order.status==="received"||order.status==="awaiting_payment"){
+   const cancelButton=orderNode("button","customer-cancel-order","Cancelar pedido");
+   cancelButton.type="button";
+   cancelButton.addEventListener("click",async()=>{
+    if(!confirm("Deseja realmente cancelar este pedido? Essa ação não poderá ser desfeita."))return;
+    cancelButton.disabled=true;cancelButton.textContent="Cancelando...";
+    const {error:cancelError}=await supabase.rpc("cancel_public_order",{p_order_id:order.id});
+    if(cancelError){cancelButton.disabled=false;cancelButton.textContent="Cancelar pedido";alert("Não foi possível cancelar: "+cancelError.message);return;}
+    await loadCustomerOrders();
+   });
+   card.append(cancelButton);
+  }
+  customerOrders.append(card);
  }
 }
 function getSavedRobloxNick(){return String(signedInUser?.user_metadata?.roblox_nick||"").trim();}
