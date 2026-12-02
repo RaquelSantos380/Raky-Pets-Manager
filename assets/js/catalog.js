@@ -8,6 +8,101 @@ const search = document.querySelector("#search-input");
 const variation = document.querySelector("#variation-filter");
 const sort = document.querySelector("#sort-filter");
 let pets = [];
+let cart = [];
+let signedInUser = null;
+
+const cartBar = document.createElement("button");
+cartBar.type = "button";
+cartBar.className = "cart-bar";
+cartBar.hidden = true;
+cartBar.addEventListener("click", openCart);
+document.body.append(cartBar);
+
+function money(value) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
+}
+function updateCartBar() {
+  const total = cart.reduce((sum, pet) => sum + Number(pet.price), 0);
+  cartBar.hidden = cart.length === 0;
+  cartBar.textContent = "🛒 Carrinho · " + cart.length + (cart.length === 1 ? " pet" : " pets") + " · " + money(total);
+}
+function addToCart(pet) {
+  if (cart.some(item => item.id === pet.id)) {
+    cart = cart.filter(item => item.id !== pet.id);
+  } else {
+    cart.push(pet);
+  }
+  updateCartBar();
+  render();
+}
+function openCart() {
+  document.querySelector("#purchase-modal")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "purchase-modal";
+  overlay.className = "purchase-overlay";
+  const panel = document.createElement("section");
+  panel.className = "purchase-panel cart-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
+  const close = document.createElement("button");
+  close.type = "button"; close.className = "purchase-close"; close.textContent = "✕";
+  close.onclick = () => overlay.remove();
+  const title = document.createElement("h2"); title.textContent = "Seu carrinho";
+  const list = document.createElement("div"); list.className = "cart-items";
+  let total = 0;
+  for (const pet of cart) {
+    total += Number(pet.price);
+    const row = document.createElement("div"); row.className = "cart-item";
+    const label = document.createElement("span");
+    label.textContent = pet.name + " · " + (pet.variation || "Normal");
+    const value = document.createElement("strong"); value.textContent = money(pet.price);
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remover";
+    remove.onclick = () => { cart = cart.filter(item => item.id !== pet.id); updateCartBar(); overlay.remove(); if (cart.length) openCart(); else render(); };
+    row.append(label, value, remove); list.append(row);
+  }
+  const totalLine = document.createElement("p"); totalLine.className = "cart-total"; totalLine.textContent = "Total: " + money(total);
+  const form = document.createElement("form"); form.className = "purchase-form";
+  const makeField = (labelText, name) => {
+    const label = document.createElement("label"); label.textContent = labelText;
+    const input = document.createElement("input"); input.name = name; input.required = true;
+    label.append(input); form.append(label); return input;
+  };
+  const customer = makeField("Seu nome", "customer_name");
+  const nick = makeField("Nick do Roblox", "roblox_nick");
+  const send = document.createElement("button"); send.type = "submit"; send.textContent = "Finalizar pedido";
+  form.append(send);
+  const notice = document.createElement("p"); notice.className = "purchase-notice";
+  form.addEventListener("submit", async event => {
+    event.preventDefault(); send.disabled = true; send.textContent = "Enviando...";
+    let completed = 0;
+    try {
+      for (const pet of cart) {
+        const { data, error } = await supabase.rpc("create_public_order", {
+          p_pet_id: pet.id,
+          p_customer_name: customer.value.trim(),
+          p_customer_email: signedInUser?.email || "",
+          p_roblox_nick: nick.value.trim(),
+          p_customer_message: "Pedido feito pelo carrinho Raky Pets."
+        });
+        if (error) throw error;
+        completed++;
+      }
+      notice.textContent = completed + " pedido(s) enviado(s)! Total: " + money(total) + ". Aguarde nosso contato para confirmar o pagamento.";
+      cart = []; updateCartBar(); render(); form.remove();
+      const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix: " + PIX_KEY;
+      const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
+      copy.onclick = async () => { try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; } catch { copy.textContent = "Chave Pix: " + PIX_KEY; } };
+      panel.append(pix, copy);
+    } catch (error) {
+      notice.textContent = completed ? completed + " pedido(s) foram enviados. Ocorreu um erro no próximo: " + error.message : "Não foi possível enviar: " + error.message;
+      send.disabled = false; send.textContent = "Tentar novamente";
+    }
+  });
+  panel.append(close, title, list, totalLine, form, notice);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+  document.body.append(overlay);
+}
 
 function render() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
@@ -37,8 +132,8 @@ function render() {
     const card = document.createElement("article");
     card.className = "pet-card";
     card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Comprar "+pet.name);
-    card.addEventListener("click",()=>openPetPurchase(pet));
-    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPetPurchase(pet);}});
+    card.addEventListener("click",()=>addToCart(pet));
+    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();addToCart(pet);}});
     const imageWrap = document.createElement("div");
     imageWrap.className = "pet-image-wrap";
     const img = document.createElement("img");
@@ -67,6 +162,14 @@ function render() {
     stock.textContent = Number(pet.quantity) === 1 ? "1 disponível" : `${pet.quantity} disponíveis`;
     bottom.append(price, stock);
     info.append(name, variationText, bottom);
+    const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.className = "add-cart-button";
+    const selected = cart.some(item => item.id === pet.id);
+    addButton.textContent = selected ? "✓ No carrinho" : "+ Adicionar";
+    addButton.setAttribute("aria-pressed", String(selected));
+    addButton.addEventListener("click", event => { event.stopPropagation(); addToCart(pet); });
+    info.append(addButton);
     card.append(imageWrap, info);
     grid.append(card);
   }
@@ -141,9 +244,9 @@ accountButton.type="button";accountButton.className="account-button";accountButt
 header.append(accountButton);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";
-accountArea.innerHTML='<div class="account-visual"><div class="account-icon">🐾</div><div class="account-copy"><p class="eyebrow">ÁREA DO CLIENTE</p><strong>Suas compras, sempre por perto.</strong><p class="account-hint">Entre com sua conta Google para acompanhar o andamento dos seus pedidos e consultar cada atualização.</p></div><div class="account-decoration" aria-hidden="true">♡</div></div><div class="customer-account-bottom"><div class="customer-account-top"><div><strong>Meus pedidos</strong><p class="account-subhint">Acompanhe o status e o histórico das suas compras.</p></div><button type="button" class="account-refresh" hidden>↻ Atualizar</button></div><div class="customer-orders" aria-live="polite"><div class="account-welcome"><span>✧</span><p>Faça login para ver seus pedidos em um só lugar.</p></div></div></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><button type="button" class="account-refresh" hidden>↻</button></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
 document.querySelector(".catalog-shell").append(accountArea);
-const accountHint=accountArea.querySelector(".account-hint");
+const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
 let signedInUser=null;
@@ -151,7 +254,7 @@ const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
  if(!signedInUser){customerOrders.replaceChildren();return;}
- accountHint.textContent="Conectado como "+(signedInUser.email||"sua conta Google");
+ accountHint.textContent="Meus pedidos · "+(signedInUser.email||"Conta conectada");
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
  const {data,error}=await supabase.from("orders").select("id,order_code,pet_name,pet_variation,pet_price,status,created_at").order("created_at",{ascending:false});
  customerOrders.replaceChildren();
@@ -188,7 +291,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
  if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com sua conta Google para acompanhar o andamento dos seus pedidos e consultar cada atualização.";loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
