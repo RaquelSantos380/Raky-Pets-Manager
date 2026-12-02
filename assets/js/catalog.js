@@ -75,6 +75,7 @@ function openCart() {
   form.addEventListener("submit", async event => {
     event.preventDefault(); send.disabled = true; send.textContent = "Enviando...";
     let completed = 0;
+    const createdOrderIds = [];
     try {
       for (const pet of cart) {
         const { data, error } = await supabase.rpc("create_public_order", {
@@ -85,14 +86,35 @@ function openCart() {
           p_customer_message: "Pedido feito pelo carrinho Raky Pets."
         });
         if (error) throw error;
+        const created = Array.isArray(data) ? data[0] : data;
+        if (created?.id) createdOrderIds.push(created.id);
         completed++;
       }
-      notice.textContent = completed + " pedido(s) enviado(s)! Total: " + money(total) + ". Aguarde nosso contato para confirmar o pagamento.";
-      cart = []; updateCartBar(); render(); form.remove();
-      const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix: " + PIX_KEY;
+      notice.textContent = "Pedido criado! Faça o Pix e confirme abaixo.";
+      form.remove();
+      const summary = document.createElement("p"); summary.className = "payment-summary";
+      summary.textContent = customer.value.trim() + " · Roblox: " + nick.value.trim() + " · Total: " + money(total);
+      const pix = document.createElement("div"); pix.className = "pix-box"; pix.textContent = "Chave Pix (celular): " + PIX_KEY;
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary-action"; copy.textContent = "Copiar chave Pix";
       copy.onclick = async () => { try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; } catch { copy.textContent = "Chave Pix: " + PIX_KEY; } };
-      panel.append(pix, copy);
+      const paid = document.createElement("button"); paid.type = "button"; paid.className = "payment-confirm-button"; paid.textContent = "Já realizei o pagamento";
+      paid.addEventListener("click", async () => {
+        paid.disabled = true; paid.textContent = "Enviando confirmação...";
+        try {
+          for (const orderId of createdOrderIds) {
+            const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: orderId });
+            if (confirmError) throw confirmError;
+          }
+          notice.textContent = "Pagamento informado! Seu pedido está em verificação. Você receberá a atualização do status em Meus pedidos.";
+          paid.remove();
+          cart = []; updateCartBar(); render();
+        } catch (confirmError) {
+          notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
+          paid.disabled = false; paid.textContent = "Tentar confirmar novamente";
+        }
+      });
+      const pixHint = document.createElement("p"); pixHint.className = "payment-hint"; pixHint.textContent = "Depois de fazer o Pix, toque no botão abaixo. A entrega acontece após a conferência.";
+      panel.append(summary, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = completed ? completed + " pedido(s) foram enviados. Ocorreu um erro no próximo: " + error.message : "Não foi possível enviar: " + error.message;
       send.disabled = false; send.textContent = "Tentar novamente";
@@ -250,7 +272,7 @@ const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
 
-const orderStatusLabels={received:"Pedido recebido",awaiting_payment:"Aguardando pagamento",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Cancelado"};
+const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
  if(!signedInUser){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
