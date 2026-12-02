@@ -305,12 +305,16 @@ async function loadCustomerOrders(){
  const completedStatuses=["delivered","cancelled"];
  const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){customerOrders.append(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
+ const petIds=[...new Set(visibleOrders.map(order=>order.pet_id).filter(Boolean))];
+ const petImagesById={};
+ if(petIds.length){const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);for(const pet of petRows||[])petImagesById[pet.id]=pet.image_url;}
+ if(signedInUser?.id!==requestedUserId)return;
  for(const order of visibleOrders){
   const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":""));
   const top=orderNode("div","customer-order-top");
   top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
   const summary=orderNode("div","customer-order-summary");
-  const petImage=orderNode("img","customer-order-image");const matchingPet=pets.find(p=>p.id===order.pet_id);if(matchingPet?.image_url){petImage.src=matchingPet.image_url;petImage.alt=order.pet_name;}else{petImage.hidden=true;}
+  const petImage=orderNode("img","customer-order-image");const imageUrl=petImagesById[order.pet_id];if(imageUrl){petImage.src=imageUrl;petImage.alt=order.pet_name;petImage.loading="lazy";petImage.addEventListener("error",()=>{petImage.hidden=true;});}else{petImage.hidden=true;}
   const details=orderNode("div","customer-order-details");details.append(orderNode("h3","",order.pet_name+" · "+(order.pet_variation||"Normal")),orderNode("p","customer-order-price",money(order.pet_price)));
   summary.append(petImage,details);
   card.append(top,summary,orderStatusLabel(order));customerOrders.append(card);
