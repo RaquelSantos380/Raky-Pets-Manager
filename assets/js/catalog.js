@@ -280,12 +280,14 @@ const ordersToggle=document.createElement("button");
 ordersToggle.type="button";ordersToggle.className="orders-toggle";ordersToggle.textContent="Meus pedidos";ordersToggle.setAttribute("aria-expanded","false");
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><button type="button" class="account-refresh" hidden>↻ Atualizar</button></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
 document.querySelector(".catalog-shell").after(ordersToggle,accountArea);
 ordersToggle.addEventListener("click",()=>{const opening=accountArea.hidden;accountArea.hidden=!opening;ordersToggle.setAttribute("aria-expanded",String(opening));if(opening&&signedInUser)loadCustomerOrders();});
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
+const customerHistoryButton=accountArea.querySelector(".customer-history-button");
+let showingCustomerHistory=false;
 
 const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
 function orderStatusLabel(order){return order.status==="delivered"?"Pedido realizado · Pet entregue":(orderStatusLabels[order.status]||order.status);}
@@ -300,8 +302,10 @@ async function loadCustomerOrders(){
  if(signedInUser?.id!==requestedUserId)return;
  customerOrders.replaceChildren();
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
- if(!data?.length){customerOrders.append(orderNode("p","account-empty","Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer."));return;}
- for(const order of data){
+ const completedStatuses=["delivered","cancelled"];
+ const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
+ if(!visibleOrders.length){customerOrders.append(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
+ for(const order of visibleOrders){
   const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":""));
   const top=orderNode("div","customer-order-top");
   top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
@@ -319,6 +323,7 @@ accountButton.addEventListener("click",async()=>{
  if(error){accountHint.textContent="Não foi possível iniciar o login: "+error.message;accountButton.disabled=false;accountButton.textContent="Entrar com Google";}
 });
 refreshOrders.addEventListener("click",loadCustomerOrders);
+customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!showingCustomerHistory;customerHistoryButton.classList.toggle("active",showingCustomerHistory);customerHistoryButton.setAttribute("aria-pressed",String(showingCustomerHistory));loadCustomerOrders();});
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
