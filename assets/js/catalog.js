@@ -187,7 +187,7 @@ refreshOrders.addEventListener("click",loadCustomerOrders);
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;loadCustomerOrders();}
+ if(signedInUser){accountButton.textContent="Sair da conta";refreshOrders.hidden=false;window.setTimeout(loadCustomerOrders,0);}
  else{accountButton.textContent="Entrar com Google";refreshOrders.hidden=true;accountHint.textContent="Entre com Google para acompanhar suas compras.";loadCustomerOrders();}
 });
 
