@@ -83,7 +83,7 @@ function openPetPurchase(pet){
  const intro=document.createElement("p");intro.textContent="Preencha seus dados para solicitar este pet. O pedido só será confirmado após conferirmos o pagamento.";
  const pix=document.createElement("div");pix.className="pix-box";pix.textContent="Chave Pix (celular): "+PIX_KEY;
  const copy=document.createElement("button");copy.type="button";copy.className="secondary-action";copy.textContent="Copiar chave Pix";copy.onclick=async()=>{try{await navigator.clipboard.writeText(PIX_KEY);copy.textContent="Chave copiada!";}catch{copy.textContent="Copie: "+PIX_KEY;}};
- const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! 🌷 Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets. 🐾");wa.textContent="Conversar pelo WhatsApp";
+ const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
  const form=document.createElement("form");form.className="purchase-form";
  const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
  const customer=field("Seu nome","customer_name"),email=field("Seu e-mail","customer_email","email"),nick=field("Nick do Roblox","roblox_nick");
