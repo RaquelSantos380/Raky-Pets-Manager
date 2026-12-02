@@ -22,15 +22,21 @@ function money(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
 }
 function updateCartBar() {
-  const total = cart.reduce((sum, pet) => sum + Number(pet.price), 0);
+  const quantity = cart.reduce((sum, pet) => sum + Number(pet.cartQuantity || 1), 0);
+  const total = cart.reduce((sum, pet) => sum + Number(pet.price) * Number(pet.cartQuantity || 1), 0);
   cartBar.hidden = cart.length === 0;
-  cartBar.textContent = "🛒 Carrinho · " + cart.length + (cart.length === 1 ? " pet" : " pets") + " · " + money(total);
+  cartBar.textContent = "🛒 Carrinho · " + quantity + (quantity === 1 ? " pet" : " pets") + " · " + money(total);
 }
 function addToCart(pet) {
-  if (cart.some(item => item.id === pet.id)) {
-    cart = cart.filter(item => item.id !== pet.id);
+  const existing = cart.find(item => item.id === pet.id);
+  if (existing) {
+    if (Number(existing.cartQuantity || 1) >= Number(pet.quantity || 1)) {
+      alert("Você já adicionou todas as unidades disponíveis desse pet.");
+      return;
+    }
+    existing.cartQuantity = Number(existing.cartQuantity || 1) + 1;
   } else {
-    cart.push(pet);
+    cart.push({ ...pet, cartQuantity: 1 });
   }
   updateCartBar();
   render();
@@ -52,14 +58,24 @@ function openCart() {
   const list = document.createElement("div"); list.className = "cart-items";
   let total = 0;
   for (const pet of cart) {
-    total += Number(pet.price);
+    const quantity = Number(pet.cartQuantity || 1);
+    total += Number(pet.price) * quantity;
     const row = document.createElement("div"); row.className = "cart-item";
     const label = document.createElement("span");
     label.textContent = pet.name + " · " + (pet.variation || "Normal");
-    const value = document.createElement("strong"); value.textContent = money(pet.price);
+    const quantityControls = document.createElement("div"); quantityControls.className = "cart-quantity-controls";
+    const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "Diminuir quantidade");
+    minus.disabled = quantity <= 1;
+    minus.onclick = () => { pet.cartQuantity = quantity - 1; updateCartBar(); overlay.remove(); openCart(); render(); };
+    const quantityLabel = document.createElement("strong"); quantityLabel.textContent = "× " + quantity;
+    const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", "Aumentar quantidade");
+    plus.disabled = quantity >= Number(pet.quantity || 1);
+    plus.onclick = () => { if (quantity < Number(pet.quantity || 1)) pet.cartQuantity = quantity + 1; updateCartBar(); overlay.remove(); openCart(); render(); };
+    quantityControls.append(minus, quantityLabel, plus);
+    const value = document.createElement("strong"); value.textContent = money(Number(pet.price) * quantity);
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remover";
     remove.onclick = () => { cart = cart.filter(item => item.id !== pet.id); updateCartBar(); overlay.remove(); if (cart.length) openCart(); else render(); };
-    row.append(label, value, remove); list.append(row);
+    row.append(label, quantityControls, value, remove); list.append(row);
   }
   const totalLine = document.createElement("p"); totalLine.className = "cart-total"; totalLine.textContent = "Total: " + money(total);
   const form = document.createElement("form"); form.className = "purchase-form";
@@ -81,18 +97,20 @@ function openCart() {
     const createdOrderCodes = [];
     try {
       for (const pet of cart) {
-        const { data, error } = await supabase.rpc("create_public_order", {
-          p_pet_id: pet.id,
-          p_customer_name: customer.value.trim(),
-          p_customer_email: signedInUser?.email || "",
-          p_roblox_nick: savedNick || nick.value.trim(),
-          p_customer_message: "Pedido feito pelo carrinho Raky Pets."
-        });
-        if (error) throw error;
-        const created = Array.isArray(data) ? data[0] : data;
-        if (created?.id) createdOrderIds.push(created.id);
-        if (created?.order_code) createdOrderCodes.push(created.order_code);
-        completed++;
+        for (let unit = 0; unit < Number(pet.cartQuantity || 1); unit++) {
+          const { data, error } = await supabase.rpc("create_public_order", {
+            p_pet_id: pet.id,
+            p_customer_name: customer.value.trim(),
+            p_customer_email: signedInUser?.email || "",
+            p_roblox_nick: savedNick || nick.value.trim(),
+            p_customer_message: "Pedido feito pelo carrinho Raky Pets."
+          });
+          if (error) throw error;
+          const created = Array.isArray(data) ? data[0] : data;
+          if (created?.id) createdOrderIds.push(created.id);
+          if (created?.order_code) createdOrderCodes.push(created.order_code);
+          completed++;
+        }
       }
       notice.textContent = "Pedido criado! Faça o Pix e confirme abaixo.";
       form.remove();
@@ -203,9 +221,11 @@ function render() {
     const addButton = document.createElement("button");
     addButton.type = "button";
     addButton.className = "add-cart-button";
-    const selected = cart.some(item => item.id === pet.id);
-    addButton.textContent = selected ? "✓ No carrinho" : "+ Adicionar";
-    addButton.setAttribute("aria-pressed", String(selected));
+    const selectedItem = cart.find(item => item.id === pet.id);
+    const selectedQuantity = Number(selectedItem?.cartQuantity || 0);
+    addButton.textContent = selectedQuantity ? "＋ Adicionar mais (" + selectedQuantity + ")" : "+ Adicionar";
+    addButton.disabled = selectedQuantity >= Number(pet.quantity || 1);
+    addButton.setAttribute("aria-pressed", String(selectedQuantity > 0));
     addButton.addEventListener("click", event => { event.stopPropagation(); addToCart(pet); });
     info.append(addButton);
     card.append(imageWrap, info);
