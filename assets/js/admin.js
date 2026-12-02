@@ -8,13 +8,16 @@ const grid=document.querySelector("#admin-pet-grid"), search=document.querySelec
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
-let currentUser=null, pets=[];
+let currentUser=null, pets=[], adminFunctionResult=null;
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
-function showDashboard(){loginView.hidden=true;dashboardView.hidden=false;status.textContent="Conectado. Alterações salvas como rascunho só aparecem no catálogo depois da publicação.";}
+function showDashboard(){loginView.hidden=true;dashboardView.hidden=false;status.textContent="Conectado. Verificação da função de administrador: "+(adminFunctionResult===null?"não disponível":String(adminFunctionResult))+". Alterações salvas como rascunho só aparecem no catálogo depois da publicação.";}
 async function verifyAdmin(user){
  const {data,error}=await supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
- if(error)throw error;return Boolean(data);
+ if(error)throw error;
+ const {data:fnResult,error:fnError}=await supabase.rpc("is_raky_admin");
+ adminFunctionResult=fnError?"erro: "+fnError.message:Boolean(fnResult);
+ return Boolean(data);
 }
 async function enterIfAdmin(user){
  if(!await verifyAdmin(user)){await supabase.auth.signOut();showLogin("Sua conta não está autorizada como administradora.");return false;}
