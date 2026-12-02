@@ -203,5 +203,5 @@ search.addEventListener("input",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
