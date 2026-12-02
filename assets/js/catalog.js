@@ -6,7 +6,8 @@ const grid = document.querySelector("#pet-grid");
 const count = document.querySelector("#results-count");
 const search = document.querySelector("#search-input");
 const variation = document.querySelector("#variation-filter");
-const sort = document.querySelector("#sort-filter");
+const sortToggle = document.querySelector("#sort-toggle");
+let sortMode = "price-desc";
 let pets = [];
 let cart = [];
 let signedInUser = null;
@@ -221,8 +222,8 @@ function render() {
     return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
   });
 
-  if (sort.value === "price-asc") rows.sort((a, b) => Number(a.price) - Number(b.price));
-  else if (sort.value === "price-desc") rows.sort((a, b) => Number(b.price) - Number(a.price));
+  if (sortMode === "price-asc") rows.sort((a, b) => Number(a.price) - Number(b.price));
+  else if (sortMode === "price-desc") rows.sort((a, b) => Number(b.price) - Number(a.price));
   else rows.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
   count.textContent = `${rows.length} pet(s) disponível(is)`;
@@ -347,9 +348,17 @@ async function loadCatalog() {
   }
 }
 
-[search, variation, sort].forEach((control) => {
+[search, variation].forEach((control) => {
   control.addEventListener("input", render);
   control.addEventListener("change", render);
+});
+
+const sortLabels = { "price-desc": "Maior preço ↓", "price-asc": "Menor preço ↑", name: "Ordem original ↕" };
+sortToggle.addEventListener("click", () => {
+  sortMode = sortMode === "price-desc" ? "price-asc" : sortMode === "price-asc" ? "name" : "price-desc";
+  sortToggle.textContent = sortLabels[sortMode];
+  sortToggle.setAttribute("aria-label", "Ordenação: " + sortLabels[sortMode] + ". Toque para alterar.");
+  render();
 });
 
 
