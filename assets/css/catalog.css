@@ -159,3 +159,16 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .seller-away-banner{border-color:#e6dfc9;background:linear-gradient(110deg,#fbf7ed,#fffaf3);color:#66583d;box-shadow:0 5px 16px #a88c4a0d}
 .seller-away-moon{background:#f1ead8;color:#8b7548}
 .seller-away-message{color:#786b52}
+
+/* Carrinho, acompanhamento e estados dos pedidos */
+.guest-order-track,.track-order-button,.account-login-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border:0;border-radius:999px;background:#668568;color:#fff;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;text-decoration:none}
+.track-order-button{width:100%;margin-top:8px;min-height:48px;font-size:.9rem}
+.account-login-button{margin-top:12px}
+.account-login-button[hidden]{display:none!important}
+.customer-order-status-wrap{display:grid;justify-items:start;gap:6px;margin-top:8px}
+.customer-order-status{display:inline-block;padding:6px 10px;border-radius:99px;background:#eff5eb;color:#4d704f;font-size:.78rem;font-weight:800}
+.customer-order-explanation{margin:0;color:#758174;font-size:.78rem;line-height:1.5}
+.customer-order-card.order-cancelled{border-color:#edc9c6;background:#fff7f6}
+.customer-order-card.order-cancelled .customer-order-top strong,.customer-order-card.order-cancelled h3{text-decoration:line-through;text-decoration-color:#c94b43;text-decoration-thickness:2px}
+.customer-order-card.order-cancelled .customer-order-status{background:#fde8e6;color:#b33c35}
+@media(max-width:600px){.guest-order-bar{flex-wrap:wrap}.guest-order-actions{flex-direction:row;flex-wrap:wrap}.guest-order-track,.guest-order-login,.guest-order-whatsapp{font-size:.66rem;padding:8px 9px}}
