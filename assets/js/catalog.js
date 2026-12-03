@@ -327,7 +327,7 @@ function render() {
     card.className = "pet-card";
     card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Comprar "+pet.name);
     card.addEventListener("click",()=>toggleCartItem(pet));
-    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleCartItem(pet);}});
+    card.addEventListener("keydown",e=>{if(e.target!==card)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleCartItem(pet);}});
     const imageWrap = document.createElement("div");
     imageWrap.className = "pet-image-wrap";
     const img = document.createElement("img");
