@@ -34,3 +34,15 @@
 
 /* Botão discreto de modo ausente */
 .away-toggle{display:inline-grid;place-items:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid #dce6ef;border-radius:50%;background:#f1f7fc;color:#477ca9;font-size:1.05rem;line-height:1;cursor:pointer;transition:all .18s}.away-toggle:hover{transform:translateY(-1px);background:#e4f1fc}.away-toggle.is-away{border-color:#b9d8f3;background:#dceeff;box-shadow:0 0 0 3px #eaf5ff}.away-toggle:disabled{opacity:.55;cursor:wait}
+
+
+/* Agendamento profissional do retorno da loja */
+.away-schedule-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:#18251d80;backdrop-filter:blur(4px)}
+.away-schedule-panel{width:min(100%,430px);padding:25px;border:1px solid #e4e9df;border-radius:22px;background:#fffefa;box-shadow:0 24px 70px #18251d35}
+.away-schedule-panel h2{margin:0 0 10px;color:var(--dark);font-size:1.35rem;letter-spacing:-.035em}
+.away-schedule-panel>p.muted{line-height:1.55}
+.away-schedule-form{display:grid;gap:15px;margin-top:20px}
+.away-schedule-form label{display:grid;gap:8px;color:var(--dark);font-size:.88rem;font-weight:750}
+.away-schedule-form input{width:100%;min-height:52px;padding:10px 13px;border:1px solid #dce5d8;border-radius:13px;background:#fff;font:inherit;font-size:1.2rem;color:var(--dark)}
+.away-schedule-form .muted{margin:0;font-size:.76rem;line-height:1.45}
+.away-schedule-form .editor-actions{margin-top:3px}
