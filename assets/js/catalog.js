@@ -36,23 +36,27 @@ function showOrderFollowUp(orderCode) {
     login.textContent = "Entrar com Google";
     login.addEventListener("click", () => accountButton.click());
 
+    const track = document.createElement("button");
+    track.type = "button"; track.className = "guest-order-track"; track.textContent = "Rastrear pedido";
+    track.addEventListener("click", openCustomerOrders);
     const whatsapp = document.createElement("a");
     whatsapp.className = "guest-order-whatsapp";
     whatsapp.target = "_blank";
     whatsapp.rel = "noopener noreferrer";
     whatsapp.textContent = "WhatsApp";
-    actions.append(login, whatsapp);
+    actions.append(track, login, whatsapp);
     guestOrderBar.append(copy, actions);
     document.body.append(guestOrderBar);
     guestOrderBar._heading = heading;
     guestOrderBar._detail = detail;
     guestOrderBar._login = login;
+    guestOrderBar._track = track;
     guestOrderBar._loginHint = loginHint;
     guestOrderBar._whatsapp = whatsapp;
   }
 
-  guestOrderBar._heading.textContent = "🐾 Pedido recebido · " + orderCode;
-  guestOrderBar._detail.textContent = "Pagamento em conferência. Assim que for confirmado, seu pedido seguirá para preparação e entrega.";
+  guestOrderBar._heading.textContent = "🤍 Confirmação de pagamento enviada · " + orderCode;
+  guestOrderBar._detail.textContent = "Recebemos seu aviso. O Pix ainda será conferido e o pet ainda não foi entregue.";
   guestOrderBar._whatsapp.href = "https://wa.me/" + WHATSAPP + "?text=" +
     encodeURIComponent("Olá! Fiz um pedido na Raky Pets. Meu ID é: " + orderCode);
   guestOrderBar._login.hidden = Boolean(signedInUser);
@@ -93,6 +97,13 @@ function addToCart(pet) {
   }
   updateCartBar();
   render();
+}
+function toggleCartItem(pet) {
+  const existing = cart.find(item => item.id === pet.id);
+  if (!existing) { addToCart(pet); return; }
+  existing.cartQuantity = Number(existing.cartQuantity || 1) - 1;
+  if (existing.cartQuantity <= 0) cart = cart.filter(item => item.id !== pet.id);
+  updateCartBar(); render();
 }
 function openCart() {
   if (signedInUser && !getSavedRobloxNick()) { openRobloxNickEditor(true); return; }
@@ -234,11 +245,12 @@ function openCart() {
           celebration.className = "order-success";
           celebration.setAttribute("role", "status");
           const emoji = document.createElement("div"); emoji.className = "order-success-emoji"; emoji.textContent = "🎊";
-          const heading = document.createElement("h2"); heading.textContent = "Parabéns! Pedido realizado!";
-          const message = document.createElement("p"); message.textContent = "Deu tudo certo! Recebemos sua confirmação de pagamento. Agora é só aguardar: seu pagamento será conferido e você receberá a atualização do pedido em Meus pedidos.";
+          const heading = document.createElement("h2"); heading.textContent = "Confirmação enviada!";
+          const message = document.createElement("p"); message.textContent = "Recebemos seu aviso de pagamento. Isso ainda não significa que o Pix foi aprovado nem que o pet foi entregue. Vamos conferir o pagamento e, após a confirmação, seu pedido será aceito para a realização da troca no Adopt Me. Acompanhe cada etapa em Meus pedidos.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          celebration.append(emoji, heading, message, code, thanks);
+          const trackOrder = document.createElement("button"); trackOrder.type = "button"; trackOrder.className = "track-order-button"; trackOrder.textContent = "Rastrear meu pedido"; trackOrder.addEventListener("click", openCustomerOrders);
+          celebration.append(emoji, heading, message, code, trackOrder, thanks);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           cart = []; updateCartBar(); render();
@@ -294,8 +306,8 @@ function render() {
     const card = document.createElement("article");
     card.className = "pet-card";
     card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Comprar "+pet.name);
-    card.addEventListener("click",()=>addToCart(pet));
-    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();addToCart(pet);}});
+    card.addEventListener("click",()=>toggleCartItem(pet));
+    card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleCartItem(pet);}});
     const imageWrap = document.createElement("div");
     imageWrap.className = "pet-image-wrap";
     const img = document.createElement("img");
@@ -459,25 +471,34 @@ header.append(ordersShortcut);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
 accountArea.id="customer-orders-area";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google para rastrear</button><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
 document.querySelector(".catalog-shell").after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
 const customerHistoryButton=accountArea.querySelector(".customer-history-button");
+const accountLoginButton=accountArea.querySelector(".account-login-button");
+accountLoginButton.addEventListener("click",()=>accountButton.click());
 const editRobloxNickButton=accountArea.querySelector(".edit-roblox-nick");
 editRobloxNickButton.addEventListener("click",()=>openRobloxNickEditor(false));
 let showingCustomerHistory=false;
 
-const orderStatusLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
-function orderStatusLabel(order){return order.status==="delivered"?"Pedido realizado · Pet entregue":(orderStatusLabels[order.status]||order.status);}
+const orderStatusInfo={
+ received:["Aguardando pagamento","Faça o Pix e depois toque em “Já realizei o pagamento”. A entrega ainda não foi realizada."],
+ awaiting_payment:["Pagamento em verificação","Recebemos sua confirmação e estamos conferindo o Pix. O pet ainda não foi entregue."],
+ paid:["Pagamento confirmado","Pagamento aprovado! Seu pedido seguirá para preparação da troca no Adopt Me."],
+ preparing:["Troca no jogo em preparação","Seu pedido foi aceito para a realização da troca no Adopt Me. Aguarde a conclusão da entrega."],
+ delivered:["Pet entregue","A troca foi concluída. Obrigada por comprar na Raky Pets!"],
+ cancelled:["Pedido cancelado","Este pedido foi cancelado e não haverá entrega."]
+};
+function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
  if(!requestedUserId){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos";
  customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
- const {data,error}=await supabase.from("orders").select("*").eq("user_id",requestedUserId).order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("orders").select("*").or("user_id.eq."+requestedUserId+",customer_email.eq."+signedInUser.email).order("created_at",{ascending:false});
  if(signedInUser?.id!==requestedUserId)return;
  customerOrders.replaceChildren();
  if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
@@ -494,7 +515,7 @@ async function loadCustomerOrders(){
  if(petIds.length){const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);for(const pet of petRows||[])petImagesById[pet.id]=pet.image_url;}
  if(signedInUser?.id!==requestedUserId)return;
  for(const order of visibleOrders){
-  const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":""));
+  const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":""));
   const top=orderNode("div","customer-order-top");
   top.append(orderNode("strong","",order.order_code||"Pedido"),orderNode("span","",new Date(order.created_at).toLocaleDateString("pt-BR")));
   card.append(top);
@@ -534,6 +555,12 @@ async function loadCustomerOrders(){
   customerOrders.append(card);
  }
 }
+function openCustomerOrders(){
+ accountArea.hidden=false;
+ accountArea.scrollIntoView({behavior:"smooth",block:"start"});
+ if(signedInUser)loadCustomerOrders();
+ else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar o status, a conferência do pagamento e a entrega do seu pedido."));
+}
 function getSavedRobloxNick(){return String(signedInUser?.user_metadata?.roblox_nick||"").trim();}
 function openRobloxNickEditor(required=false){
  document.querySelector("#roblox-nick-modal")?.remove();
@@ -558,8 +585,8 @@ customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!show
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=true;accountArea.hidden=true;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
+ if(signedInUser){accountButton.textContent="Sair da conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
+ else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=true;accountArea.hidden=true;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
