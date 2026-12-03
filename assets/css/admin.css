@@ -46,3 +46,10 @@
 .away-schedule-form input{width:100%;min-height:52px;padding:10px 13px;border:1px solid #dce5d8;border-radius:13px;background:#fff;font:inherit;font-size:1.2rem;color:var(--dark)}
 .away-schedule-form .muted{margin:0;font-size:.76rem;line-height:1.45}
 .away-schedule-form .editor-actions{margin-top:3px}
+
+/* Exclusão segura e identificação de pedidos cancelados */
+.delete-order-button{justify-self:start;min-height:38px;padding:8px 13px;border:1px solid #efc9c6;border-radius:10px;background:#fff4f3;color:#b33c35;font-size:.8rem;font-weight:800}
+.delete-order-button:hover{background:#b33c35;color:#fff}
+.delete-order-button:disabled{opacity:.6;cursor:wait}
+.admin-order-card.order-cancelled{border-color:#edc9c6;background:#fff7f6}
+.admin-order-card.order-cancelled .order-top strong{text-decoration:line-through;text-decoration-color:#c94b43;text-decoration-thickness:2px;color:#b33c35}
