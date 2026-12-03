@@ -369,18 +369,26 @@ function openPetPurchase(pet){
 let sellerAwayBanner=null;
 async function loadSellerPresence(){
  try{
-  const {data,error}=await supabase.from("shop_settings").select("seller_absent").eq("id",1).maybeSingle();
+  const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at").eq("id",1).maybeSingle();
   if(error)throw error;
-  const absent=Boolean(data?.seller_absent);
+  const returnAt=data?.seller_return_at||null;
+  const absent=Boolean(data?.seller_absent)&&(!returnAt||Date.parse(returnAt)>Date.now());
   if(!sellerAwayBanner){
    sellerAwayBanner=document.createElement("aside");
    sellerAwayBanner.className="seller-away-banner";
    sellerAwayBanner.setAttribute("role","status");
-   sellerAwayBanner.innerHTML="<span class=\"seller-away-moon\" aria-hidden=\"true\">🌙</span><span><strong>A vendedora está ausente neste momento.</strong><span class=\"seller-away-message\">Você pode encomendar agora e aguardar a disponibilidade ou voltar mais tarde. 💙</span></span>";
+   sellerAwayBanner.innerHTML="<span class=\"seller-away-moon\" aria-hidden=\"true\">🌙</span><span><strong></strong><span class=\"seller-away-message\"></span></span>";
    document.querySelector(".catalog-shell")?.insertBefore(sellerAwayBanner,document.querySelector(".catalog-controls"));
   }
+  const heading=sellerAwayBanner.querySelector("strong");
+  const message=sellerAwayBanner.querySelector(".seller-away-message");
+  if(absent){
+   const returnTime=new Date(returnAt);
+   heading.textContent="Atendimento temporariamente indisponível.";
+   message.textContent="A loja voltará a funcionar às "+returnTime.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+". Você pode realizar seu pedido normalmente! Assim que retornarmos, seu pedido será atendido e entregue o mais breve possível. 🤍";
+  }
   sellerAwayBanner.hidden=!absent;
- }catch(error){console.warn("Não foi possível consultar o aviso de ausência:",error);}
+ }catch(error){console.warn("Não foi possível consultar o aviso de disponibilidade:",error);}
 }
 async function loadCatalog() {
   if (!isSupabaseConfigured) {
