@@ -23,7 +23,6 @@ begin
          customer_email = coalesce(nullif(customer_email, ''), v_email)
    where id = p_order_id
      and user_id is null
-     and status in ('received', 'awaiting_payment')
      and (
        customer_email is null
        or customer_email = ''
