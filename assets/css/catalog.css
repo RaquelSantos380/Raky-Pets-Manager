@@ -172,3 +172,6 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .customer-order-card.order-cancelled .customer-order-top strong,.customer-order-card.order-cancelled h3{text-decoration:line-through;text-decoration-color:#c94b43;text-decoration-thickness:2px}
 .customer-order-card.order-cancelled .customer-order-status{background:#fde8e6;color:#b33c35}
 @media(max-width:600px){.guest-order-bar{flex-wrap:wrap}.guest-order-actions{flex-direction:row;flex-wrap:wrap}.guest-order-track,.guest-order-login,.guest-order-whatsapp{font-size:.66rem;padding:8px 9px}}
+
+.customer-account[hidden]{display:block!important}
+.orders-shortcut[hidden]{display:inline-flex!important}
