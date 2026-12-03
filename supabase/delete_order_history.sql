@@ -1,5 +1,44 @@
--- Raky Pets: permite à administradora remover pedidos de teste/concluídos do histórico.
--- A função só permite excluir pedidos já cancelados ou entregues.
+-- Raky Pets: funções seguras para vincular pedidos de visitante e limpar o histórico.
+-- Execute este arquivo uma vez no SQL Editor do Supabase.
+
+-- Após o login com Google, vincula à conta o pedido criado como visitante
+-- neste mesmo navegador. O ID UUID é guardado localmente durante o checkout.
+create or replace function public.claim_guest_order(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text;
+begin
+  if auth.uid() is null then
+    raise exception 'É necessário entrar com Google para vincular o pedido';
+  end if;
+
+  v_email := auth.jwt() ->> 'email';
+
+  update public.orders
+     set user_id = auth.uid(),
+         customer_email = coalesce(nullif(customer_email, ''), v_email)
+   where id = p_order_id
+     and user_id is null
+     and status in ('received', 'awaiting_payment')
+     and (
+       customer_email is null
+       or customer_email = ''
+       or lower(customer_email) = lower(v_email)
+     );
+
+  return found;
+end;
+$$;
+
+revoke all on function public.claim_guest_order(uuid) from public;
+grant execute on function public.claim_guest_order(uuid) to authenticated;
+
+-- Permite à administradora remover pedidos de teste/concluídos do histórico.
+-- Só permite excluir pedidos cancelados ou entregues.
 create or replace function public.delete_order_history(p_order_id uuid)
 returns void
 language plpgsql
