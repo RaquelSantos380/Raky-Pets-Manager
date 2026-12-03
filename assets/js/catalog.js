@@ -67,6 +67,10 @@ cartBar.hidden = true;
 cartBar.addEventListener("click", openCart);
 document.body.append(cartBar);
 
+function displayVariation(value) {
+  const normalized = (value || "Normal").trim();
+  return normalized.toUpperCase() === "T" ? "" : normalized;
+}
 function money(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
 }
@@ -111,7 +115,7 @@ function openCart() {
     total += Number(pet.price) * quantity;
     const row = document.createElement("div"); row.className = "cart-item";
     const label = document.createElement("span");
-    label.textContent = pet.name + " · " + (pet.variation || "Normal");
+    label.textContent = pet.name + (displayVariation(pet.variation) ? " · " + displayVariation(pet.variation) : "");
     const quantityControls = document.createElement("div"); quantityControls.className = "cart-quantity-controls";
     const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "Diminuir quantidade");
     minus.disabled = quantity <= 1;
@@ -165,7 +169,7 @@ function openCart() {
       const orderDate = new Date().toLocaleString("pt-BR");
       const itemLines = cart.map(pet => {
         const quantity = Number(pet.cartQuantity || 1);
-        return pet.name + " " + (pet.variation || "Normal") + " × " + quantity +
+        return pet.name + (displayVariation(pet.variation) ? " " + displayVariation(pet.variation) : "") + " × " + quantity +
           " — " + money(Number(pet.price) * quantity);
       });
       const emailItems = itemLines.join("\n");
@@ -180,7 +184,7 @@ function openCart() {
           roblox_nick: customerNick,
           order_items: emailItems,
           pet_name: cart.map(pet => pet.name).join(", "),
-          pet_variation: cart.map(pet => pet.variation || "Normal").join(", "),
+          pet_variation: cart.map(pet => displayVariation(pet.variation)).filter(Boolean).join(", "),
           pet_price: money(total),
           order_total: money(total),
           order_date: orderDate,
@@ -311,8 +315,9 @@ function render() {
     name.textContent = pet.name;
     const variationText = document.createElement("span");
     variationText.className = "pet-variation";
-    variationText.textContent = pet.variation || "Normal";
-    titleLine.append(name, variationText);
+    variationText.textContent = displayVariation(pet.variation);
+    if (variationText.textContent) titleLine.append(name, variationText);
+    else titleLine.append(name);
     const bottom = document.createElement("div");
     bottom.className = "pet-bottom";
     const price = document.createElement("strong");
@@ -345,13 +350,13 @@ function openPetPurchase(pet){
  const overlay=document.createElement("div");overlay.id="purchase-modal";overlay.className="purchase-overlay";
  const panel=document.createElement("section");panel.className="purchase-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
  const close=document.createElement("button");close.type="button";close.className="purchase-close";close.textContent="✕";close.onclick=()=>overlay.remove();
- const title=document.createElement("h2");title.textContent="🐾 "+pet.name+" · "+(pet.variation||"Normal");
+ const title=document.createElement("h2");title.textContent="🐾 "+pet.name+(displayVariation(pet.variation)?" · "+displayVariation(pet.variation):"");
  const price=document.createElement("p");price.className="purchase-price";price.textContent=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(pet.price));
  const intro=document.createElement("p");intro.textContent="Preencha seus dados para solicitar este pet. O pedido só será confirmado após conferirmos o pagamento.";
  const pix=document.createElement("div");pix.className="pix-box";pix.textContent="Chave Pix (celular): "+PIX_KEY;
  const copy=document.createElement("button");copy.type="button";copy.className="secondary-action";copy.textContent="Copiar chave Pix";copy.onclick=async()=>{try{await navigator.clipboard.writeText(PIX_KEY);copy.textContent="Chave copiada!";}catch{copy.textContent="Copie: "+PIX_KEY;}};
  const friendLink=document.createElement("a");friendLink.className="roblox-friend-action";friendLink.href="https://www.roblox.com/pt/users/3259941596/profile";friendLink.target="_blank";friendLink.rel="noopener";friendLink.textContent="＋ Enviar pedido de amizade no Roblox";
- const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+" ("+(pet.variation||"Normal")+") do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
+ const wa=document.createElement("a");wa.className="whatsapp-action";wa.target="_blank";wa.rel="noopener";wa.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Olá! Tenho interesse em comprar o pet "+pet.name+(displayVariation(pet.variation)?" ("+displayVariation(pet.variation)+")":"")+" do catálogo da Raky Pets.");wa.textContent="Conversar pelo WhatsApp";
  const form=document.createElement("form");form.className="purchase-form";
  const field=(labelText,name,type)=>{const l=document.createElement("label");l.textContent=labelText;const i=document.createElement("input");i.name=name;i.type=type||"text";i.required=true;l.append(i);form.append(l);return i;};
  const customer=field("Seu nome","customer_name"),savedNick=getSavedRobloxNick(),nick=savedNick?null:field("Nick do Roblox","roblox_nick");
@@ -360,7 +365,7 @@ function openPetPurchase(pet){
  const notice=document.createElement("p");notice.className="purchase-notice";
  form.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;notice.textContent="Enviando...";
  try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:savedNick||nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
- try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:pet.variation||"Normal",pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:savedNick||nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
+ try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:displayVariation(pet.variation),pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:savedNick||nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
  }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
  panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
