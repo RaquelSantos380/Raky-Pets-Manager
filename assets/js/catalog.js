@@ -12,6 +12,25 @@ let pets = [];
 let cart = [];
 let signedInUser = null;
 let guestOrderBar = null;
+let claimingPendingOrders = false;
+function rememberPendingOrder(orderId){
+ if(signedInUser)return;
+ try{const ids=JSON.parse(localStorage.getItem("raky_pending_orders")||"[]");if(!ids.includes(orderId)){ids.push(orderId);localStorage.setItem("raky_pending_orders",JSON.stringify(ids));}}catch(error){console.warn("Não foi possível guardar o pedido para vincular à conta:",error);}
+}
+async function claimPendingOrders(user){
+ if(!user||claimingPendingOrders)return;
+ let ids=[];try{ids=JSON.parse(localStorage.getItem("raky_pending_orders")||"[]");}catch{return;}
+ if(!Array.isArray(ids)||!ids.length)return;
+ claimingPendingOrders=true;
+ const remaining=[];
+ for(const orderId of ids){
+  const {error}=await supabase.rpc("claim_guest_order",{p_order_id:orderId});
+  if(error){console.warn("Não foi possível vincular o pedido à conta:",error);remaining.push(orderId);}
+ }
+ try{if(remaining.length)localStorage.setItem("raky_pending_orders",JSON.stringify(remaining));else localStorage.removeItem("raky_pending_orders");}catch{}
+ claimingPendingOrders=false;
+ if(accountArea&&!accountArea.hidden)loadCustomerOrders();
+}
 
 function showOrderFollowUp(orderCode) {
   if (!guestOrderBar) {
@@ -177,6 +196,7 @@ function openCart() {
       const created = Array.isArray(data) ? data[0] : data;
       if (!created?.id) throw new Error("O pedido foi criado, mas não recebemos seu número. Entre em contato com a vendedora antes de tentar novamente.");
       const orderCode = created.order_code || created.id;
+      rememberPendingOrder(created.id);
       const orderDate = new Date().toLocaleString("pt-BR");
       const itemLines = cart.map(pet => {
         const quantity = Number(pet.cartQuantity || 1);
@@ -585,7 +605,7 @@ customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!show
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair da conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
+ if(signedInUser){accountButton.textContent="Sair da conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
  else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=true;accountArea.hidden=true;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
