@@ -36,8 +36,7 @@ $$;
 revoke all on function public.claim_guest_order(uuid) from public;
 grant execute on function public.claim_guest_order(uuid) to authenticated;
 
--- Permite à administradora remover pedidos de teste/concluídos do histórico.
--- Só permite excluir pedidos cancelados ou entregues.
+-- Permite à administradora remover pedidos de teste, ativos ou concluídos.
 create or replace function public.delete_order_history(p_order_id uuid)
 returns void
 language plpgsql
@@ -59,10 +58,6 @@ begin
 
   if not found then
     raise exception 'Pedido não encontrado';
-  end if;
-
-  if v_status not in ('delivered', 'cancelled') then
-    raise exception 'Só é possível excluir pedidos cancelados ou entregues pelo histórico';
   end if;
 
   delete from public.order_items where order_id = p_order_id;
