@@ -211,7 +211,7 @@ function openEditor(pet=null, initialFile=null){
  document.body.append(overlay);name.focus();
 }
 
-const orderLabels={received:"Aguardando pagamento",awaiting_payment:"Em verificação",paid:"Pagamento confirmado",preparing:"Preparando entrega",delivered:"Pet entregue",cancelled:"Pagamento não realizado"};
+const orderLabels={received:"Aguardando pagamento",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function loadOrders(){
@@ -234,7 +234,7 @@ async function loadOrders(){
  }
  ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
  for(const order of visibleOrders){
-  const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":"")),top=node("div","order-top");
+  const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"")),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
   const items=itemsByOrder[order.id]?.length?itemsByOrder[order.id]:[{
@@ -278,6 +278,18 @@ async function loadOrders(){
   card.append(top,buyer,itemList,total);
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
+  if(showingOrderHistory){
+   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
+   deleteButton.addEventListener("click",async()=>{
+    if(!confirm("Excluir permanentemente o pedido "+order.order_code+" e seus itens? Essa ação não poderá ser desfeita."))return;
+    deleteButton.disabled=true;deleteButton.textContent="Excluindo...";
+    const {error:deleteError}=await supabase.rpc("delete_order_history",{p_order_id:order.id});
+    if(deleteError){ordersStatus.textContent="Não foi possível excluir o pedido: "+deleteError.message;deleteButton.disabled=false;deleteButton.textContent="Tentar novamente";return;}
+    ordersStatus.textContent="Pedido "+order.order_code+" excluído do histórico.";
+    await loadOrders();
+   });
+   card.append(deleteButton);
+  }
   ordersList.append(card);
  }
 }
