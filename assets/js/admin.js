@@ -309,6 +309,7 @@ addButton.addEventListener("click",()=>{
 });
 publishButton.addEventListener("click",publish);
 awayToggle?.addEventListener("click",toggleSellerPresence);
+window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
 search.addEventListener("input",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
