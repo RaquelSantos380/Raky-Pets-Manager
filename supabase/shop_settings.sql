@@ -2,6 +2,7 @@
 create table if not exists public.shop_settings (
   id integer primary key default 1 check (id = 1),
   seller_absent boolean not null default false,
+  seller_return_at timestamptz,
   updated_at timestamptz not null default now()
 );
 
@@ -32,3 +33,6 @@ with check (public.is_raky_admin());
 
 grant select on public.shop_settings to anon, authenticated;
 grant insert, update on public.shop_settings to authenticated;
+
+-- Compatibilidade com instalações que já tinham a tabela criada.
+alter table public.shop_settings add column if not exists seller_return_at timestamptz;
