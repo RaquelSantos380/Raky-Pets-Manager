@@ -9,7 +9,7 @@ const addButton=document.querySelector("#add-pet-button"), publishButton=documen
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
-let sellerAbsent=false;
+let sellerAbsent=false,sellerReturnAt=null;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
@@ -28,30 +28,77 @@ async function enterIfAdmin(user){
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
 async function loadSellerPresence(){
- const {data,error}=await supabase.from("shop_settings").select("seller_absent").eq("id",1).maybeSingle();
- if(error){status.textContent="Não foi possível carregar o modo ausente: "+error.message;return;}
- sellerAbsent=Boolean(data?.seller_absent);updateAwayButton();
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at").eq("id",1).maybeSingle();
+ if(error){status.textContent="Não foi possível carregar o horário de retorno: "+error.message;return;}
+ sellerAbsent=Boolean(data?.seller_absent);
+ sellerReturnAt=data?.seller_return_at||null;
+ if(sellerAbsent&&sellerReturnAt&&Date.parse(sellerReturnAt)<=Date.now()){
+  const {error:resetError}=await supabase.from("shop_settings").update({seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()}).eq("id",1);
+  if(resetError){status.textContent="O horário de retorno chegou, mas não foi possível atualizar o status: "+resetError.message;return;}
+  sellerAbsent=false;sellerReturnAt=null;
+ }
+ updateAwayButton();
 }
 function updateAwayButton(){
  if(!awayToggle)return;
  awayToggle.classList.toggle("is-away",sellerAbsent);
  awayToggle.setAttribute("aria-pressed",String(sellerAbsent));
- awayToggle.title=sellerAbsent?"Desativar aviso de ausência":"Ativar aviso de ausência";
+ awayToggle.title=sellerAbsent?"Encerrar indisponibilidade":"Definir horário de retorno da loja";
  awayToggle.setAttribute("aria-label",awayToggle.title);
  awayToggle.textContent="🌙";
 }
+function localTimeValue(date){
+ const d=new Date(date);
+ return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function openAwaySchedule(){
+ const overlay=node("div","away-schedule-overlay");
+ const panel=node("section","away-schedule-panel");
+ panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+ panel.append(node("p","eyebrow","DISPONIBILIDADE DA LOJA"),node("h2","","Definir horário de retorno"));
+ const description=node("p","muted","Escolha quando a loja voltará a funcionar normalmente. Até lá, os clientes poderão realizar pedidos.");
+ const formEl=document.createElement("form");formEl.className="away-schedule-form";
+ const label=node("label","","A loja volta a funcionar às");
+ const time=document.createElement("input");time.type="time";time.required=true;
+ const suggested=new Date(Date.now()+60*60*1000);time.value=localTimeValue(suggested);
+ label.append(time);
+ const note=node("p","muted","Se o horário escolhido já tiver passado hoje, o retorno será programado para amanhã.");
+ const actions=node("div","editor-actions");
+ const cancel=node("button","button-secondary","Cancelar");cancel.type="button";
+ const activate=node("button","","Ativar aviso");activate.type="submit";
+ actions.append(cancel,activate);formEl.append(label,note,actions);
+ cancel.addEventListener("click",()=>overlay.remove());
+ formEl.addEventListener("submit",async e=>{
+  e.preventDefault();if(!time.value)return;
+  const [hours,minutes]=time.value.split(":").map(Number);
+  const returnDate=new Date();returnDate.setHours(hours,minutes,0,0);
+  if(returnDate.getTime()<=Date.now())returnDate.setDate(returnDate.getDate()+1);
+  activate.disabled=true;activate.textContent="Salvando...";
+  try{
+   const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:true,seller_return_at:returnDate.toISOString(),updated_at:new Date().toISOString()},{onConflict:"id"});
+   if(error)throw error;
+   sellerAbsent=true;sellerReturnAt=returnDate.toISOString();updateAwayButton();overlay.remove();
+   status.textContent="Aviso ativado. A loja voltará a funcionar às "+time.value+". Os clientes continuam podendo fazer pedidos.";
+  }catch(error){note.textContent="Não foi possível ativar o aviso: "+error.message;activate.disabled=false;activate.textContent="Tentar novamente";}
+ });
+ panel.append(description,formEl);overlay.append(panel);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+ document.body.append(overlay);time.focus();
+}
 async function toggleSellerPresence(){
- if(!currentUser)return;
+ if(!currentUser||!awayToggle)return;
  awayToggle.disabled=true;
- const nextValue=!sellerAbsent;
  try{
-  const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:nextValue,updated_at:new Date().toISOString()},{onConflict:"id"});
-  if(error)throw error;
-  sellerAbsent=nextValue;updateAwayButton();
-  status.textContent=sellerAbsent?"Modo ausente ativado. O aviso azul já aparece para os clientes.":"Modo ausente desativado. O aviso foi retirado do catálogo.";
- }catch(error){
-  status.textContent="Não foi possível alterar o modo ausente: "+error.message;
- }finally{awayToggle.disabled=false;}
+  if(sellerAbsent){
+   const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()},{onConflict:"id"});
+   if(error)throw error;
+   sellerAbsent=false;sellerReturnAt=null;updateAwayButton();
+   status.textContent="Loja disponível novamente. O aviso foi retirado do catálogo.";
+  }else{
+   openAwaySchedule();
+  }
+ }catch(error){status.textContent="Não foi possível alterar a disponibilidade: "+error.message;}
+ finally{awayToggle.disabled=false;}
 }
 async function loadPets(){
  status.textContent="Carregando inventário...";
