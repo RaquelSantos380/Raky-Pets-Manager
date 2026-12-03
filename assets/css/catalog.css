@@ -154,3 +154,8 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Aviso azul de ausência da vendedora */
 .seller-away-banner{display:flex;align-items:center;gap:13px;margin:0 0 20px;padding:14px 17px;border:1px solid #cfe2f7;border-radius:15px;background:linear-gradient(110deg,#edf6ff,#f5f9ff);color:#285b89;box-shadow:0 5px 16px #3978ad0d}.seller-away-banner[hidden]{display:none}.seller-away-moon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:13px;background:#dceeff;font-size:1.35rem}.seller-away-banner strong{display:block;font-size:.88rem}.seller-away-message{display:block;margin-top:3px;color:#54799b;font-size:.8rem;line-height:1.45}@media(max-width:600px){.seller-away-banner{margin-bottom:15px;padding:12px 13px;gap:10px}.seller-away-banner strong{font-size:.82rem}.seller-away-message{font-size:.74rem}}
+
+/* Aviso de disponibilidade com horário de retorno */
+.seller-away-banner{border-color:#e6dfc9;background:linear-gradient(110deg,#fbf7ed,#fffaf3);color:#66583d;box-shadow:0 5px 16px #a88c4a0d}
+.seller-away-moon{background:#f1ead8;color:#8b7548}
+.seller-away-message{color:#786b52}
