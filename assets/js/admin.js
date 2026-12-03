@@ -207,7 +207,8 @@ async function loadOrders(){
    const details=node("p","", "Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal));
    itemList.append(petHeading,details);
   }
-  const total=node("p","admin-order-total","Total do pedido: "+brl(order.pet_price));
+  const totalQuantity=items.reduce((sum,item)=>sum+Number(item.quantity||1),0);
+  const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Total do pedido: "+brl(order.pet_price));
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
   select.value=order.status;
