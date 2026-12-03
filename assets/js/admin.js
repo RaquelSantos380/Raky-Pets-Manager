@@ -278,10 +278,10 @@ async function loadOrders(){
   card.append(top,buyer,itemList,total);
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
-  if(showingOrderHistory){
-   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
+  {
+   const deleteButton=node("button","delete-order-button",showingOrderHistory?"Excluir do histórico":"Excluir pedido de teste");deleteButton.type="button";
    deleteButton.addEventListener("click",async()=>{
-    if(!confirm("Excluir permanentemente o pedido "+order.order_code+" e seus itens? Essa ação não poderá ser desfeita."))return;
+    if(!confirm("Excluir permanentemente o pedido "+order.order_code+" e todos os seus itens? Essa ação não poderá ser desfeita. Use para remover pedidos de teste ou registros indesejados."))return;
     deleteButton.disabled=true;deleteButton.textContent="Excluindo...";
     const {error:deleteError}=await supabase.rpc("delete_order_history",{p_order_id:order.id});
     if(deleteError){ordersStatus.textContent="Não foi possível excluir o pedido: "+deleteError.message;deleteButton.disabled=false;deleteButton.textContent="Tentar novamente";return;}
