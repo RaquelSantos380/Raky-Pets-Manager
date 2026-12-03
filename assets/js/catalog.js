@@ -55,29 +55,17 @@ function showOrderFollowUp(orderCode) {
     login.textContent = "Entrar com Google";
     login.addEventListener("click", () => accountButton.click());
 
-    const track = document.createElement("button");
-    track.type = "button"; track.className = "guest-order-track"; track.textContent = "Rastrear pedido";
-    track.addEventListener("click", openCustomerOrders);
-    const whatsapp = document.createElement("a");
-    whatsapp.className = "guest-order-whatsapp";
-    whatsapp.target = "_blank";
-    whatsapp.rel = "noopener noreferrer";
-    whatsapp.textContent = "WhatsApp";
-    actions.append(track, login, whatsapp);
+    actions.append(login);
     guestOrderBar.append(copy, actions);
     document.body.append(guestOrderBar);
     guestOrderBar._heading = heading;
     guestOrderBar._detail = detail;
     guestOrderBar._login = login;
-    guestOrderBar._track = track;
     guestOrderBar._loginHint = loginHint;
-    guestOrderBar._whatsapp = whatsapp;
   }
 
   guestOrderBar._heading.textContent = "🤍 Confirmação de pagamento enviada · " + orderCode;
   guestOrderBar._detail.textContent = "Recebemos seu aviso. O Pix ainda será conferido e o pet ainda não foi entregue.";
-  guestOrderBar._whatsapp.href = "https://wa.me/" + WHATSAPP + "?text=" +
-    encodeURIComponent("Olá! Fiz um pedido na Raky Pets. Meu ID é: " + orderCode);
   guestOrderBar._login.hidden = Boolean(signedInUser);
   guestOrderBar._loginHint.hidden = Boolean(signedInUser);
   guestOrderBar.hidden = false;
@@ -196,6 +184,7 @@ function openCart() {
       const created = Array.isArray(data) ? data[0] : data;
       if (!created?.id) throw new Error("O pedido foi criado, mas não recebemos seu número. Entre em contato com a vendedora antes de tentar novamente.");
       const orderCode = created.order_code || created.id;
+      try { const cache=JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}"); for(const pet of cart)if(pet.id&&pet.image_url)cache[pet.id]=pet.image_url; localStorage.setItem("raky_pet_image_cache",JSON.stringify(cache)); } catch {}
       rememberPendingOrder(created.id);
       const orderDate = new Date().toLocaleString("pt-BR");
       const itemLines = cart.map(pet => {
@@ -269,8 +258,7 @@ function openCart() {
           const message = document.createElement("p"); message.textContent = "Recebemos seu aviso de pagamento. Isso ainda não significa que o Pix foi aprovado nem que o pet foi entregue. Vamos conferir o pagamento e, após a confirmação, seu pedido será aceito para a realização da troca no Adopt Me. Acompanhe cada etapa em Meus pedidos.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          const trackOrder = document.createElement("button"); trackOrder.type = "button"; trackOrder.className = "track-order-button"; trackOrder.textContent = "Rastrear meu pedido"; trackOrder.addEventListener("click", openCustomerOrders);
-          celebration.append(emoji, heading, message, code, trackOrder, thanks);
+          celebration.append(emoji, heading, message, code, thanks);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           cart = []; updateCartBar(); render();
@@ -446,6 +434,7 @@ async function loadCatalog() {
     }
     const data = await response.json();
     pets = Array.isArray(data?.pets) ? data.pets : [];
+    try { const cache=JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}"); for(const pet of pets)if(pet.id&&pet.image_url)cache[pet.id]=pet.image_url; localStorage.setItem("raky_pet_image_cache",JSON.stringify(cache)); } catch {}
     render();
   } catch (error) {
     count.textContent = "Não foi possível carregar";
@@ -480,18 +469,17 @@ const ordersShortcut=document.createElement("button");
 ordersShortcut.type="button";
 ordersShortcut.className="orders-shortcut";
 ordersShortcut.textContent="Meus pedidos ↓";
-ordersShortcut.hidden=true;
+ordersShortcut.hidden=false;
 ordersShortcut.setAttribute("aria-controls","customer-orders-area");
 ordersShortcut.addEventListener("click",()=>{
-  accountArea.hidden=false;
   accountArea.scrollIntoView({behavior:"smooth",block:"start"});
   if(signedInUser)loadCustomerOrders();
 });
 header.append(ordersShortcut);
 const accountArea=document.createElement("section");
-accountArea.className="customer-account";accountArea.hidden=true;
+accountArea.className="customer-account";accountArea.hidden=false;
 accountArea.id="customer-orders-area";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google para rastrear</button><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"><p class="account-empty">Entre com Google para acompanhar suas compras.</p></div>';
 document.querySelector(".catalog-shell").after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
@@ -502,6 +490,7 @@ accountLoginButton.addEventListener("click",()=>accountButton.click());
 const editRobloxNickButton=accountArea.querySelector(".edit-roblox-nick");
 editRobloxNickButton.addEventListener("click",()=>openRobloxNickEditor(false));
 let showingCustomerHistory=false;
+let customerOrdersRequest=0;
 
 const orderStatusInfo={
  received:["Aguardando pagamento","Faça o Pix e depois toque em “Já realizei o pagamento”. A entrega ainda não foi realizada."],
@@ -515,25 +504,27 @@ function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[orde
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
+ const requestId=++customerOrdersRequest;
  if(!requestedUserId){customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar suas compras."));return;}
  accountHint.textContent="Meus pedidos";
- customerOrders.replaceChildren();customerOrders.append(orderNode("p","account-empty","Carregando seus pedidos..."));
  const {data,error}=await supabase.from("orders").select("*").or("user_id.eq."+requestedUserId+",customer_email.eq."+signedInUser.email).order("created_at",{ascending:false});
- if(signedInUser?.id!==requestedUserId)return;
- customerOrders.replaceChildren();
- if(error){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
+ if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
+ if(error){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  const completedStatuses=["delivered","cancelled"];
  const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){customerOrders.append(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
  const orderIds=visibleOrders.map(order=>order.id);
  const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
- if(itemError){customerOrders.append(orderNode("p","account-empty","Não foi possível carregar os itens dos pedidos: "+itemError.message));return;}
+ if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
+ if(itemError){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar os itens dos pedidos: "+itemError.message));return;}
  const itemsByOrder={};
  for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
  const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
  const petImagesById={};
- if(petIds.length){const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);for(const pet of petRows||[])petImagesById[pet.id]=pet.image_url;}
- if(signedInUser?.id!==requestedUserId)return;
+ try { Object.assign(petImagesById,JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}")); } catch {}
+ if(petIds.length){const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);for(const pet of petRows||[])if(pet.image_url)petImagesById[pet.id]=pet.image_url;}
+ if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
+ const renderedOrders=document.createDocumentFragment();
  for(const order of visibleOrders){
   const card=orderNode("article","customer-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":""));
   const top=orderNode("div","customer-order-top");
@@ -546,7 +537,7 @@ async function loadCustomerOrders(){
   for(const item of items){
    const summary=orderNode("div","customer-order-summary");
    const petImage=orderNode("img","customer-order-image");
-   const imageUrl=petImagesById[item.pet_id];
+   const imageUrl=item.image_url||item.pet_image_url||petImagesById[item.pet_id];
    if(imageUrl){petImage.src=imageUrl;petImage.alt=item.pet_name;petImage.loading="lazy";petImage.addEventListener("error",()=>{petImage.hidden=true;});}
    else{petImage.hidden=true;}
    const details=orderNode("div","customer-order-details");
@@ -572,11 +563,11 @@ async function loadCustomerOrders(){
    });
    card.append(cancelButton);
   }
-  customerOrders.append(card);
+  renderedOrders.append(card);
  }
+ if(signedInUser?.id===requestedUserId&&requestId===customerOrdersRequest)customerOrders.replaceChildren(renderedOrders);
 }
 function openCustomerOrders(){
- accountArea.hidden=false;
  accountArea.scrollIntoView({behavior:"smooth",block:"start"});
  if(signedInUser)loadCustomerOrders();
  else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar o status, a conferência do pagamento e a entrega do seu pedido."));
