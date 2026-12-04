@@ -513,7 +513,7 @@ function renderOrderConversation(order, messages){
  if(!(messages||[]).length)list.append(orderNode("p","order-conversation-empty","Ainda não há mensagens."));panel.append(list);
  if(order.status!=="delivered"&&order.status!=="cancelled"){
   const form=document.createElement("form");form.className="order-message-form";
-  const availability=orderNode("div","chat-availability");availability.append(orderNode("span","chat-mini-label","Posso receber:"));
+  const availability=orderNode("div","chat-availability");availability.append(orderNode("span","chat-mini-label","Escolha um horário para avisar quando você pode receber seu pet:"));
   const choices=[["Agora",0,1],["Manhã",9,12],["Tarde",12,18],["Noite",18,22],["Amanhã",9,12]];
   let selected=null;
   for(const [label,hour,endHour] of choices){const chip=orderNode("button","chat-chip chat-time-chip",label);chip.type="button";chip.setAttribute("aria-pressed","false");chip.addEventListener("click",()=>{
