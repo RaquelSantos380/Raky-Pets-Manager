@@ -175,3 +175,7 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 .customer-account[hidden]{display:block!important}
 .orders-shortcut[hidden]{display:inline-flex!important}
+
+
+/* Aviso individual de disponibilidade para entrega */
+.customer-delivery-availability{display:grid;gap:5px;margin-top:12px;padding:13px 15px;border:1px solid #cfe4ce;border-radius:14px;background:linear-gradient(110deg,#f0f8ed,#fbfdf8);color:#355e3a}.customer-delivery-availability strong{font-size:.88rem;font-weight:850}.customer-delivery-availability p{margin:0;color:#58765a;font-size:.8rem;line-height:1.5}
