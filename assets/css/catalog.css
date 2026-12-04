@@ -248,3 +248,6 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .order-chat-wrap .order-message-form{width:100%}
 .order-chat-wrap .order-message-list{max-height:260px}
 .order-chat-wrap .order-message-form button[type="submit"]{min-height:36px}
+
+/* Seleção simples de disponibilidade no chat da compradora */
+.chat-time-chip.is-selected{background:#dfeedd;border-color:#8eae89;color:#365f3d;box-shadow:0 0 0 2px #dfeedd}
