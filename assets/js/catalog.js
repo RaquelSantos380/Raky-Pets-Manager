@@ -463,7 +463,7 @@ sortToggle.addEventListener("click", () => {
 
 const header=document.querySelector(".site-header");
 const accountButton=document.createElement("button");
-accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar com Google';
+accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar';accountButton.setAttribute("aria-label","Entrar com Google");
 header.append(accountButton);
 const ordersShortcut=document.createElement("button");
 ordersShortcut.type="button";
