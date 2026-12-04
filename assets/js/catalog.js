@@ -505,6 +505,7 @@ function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.
 function renderOrderConversation(order, messages){
  const wrap=orderNode("div","order-chat-wrap");
  const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
+ const hint=orderNode("span","order-chat-hint","Toque aqui para combinar a entrega ou falar com a vendedora. A conversa acontece pelo site.");
  const panel=orderNode("section","order-conversation");panel.hidden=true;
  const heading=orderNode("div","order-chat-heading");heading.append(orderNode("strong","","Conversa do pedido"));
  const close=orderNode("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);panel.append(heading);
@@ -535,13 +536,13 @@ function renderOrderConversation(order, messages){
    e.preventDefault();const custom=input.value.trim();if(!custom)return;
    const body=custom;
    send.disabled=true;send.textContent="Enviando...";
-   const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message:body,delivery_start:from?.toISOString()||null,delivery_end:to?.toISOString()||null});
+   const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message:body});
    if(error){alert("Não foi possível enviar: "+error.message);send.disabled=false;send.textContent="Enviar";return;}
    await loadCustomerOrders();
   });
   panel.append(form);
  }
- toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,panel);return wrap;
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,hint,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
