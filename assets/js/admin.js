@@ -216,24 +216,31 @@ function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 function localDateTimeValue(date){const d=new Date(date);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 function buildAdminConversation(order,messages){
- const section=node("section","order-conversation admin-order-conversation");section.append(node("strong","order-conversation-title","💬 Comunicação com a compradora"));
+ const wrap=node("div","order-chat-wrap admin-order-chat-wrap");
+ const toggle=node("button","order-chat-toggle","💬");toggle.type="button";toggle.title="Abrir conversa com a compradora";toggle.setAttribute("aria-label","Abrir conversa com a compradora");
+ const section=node("section","order-conversation admin-order-conversation");section.hidden=true;
+ const heading=node("div","order-chat-heading");heading.append(node("strong","","Conversa com a compradora"));
+ const close=node("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{section.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);section.append(heading);
  const list=node("div","order-message-list");
- for(const item of messages||[]){const bubble=node("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(node("span","order-message-author",item.sender_role==="seller"?"Você · Vendedora":"Compradora"),node("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(node("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" até "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(node("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
- if(!(messages||[]).length)list.append(node("p","order-conversation-empty","Nenhuma mensagem enviada neste pedido."));section.append(list);
+ for(const item of messages||[]){const bubble=node("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(node("span","order-message-author",item.sender_role==="seller"?"Você · Vendedora":"Compradora"),node("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(node("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" – "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(node("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
+ if(!(messages||[]).length)list.append(node("p","order-conversation-empty","Nenhuma mensagem ainda. Você pode iniciar a conversa."));section.append(list);
  if(order.status!=="delivered"&&order.status!=="cancelled"){
   const formEl=document.createElement("form");formEl.className="order-message-form admin-message-form";
-  const presets=document.createElement("select");presets.setAttribute("aria-label","Atalho de horário");
-  for(const [value,label] of [["custom","Escolher horário (opcional)"],["now","Estou disponível agora"],["14","Hoje, das 14h às 15h"],["19","Hoje, das 19h às 20h"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;presets.append(opt);}
-  const start=document.createElement("input");start.type="datetime-local";start.setAttribute("aria-label","Início da disponibilidade");
-  const end=document.createElement("input");end.type="datetime-local";end.setAttribute("aria-label","Fim da disponibilidade");
-  const message=document.createElement("textarea");message.rows=2;message.maxLength=2000;message.placeholder="Escreva uma mensagem para a compradora...";
-  presets.addEventListener("change",()=>{if(presets.value==="custom")return;let from=new Date();if(presets.value==="now"){const to=new Date(from.getTime()+60*60*1000);start.value=localDateTimeValue(from);end.value=localDateTimeValue(to);message.value="Estou disponível agora para realizar a entrega do seu pedido!";return;}const hour=Number(presets.value);from.setHours(hour,0,0,0);if(from.getTime()<=Date.now())from.setDate(from.getDate()+1);const to=new Date(from);to.setHours(hour+1);start.value=localDateTimeValue(from);end.value=localDateTimeValue(to);message.value="Estarei disponível para realizar a entrega neste horário.";});
-  const send=node("button","","Enviar mensagem à compradora");send.type="submit";formEl.append(presets,start,end,message,send);
-  formEl.addEventListener("submit",async e=>{e.preventDefault();const body=message.value.trim()||"Estarei disponível para realizar a entrega do seu pedido.";let from=null,to=null;if(start.value||end.value){if(!start.value||!end.value){ordersStatus.textContent="Preencha o início e o fim do horário.";return;}from=new Date(start.value);to=new Date(end.value);if(Number.isNaN(from.getTime())||Number.isNaN(to.getTime())||to<=from){ordersStatus.textContent="Confira o intervalo: o horário final precisa ser depois do inicial.";return;}}
-   send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body,delivery_start:from?.toISOString()||null,delivery_end:to?.toISOString()||null});if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Tentar novamente";return;}await loadOrders();});
+  const availability=node("div","chat-availability");availability.append(node("span","chat-mini-label","Avisar que estará disponível:"));
+  const choices=[["Agora",0,1],["Manhã",9,12],["Tarde",12,18],["Noite",18,22],["Amanhã",9,12]];
+  for(const [label,hour,endHour] of choices){const chip=node("button","chat-chip chat-time-chip",label);chip.type="button";chip.addEventListener("click",async()=>{
+   const from=new Date();if(label!=="Agora"){if(label==="Amanhã")from.setDate(from.getDate()+1);else if(from.getHours()>=endHour)from.setDate(from.getDate()+1);from.setHours(hour,0,0,0);}
+   const to=new Date(from);to.setHours(label==="Agora"?to.getHours()+1:endHour,label==="Agora"?to.getMinutes():0,0,0);
+   const body=label==="Agora"?"Estou disponível agora para realizar a entrega do seu pedido! O Join está aberto. 💚":"Estarei disponível para realizar a entrega no período da "+(label==="Manhã"?"manhã":label==="Tarde"?"tarde":label==="Noite"?"noite":"manhã de amanhã")+". 💚";
+   chip.disabled=true;const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body,delivery_start:from.toISOString(),delivery_end:to.toISOString()});
+   if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;chip.disabled=false;return;}await loadOrders();
+  });availability.append(chip);}
+  const message=document.createElement("textarea");message.rows=2;message.maxLength=2000;message.placeholder="Escreva uma mensagem...";
+  const send=node("button","","Enviar");send.type="submit";formEl.append(availability,message,send);
+  formEl.addEventListener("submit",async e=>{e.preventDefault();const body=message.value.trim();if(!body)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body});if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Enviar";return;}await loadOrders();});
   section.append(formEl);
  }
- return section;
+ toggle.addEventListener("click",()=>{section.hidden=!section.hidden;toggle.setAttribute("aria-expanded",String(!section.hidden));});wrap.append(toggle,section);return wrap;
 }
 async function loadOrders(){
  ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
