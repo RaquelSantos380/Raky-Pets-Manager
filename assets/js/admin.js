@@ -214,6 +214,27 @@ function openEditor(pet=null, initialFile=null){
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+function localDateTimeValue(date){const d=new Date(date);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function buildAdminConversation(order,messages){
+ const section=node("section","order-conversation admin-order-conversation");section.append(node("strong","order-conversation-title","💬 Comunicação com a compradora"));
+ const list=node("div","order-message-list");
+ for(const item of messages||[]){const bubble=node("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(node("span","order-message-author",item.sender_role==="seller"?"Você · Vendedora":"Compradora"),node("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(node("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" até "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(node("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
+ if(!(messages||[]).length)list.append(node("p","order-conversation-empty","Nenhuma mensagem enviada neste pedido."));section.append(list);
+ if(order.status!=="delivered"&&order.status!=="cancelled"){
+  const formEl=document.createElement("form");formEl.className="order-message-form admin-message-form";
+  const presets=document.createElement("select");presets.setAttribute("aria-label","Atalho de horário");
+  for(const [value,label] of [["custom","Escolher horário (opcional)"],["now","Estou disponível agora"],["14","Hoje, das 14h às 15h"],["19","Hoje, das 19h às 20h"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;presets.append(opt);}
+  const start=document.createElement("input");start.type="datetime-local";start.setAttribute("aria-label","Início da disponibilidade");
+  const end=document.createElement("input");end.type="datetime-local";end.setAttribute("aria-label","Fim da disponibilidade");
+  const message=document.createElement("textarea");message.rows=2;message.maxLength=2000;message.placeholder="Escreva uma mensagem para a compradora...";
+  presets.addEventListener("change",()=>{if(presets.value==="custom")return;let from=new Date();if(presets.value==="now"){const to=new Date(from.getTime()+60*60*1000);start.value=localDateTimeValue(from);end.value=localDateTimeValue(to);message.value="Estou disponível agora para realizar a entrega do seu pedido!";return;}const hour=Number(presets.value);from.setHours(hour,0,0,0);if(from.getTime()<=Date.now())from.setDate(from.getDate()+1);const to=new Date(from);to.setHours(hour+1);start.value=localDateTimeValue(from);end.value=localDateTimeValue(to);message.value="Estarei disponível para realizar a entrega neste horário.";});
+  const send=node("button","","Enviar mensagem à compradora");send.type="submit";formEl.append(presets,start,end,message,send);
+  formEl.addEventListener("submit",async e=>{e.preventDefault();const body=message.value.trim()||"Estarei disponível para realizar a entrega do seu pedido.";let from=null,to=null;if(start.value||end.value){if(!start.value||!end.value){ordersStatus.textContent="Preencha o início e o fim do horário.";return;}from=new Date(start.value);to=new Date(end.value);if(Number.isNaN(from.getTime())||Number.isNaN(to.getTime())||to<=from){ordersStatus.textContent="Confira o intervalo: o horário final precisa ser depois do inicial.";return;}}
+   send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body,delivery_start:from?.toISOString()||null,delivery_end:to?.toISOString()||null});if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Tentar novamente";return;}await loadOrders();});
+  section.append(formEl);
+ }
+ return section;
+}
 async function loadOrders(){
  ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
  const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
@@ -226,6 +247,10 @@ async function loadOrders(){
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
  const itemsByOrder={};
  for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
+ const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
+ if(messageError){ordersStatus.textContent="Não foi possível carregar as conversas: "+messageError.message;return;}
+ const messagesByOrder={};
+ for(const item of messageRows||[])(messagesByOrder[item.order_id] ||= []).push(item);
  const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
  const petImages={};
  if(petIds.length){
@@ -276,6 +301,7 @@ async function loadOrders(){
   });
   statusLabel.append(select);
   card.append(top,buyer,itemList,total);
+   card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
   if(!showingOrderHistory&&order.status!=="delivered"&&order.status!=="cancelled"){
