@@ -502,6 +502,14 @@ const orderStatusInfo={
 };
 function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+function renderOrderConversation(order, messages){
+ const section=orderNode("section","order-conversation");section.append(orderNode("strong","order-conversation-title","💬 Conversa sobre este pedido"));
+ const list=orderNode("div","order-message-list");
+ for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 Horário combinado: "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" até "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
+ if(!(messages||[]).length)list.append(orderNode("p","order-conversation-empty","Ainda não há mensagens. Se precisar combinar a entrega, escreva aqui."));section.append(list);
+ if(order.status!=="delivered"&&order.status!=="cancelled"){const form=document.createElement("form");form.className="order-message-form";const input=document.createElement("textarea");input.rows=2;input.maxLength=2000;input.required=true;input.placeholder="Escreva uma mensagem para a vendedora...";const send=orderNode("button","","Enviar mensagem");send.type="submit";form.append(input,send);form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message});if(error){alert("Não foi possível enviar a mensagem: "+error.message);send.disabled=false;send.textContent="Enviar mensagem";return;}await loadCustomerOrders();});section.append(form);}
+ return section;
+}
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
  const requestId=++customerOrdersRequest;
@@ -519,6 +527,11 @@ async function loadCustomerOrders(){
  if(itemError){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar os itens dos pedidos: "+itemError.message));return;}
  const itemsByOrder={};
  for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
+ const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
+ if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
+ if(messageError){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar as mensagens: "+messageError.message));return;}
+ const messagesByOrder={};
+ for(const item of messageRows||[])(messagesByOrder[item.order_id] ||= []).push(item);
  const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
  const petImagesById={};
  try { Object.assign(petImagesById,JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}")); } catch {}
@@ -571,7 +584,8 @@ async function loadCustomerOrders(){
    });
    card.append(cancelButton);
   }
-  renderedOrders.append(card);
+  card.append(renderOrderConversation(order,messagesByOrder[order.id]||[]));
+   renderedOrders.append(card);
  }
  if(signedInUser?.id===requestedUserId&&requestId===customerOrdersRequest)customerOrders.replaceChildren(renderedOrders);
 }
