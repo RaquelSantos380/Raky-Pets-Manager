@@ -493,7 +493,7 @@ let showingCustomerHistory=false;
 let customerOrdersRequest=0;
 
 const orderStatusInfo={
- received:["Aguardando pagamento","Faça o Pix e depois toque em “Já realizei o pagamento”. A entrega ainda não foi realizada."],
+ received:["Em verificação","Seu pedido foi recebido. Se ainda não fez o Pix, realize o pagamento e toque em “Já realizei o pagamento”. Se já pagou, aguarde a conferência. A entrega ainda não foi realizada."],
  awaiting_payment:["Pagamento em verificação","Recebemos sua confirmação e estamos conferindo o Pix. O pet ainda não foi entregue."],
  paid:["Pagamento confirmado","Pagamento aprovado! Seu pedido seguirá para preparação da troca no Adopt Me."],
  preparing:["Troca no jogo em preparação","Seu pedido foi aceito para a realização da troca no Adopt Me. Aguarde a conclusão da entrega."],
