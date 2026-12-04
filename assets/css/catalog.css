@@ -284,3 +284,12 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
  .order-chat-wrap .order-conversation{width:100%;padding:9px}
  .order-chat-wrap .order-message{max-width:88%}
 }
+
+/* Orientação ao lado do botão de conversa do comprador */
+.order-chat-wrap{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:9px;row-gap:8px}
+.order-chat-hint{max-width:260px;color:#627260;font-size:.74rem;line-height:1.35;text-align:right}
+.order-chat-wrap .order-conversation{flex:0 0 100%}
+@media(max-width:600px){
+ .order-chat-hint{flex:1;max-width:none;text-align:left;font-size:.72rem}
+ .order-chat-wrap{justify-content:stretch}
+}
