@@ -203,3 +203,14 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
  .account-button{padding:7px 8px;font-size:.67rem}
  .orders-shortcut{padding:7px;font-size:.6rem}
 }
+
+
+/* Alinha os atalhos da conta juntos à direita */
+.site-header{justify-content:flex-start}
+.account-button{margin-left:auto}
+.orders-shortcut{margin-left:0}
+@media(max-width:600px){
+ .site-header{justify-content:flex-start}
+ .account-button{margin-left:auto}
+ .orders-shortcut{margin-left:0}
+}
