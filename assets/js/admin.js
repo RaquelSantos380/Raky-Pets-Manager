@@ -211,7 +211,7 @@ function openEditor(pet=null, initialFile=null){
  document.body.append(overlay);name.focus();
 }
 
-const orderLabels={received:"Aguardando pagamento",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
+const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function loadOrders(){
