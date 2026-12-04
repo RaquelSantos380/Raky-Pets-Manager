@@ -551,6 +551,14 @@ async function loadCustomerOrders(){
   }
   card.append(orderNode("p","customer-order-price","Total do pedido: "+money(order.pet_price)));
   card.append(orderStatusLabel(order));
+  if(order.delivery_available){
+   const availability=orderNode("div","customer-delivery-availability");
+   availability.append(
+    orderNode("strong","","💚 Estou disponível para entrega!"),
+    orderNode("p","","O Join está aberto! Possivelmente estarei nos presentes para realizar a entrega do seu pedido.")
+   );
+   card.append(availability);
+  }
   if(order.status==="received"||order.status==="awaiting_payment"){
    const cancelButton=orderNode("button","customer-cancel-order","Cancelar pedido");
    cancelButton.type="button";
@@ -604,3 +612,4 @@ loadCustomerOrders();
 loadCatalog();
 loadSellerPresence();
 window.setInterval(loadSellerPresence,30000);
+window.setInterval(()=>{if(signedInUser&&accountArea&&!accountArea.hidden)loadCustomerOrders();},15000);
