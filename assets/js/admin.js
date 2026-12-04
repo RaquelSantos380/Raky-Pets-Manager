@@ -320,6 +320,10 @@ async function loadOrders(){
      return;
     }
     order.delivery_available=nextValue;
+    if(nextValue){
+     const {error:messageError}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:"Estou disponível agora para realizar a entrega do seu pedido! O Join está aberto. 💚"});
+     if(messageError)ordersStatus.textContent="O aviso foi ativado, mas não foi possível registrar a mensagem na conversa: "+messageError.message;
+    }
     availabilityButton.textContent=nextValue?"Desativar aviso ao comprador":"Avisar disponibilidade ao comprador";
     availabilityButton.classList.toggle("is-active",nextValue);
     ordersStatus.textContent=nextValue?"Aviso de disponibilidade ativado para "+(order.customer_name||"o comprador")+".":"Aviso de disponibilidade desativado.";
