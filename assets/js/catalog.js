@@ -516,27 +516,24 @@ function renderOrderConversation(order, messages){
   const availability=orderNode("div","chat-availability");availability.append(orderNode("span","chat-mini-label","Escolha um horário para avisar quando você pode receber seu pet:"));
   const choices=[["Agora",0,1],["Manhã",9,12],["Tarde",12,18],["Noite",18,22],["Amanhã",9,12]];
   let selected=null;
-  for(const [label,hour,endHour] of choices){const chip=orderNode("button","chat-chip chat-time-chip",label);chip.type="button";chip.setAttribute("aria-pressed","false");chip.addEventListener("click",()=>{
-   if(selected===label){selected=null;chip.classList.remove("is-selected");chip.setAttribute("aria-pressed","false");return;}
-   selected=label;availability.querySelectorAll(".chat-time-chip").forEach(other=>{other.classList.remove("is-selected");other.setAttribute("aria-pressed","false");});chip.classList.add("is-selected");chip.setAttribute("aria-pressed","true");
+  for(const [label,hour,endHour] of choices){const chip=orderNode("button","chat-chip chat-time-chip",label);chip.type="button";chip.addEventListener("click",async()=>{
+   if(chip.disabled)return;
+   let from=new Date(),to;
+   if(label==="Amanhã")from.setDate(from.getDate()+1);
+   else if(label!=="Agora"&&from.getHours()>=endHour)from.setDate(from.getDate()+1);
+   if(label==="Agora"){to=new Date(from);to.setHours(to.getHours()+1);}
+   else{from.setHours(hour,0,0,0);to=new Date(from);to.setHours(endHour,0,0,0);}
+   const body=label==="Agora"?"Posso receber agora.":label==="Amanhã"?"Posso receber amanhã.":"Posso receber no período da "+(label==="Manhã"?"manhã":label==="Tarde"?"tarde":"noite")+".";
+   chip.disabled=true;chip.textContent="Enviando...";
+   const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message:body,delivery_start:from.toISOString(),delivery_end:to.toISOString()});
+   if(error){alert("Não foi possível enviar: "+error.message);chip.disabled=false;chip.textContent=label;return;}
+   await loadCustomerOrders();
   });availability.append(chip);}
   const input=document.createElement("textarea");input.rows=2;input.maxLength=2000;input.required=false;input.placeholder="Escreva uma mensagem...";
   const send=orderNode("button","","Enviar");send.type="submit";form.append(availability,input,send);
   form.addEventListener("submit",async e=>{
-   e.preventDefault();const custom=input.value.trim();if(!custom&&!selected)return;
-   let from=null,to=null,availabilityText="";
-   if(selected){
-    from=new Date();let startHour=0,endHour=1;
-    if(selected==="Manhã"){startHour=9;endHour=12;}
-    if(selected==="Tarde"){startHour=12;endHour=18;}
-    if(selected==="Noite"){startHour=18;endHour=22;}
-    if(selected==="Amanhã"){from.setDate(from.getDate()+1);startHour=9;endHour=12;}
-    else if(selected!=="Agora"&&from.getHours()>=endHour)from.setDate(from.getDate()+1);
-    if(selected==="Agora"){to=new Date(from);to.setHours(to.getHours()+1);}
-    else{from.setHours(startHour,0,0,0);to=new Date(from);to.setHours(endHour,0,0,0);}
-    availabilityText=selected==="Agora"?"Posso receber agora.":selected==="Amanhã"?"Posso receber amanhã.":"Posso receber no período da "+(selected==="Manhã"?"manhã":selected==="Tarde"?"tarde":"noite")+".";
-   }
-   const body=[availabilityText,custom].filter(Boolean).join("\n");
+   e.preventDefault();const custom=input.value.trim();if(!custom)return;
+   const body=custom;
    send.disabled=true;send.textContent="Enviando...";
    const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message:body,delivery_start:from?.toISOString()||null,delivery_end:to?.toISOString()||null});
    if(error){alert("Não foi possível enviar: "+error.message);send.disabled=false;send.textContent="Enviar";return;}
