@@ -230,3 +230,21 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Conversa por pedido e horários de entrega */
 .order-conversation{display:grid;gap:10px;margin-top:14px;padding:14px;border:1px solid #dce8d7;border-radius:14px;background:#fbfdf9}.order-conversation-title{color:#456b4a;font-size:.9rem}.order-message-list{display:grid;gap:8px;max-height:300px;overflow:auto}.order-message{display:grid;gap:4px;max-width:92%;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #e7ece4}.order-message.from-seller{justify-self:start;background:#f0f7ed;border-color:#dce9d6}.order-message.from-customer{justify-self:end;background:#fff;border-color:#e8e8df}.order-message-author{font-size:.72rem;font-weight:800;color:#547b59}.order-message p{margin:0;color:#39463b;font-size:.84rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.order-message-date,.order-message-window{font-size:.68rem;color:#788477}.order-message-window{font-weight:750;color:#567b5a}.order-conversation-empty{margin:0;color:#788477;font-size:.78rem}.order-message-form{display:grid;gap:8px;margin:0}.order-message-form textarea,.order-message-form input,.order-message-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #dce5d8;border-radius:10px;background:#fff;color:#334238;font:inherit;font-size:.82rem}.order-message-form textarea{resize:vertical}.order-message-form button{justify-self:start;min-height:40px;padding:8px 14px;border-radius:10px;background:#668568;color:#fff;font-size:.78rem;font-weight:800}.admin-message-form{padding-top:8px;border-top:1px solid #e5ece1}
+
+
+/* Chat discreto: a conversa só aparece ao tocar no balão */
+.order-chat-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;margin-top:10px}
+.order-chat-toggle{display:grid;place-items:center;width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border:1px solid #d6e5d2;border-radius:50%;background:#eef6eb;color:#527b57;font-size:1.2rem;box-shadow:0 2px 8px #263b2410}
+.order-chat-toggle:hover,.order-chat-toggle[aria-expanded="true"]{background:#dfeedd;color:#365f3d}
+.order-conversation{width:100%;margin-top:0;padding:12px;border:1px solid #dce8d7;border-radius:14px;background:#fbfdf9}
+.order-conversation[hidden]{display:none!important}
+.order-chat-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#456b4a;font-size:.9rem}
+.order-chat-close{min-height:30px;padding:5px 10px;border:1px solid #dce8d7;border-radius:9px;background:#fff;color:#557d5c;font-size:.72rem}
+.chat-quick-messages,.chat-availability{display:flex;flex-wrap:wrap;gap:6px}
+.chat-mini-label{align-self:center;width:100%;color:#718071;font-size:.72rem;font-weight:750}
+.chat-chip{min-height:32px;padding:6px 10px;border:1px solid #dce8d7;border-radius:999px;background:#fff;color:#4f7152;font-size:.72rem;font-weight:650}
+.chat-chip:hover{background:#edf5e9}
+.chat-time-chip{min-width:54px}
+.order-chat-wrap .order-message-form{width:100%}
+.order-chat-wrap .order-message-list{max-height:260px}
+.order-chat-wrap .order-message-form button[type="submit"]{min-height:36px}
