@@ -78,3 +78,36 @@
 .order-chat-wrap .order-message-form{width:100%}
 .order-chat-wrap .order-message-list{max-height:260px}
 .order-chat-wrap .order-message-form button[type="submit"]{min-height:36px}
+
+/* Conversa compacta, com balões no estilo WhatsApp */
+.order-chat-wrap .order-conversation{
+ width:min(100%,560px);
+ margin-left:auto;
+ padding:10px;
+}
+.order-chat-wrap .order-message-list{
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:7px;
+ max-height:230px;
+ padding:2px 3px 6px;
+ overflow-y:auto;
+}
+.order-chat-wrap .order-message{
+ width:fit-content;
+ max-width:82%;
+ padding:8px 10px;
+ border-radius:13px;
+}
+.order-chat-wrap .order-message.from-seller{align-self:flex-end;justify-self:auto}
+.order-chat-wrap .order-message.from-customer{align-self:flex-start;justify-self:auto}
+.order-chat-wrap .order-message p{font-size:.82rem;line-height:1.38}
+.order-chat-wrap .order-message-form{gap:7px}
+.order-chat-wrap .order-message-form textarea{min-height:38px;padding:8px 10px}
+.order-chat-wrap .chat-availability{gap:5px}
+.order-chat-wrap .chat-chip{min-height:29px;padding:5px 9px}
+@media(max-width:600px){
+ .order-chat-wrap .order-conversation{width:100%;padding:9px}
+ .order-chat-wrap .order-message{max-width:88%}
+}
