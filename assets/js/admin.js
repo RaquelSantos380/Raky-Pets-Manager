@@ -311,32 +311,6 @@ async function loadOrders(){
    card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
-  if(!showingOrderHistory&&order.status!=="delivered"&&order.status!=="cancelled"){
-   const availabilityButton=node("button","delivery-availability-toggle",order.delivery_available?"Desativar aviso ao comprador":"Avisar disponibilidade ao comprador");
-   availabilityButton.type="button";
-   availabilityButton.classList.toggle("is-active",Boolean(order.delivery_available));
-   availabilityButton.addEventListener("click",async()=>{
-    const nextValue=!Boolean(order.delivery_available);
-    availabilityButton.disabled=true;
-    availabilityButton.textContent=nextValue?"Ativando aviso...":"Desativando aviso...";
-    const {error:availabilityError}=await supabase.from("orders").update({delivery_available:nextValue}).eq("id",order.id);
-    availabilityButton.disabled=false;
-    if(availabilityError){
-     availabilityButton.textContent=order.delivery_available?"Desativar aviso ao comprador":"Avisar disponibilidade ao comprador";
-     ordersStatus.textContent="Não foi possível alterar o aviso: "+availabilityError.message;
-     return;
-    }
-    order.delivery_available=nextValue;
-    if(nextValue){
-     const {error:messageError}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:"Estou disponível agora para realizar a entrega do seu pedido! O Join está aberto. 💚"});
-     if(messageError)ordersStatus.textContent="O aviso foi ativado, mas não foi possível registrar a mensagem na conversa: "+messageError.message;
-    }
-    availabilityButton.textContent=nextValue?"Desativar aviso ao comprador":"Avisar disponibilidade ao comprador";
-    availabilityButton.classList.toggle("is-active",nextValue);
-    ordersStatus.textContent=nextValue?"Aviso de disponibilidade ativado para "+(order.customer_name||"o comprador")+".":"Aviso de disponibilidade desativado.";
-   });
-   card.append(availabilityButton);
-  }
   {
    const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
    deleteButton.addEventListener("click",async()=>{
