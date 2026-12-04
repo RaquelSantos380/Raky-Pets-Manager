@@ -52,8 +52,31 @@ serve(async (req) => {
 
     if (itemsError) throw itemsError;
 
-    const pets = (items ?? [])
+    const snapshots = (items ?? [])
       .map((item) => item.snapshot)
+      .filter((pet) => pet && pet.id);
+
+    // Keep published descriptions/prices, but always use live stock so a
+    // reservation disappears from the public catalog immediately.
+    const petIds = snapshots.map((pet) => pet.id);
+    const { data: livePets, error: stockError } = await supabase
+      .from("pets")
+      .select("id,quantity,archived")
+      .in("id", petIds);
+
+    if (stockError) throw stockError;
+
+    const liveStock = new Map((livePets ?? []).map((pet) => [pet.id, pet]));
+    const pets = snapshots
+      .map((snapshot) => {
+        const current = liveStock.get(snapshot.id);
+        if (!current) return null;
+        return {
+          ...snapshot,
+          quantity: current.quantity,
+          available: current.archived === false && current.quantity > 0,
+        };
+      })
       .filter((pet) => pet && pet.available === true);
 
     return new Response(JSON.stringify({
