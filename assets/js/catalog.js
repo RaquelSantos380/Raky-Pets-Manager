@@ -503,12 +503,33 @@ const orderStatusInfo={
 function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function renderOrderConversation(order, messages){
- const section=orderNode("section","order-conversation");section.append(orderNode("strong","order-conversation-title","💬 Conversa sobre este pedido"));
+ const wrap=orderNode("div","order-chat-wrap");
+ const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
+ const panel=orderNode("section","order-conversation");panel.hidden=true;
+ const heading=orderNode("div","order-chat-heading");heading.append(orderNode("strong","","Conversa do pedido"));
+ const close=orderNode("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);panel.append(heading);
  const list=orderNode("div","order-message-list");
- for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 Horário combinado: "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" até "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
- if(!(messages||[]).length)list.append(orderNode("p","order-conversation-empty","Ainda não há mensagens. Se precisar combinar a entrega, escreva aqui."));section.append(list);
- if(order.status!=="delivered"&&order.status!=="cancelled"){const form=document.createElement("form");form.className="order-message-form";const input=document.createElement("textarea");input.rows=2;input.maxLength=2000;input.required=true;input.placeholder="Escreva uma mensagem para a vendedora...";const send=orderNode("button","","Enviar mensagem");send.type="submit";form.append(input,send);form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message});if(error){alert("Não foi possível enviar a mensagem: "+error.message);send.disabled=false;send.textContent="Enviar mensagem";return;}await loadCustomerOrders();});section.append(form);}
- return section;
+ for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" – "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
+ if(!(messages||[]).length)list.append(orderNode("p","order-conversation-empty","Ainda não há mensagens. Se precisar, é só chamar!"));panel.append(list);
+ if(order.status!=="delivered"&&order.status!=="cancelled"){
+  const form=document.createElement("form");form.className="order-message-form";
+  const input=document.createElement("textarea");input.rows=2;input.maxLength=2000;input.required=true;input.placeholder="Escreva uma mensagem...";
+  const quick=orderNode("div","chat-quick-messages");
+  for(const phrase of ["Oi! Quero combinar a entrega. 💚","Tenho uma dúvida sobre meu pedido.","Pode me avisar quando estiver disponível?"]){const chip=orderNode("button","chat-chip",phrase);chip.type="button";chip.addEventListener("click",()=>{input.value=phrase;input.focus();});quick.append(chip);}
+  const availability=orderNode("div","chat-availability");availability.append(orderNode("span","chat-mini-label","Posso receber:"));
+  const choices=[["Agora",0,1],["Manhã",9,12],["Tarde",12,18],["Noite",18,22],["Amanhã",9,12]];
+  for(const [label,hour,endHour] of choices){const chip=orderNode("button","chat-chip chat-time-chip",label);chip.type="button";chip.addEventListener("click",async()=>{
+   const from=new Date();if(label!=="Agora"){if(label==="Amanhã")from.setDate(from.getDate()+1);else if(from.getHours()>=endHour)from.setDate(from.getDate()+1);from.setHours(hour,0,0,0);}
+   const to=new Date(from);to.setHours(label==="Agora"?to.getHours()+1:endHour,label==="Agora"?to.getMinutes():0,0,0);
+   const body=label==="Agora"?"Estou disponível para receber agora.":label==="Amanhã"?"Posso receber amanhã.":"Posso receber no período da "+(label==="Manhã"?"manhã":label==="Tarde"?"tarde":"noite")+".";
+   chip.disabled=true;const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message:body,delivery_start:from.toISOString(),delivery_end:to.toISOString()});
+   if(error){alert("Não foi possível enviar: "+error.message);chip.disabled=false;return;}await loadCustomerOrders();
+  });availability.append(chip);}
+  const send=orderNode("button","","Enviar");send.type="submit";form.append(quick,availability,input,send);
+  form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"customer",sender_id:signedInUser.id,message});if(error){alert("Não foi possível enviar a mensagem: "+error.message);send.disabled=false;send.textContent="Enviar";return;}await loadCustomerOrders();});
+  panel.append(form);
+ }
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
@@ -564,14 +585,6 @@ async function loadCustomerOrders(){
   }
   card.append(orderNode("p","customer-order-price","Total do pedido: "+money(order.pet_price)));
   card.append(orderStatusLabel(order));
-  if(order.delivery_available){
-   const availability=orderNode("div","customer-delivery-availability");
-   availability.append(
-    orderNode("strong","","💚 Estou disponível para entrega!"),
-    orderNode("p","","O Join está aberto! Possivelmente estarei nos presentes para realizar a entrega do seu pedido.")
-   );
-   card.append(availability);
-  }
   if(order.status==="received"||order.status==="awaiting_payment"){
    const cancelButton=orderNode("button","customer-cancel-order","Cancelar pedido");
    cancelButton.type="button";
