@@ -179,3 +179,27 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Aviso individual de disponibilidade para entrega */
 .customer-delivery-availability{display:grid;gap:5px;margin-top:12px;padding:13px 15px;border:1px solid #cfe4ce;border-radius:14px;background:linear-gradient(110deg,#f0f8ed,#fbfdf8);color:#355e3a}.customer-delivery-availability strong{font-size:.88rem;font-weight:850}.customer-delivery-availability p{margin:0;color:#58765a;font-size:.8rem;line-height:1.5}
+
+
+/* Cabeçalho simplificado: foco na marca e nos atalhos */
+.header-note{display:none!important}
+.site-header{min-height:68px;padding:8px clamp(14px,4vw,48px);gap:12px;justify-content:space-between}
+.brand{flex:1 1 auto;min-width:0}
+.account-button{flex:0 0 auto;min-height:40px;padding:9px 14px;font-size:.82rem;white-space:nowrap}
+.orders-shortcut{flex:0 0 auto;min-height:38px;padding:8px 12px;font-size:.72rem}
+@media(max-width:600px){
+ .site-header{min-height:62px;padding:7px 12px;gap:7px}
+ .brand{gap:7px;font-size:1rem;letter-spacing:-.04em}
+ .brand-mark{width:36px;height:36px;flex:0 0 36px;font-size:1.2rem}
+ .brand small{font-size:.48rem;letter-spacing:.12em}
+ .account-button{min-height:36px;padding:8px 10px;font-size:.72rem;gap:5px}
+ .account-button span{width:17px;height:17px;font-size:.72rem}
+ .orders-shortcut{min-height:34px;padding:7px 9px;font-size:.65rem}
+}
+@media(max-width:360px){
+ .site-header{gap:5px;padding-left:9px;padding-right:9px}
+ .brand{font-size:.92rem}
+ .brand small{font-size:.43rem}
+ .account-button{padding:7px 8px;font-size:.67rem}
+ .orders-shortcut{padding:7px;font-size:.6rem}
+}
