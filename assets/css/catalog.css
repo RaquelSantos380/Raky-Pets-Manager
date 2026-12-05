@@ -293,3 +293,10 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
  .order-chat-hint{flex:1;max-width:none;text-align:left;font-size:.72rem}
  .order-chat-wrap{justify-content:stretch}
 }
+
+
+/* Encomendas acessíveis pelo topo, em painel compacto */
+.customer-account[hidden]{display:none!important}
+.customer-account{margin:14px auto 18px;width:min(1120px,calc(100% - 28px));scroll-margin-top:12px}
+.customer-account-top strong{font-size:1rem}
+@media(max-width:600px){.customer-account{width:calc(100% - 20px);margin:10px auto 14px}.orders-shortcut{font-size:.66rem}}
