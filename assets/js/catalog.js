@@ -255,10 +255,11 @@ function openCart() {
           celebration.setAttribute("role", "status");
           const emoji = document.createElement("div"); emoji.className = "order-success-emoji"; emoji.textContent = "🎊";
           const heading = document.createElement("h2"); heading.textContent = "Confirmação enviada!";
-          const message = document.createElement("p"); message.textContent = "Recebemos seu aviso de pagamento. Isso ainda não significa que o Pix foi aprovado nem que o pet foi entregue. Vamos conferir o pagamento e, após a confirmação, seu pedido será aceito para a realização da troca no Adopt Me. Acompanhe cada etapa em Meus pedidos.";
+          const message = document.createElement("p"); message.textContent = "Aviso de pagamento enviado! Vamos conferir o Pix. Acompanhe o status e a entrega em Suas encomendas.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          celebration.append(emoji, heading, message, code, thanks);
+          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Acompanhar minha encomenda"; track.addEventListener("click", () => openCustomerOrders());
+          celebration.append(emoji, heading, message, code, thanks, track);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           cart = []; updateCartBar(); render();
@@ -270,7 +271,7 @@ function openCart() {
       });
       const pixHint = document.createElement("p");
       pixHint.className = "payment-hint";
-      pixHint.textContent = "Depois de fazer o Pix, toque no botão abaixo. A entrega acontece após a conferência.";
+      pixHint.textContent = "Depois do Pix, toque em “Já fiz o pagamento”.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = "Não foi possível enviar: " + error.message;
@@ -468,19 +469,23 @@ header.append(accountButton);
 const ordersShortcut=document.createElement("button");
 ordersShortcut.type="button";
 ordersShortcut.className="orders-shortcut";
-ordersShortcut.textContent="Meus pedidos ↓";
+ordersShortcut.textContent="Suas encomendas";
 ordersShortcut.hidden=false;
 ordersShortcut.setAttribute("aria-controls","customer-orders-area");
 ordersShortcut.addEventListener("click",()=>{
-  accountArea.scrollIntoView({behavior:"smooth",block:"start"});
-  if(signedInUser)loadCustomerOrders();
+  accountArea.hidden=!accountArea.hidden;
+  if(!accountArea.hidden){
+    accountArea.scrollIntoView({behavior:"smooth",block:"start"});
+    if(signedInUser)loadCustomerOrders();
+    else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar sua encomenda, ver os status e conversar com a vendedora."));
+  }
 });
 header.append(ordersShortcut);
 const accountArea=document.createElement("section");
-accountArea.className="customer-account";accountArea.hidden=false;
+accountArea.className="customer-account";accountArea.hidden=true;
 accountArea.id="customer-orders-area";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
-document.querySelector(".catalog-shell").after(accountArea);
+accountArea.innerHTML='<div class="customer-account-top"><strong>Suas encomendas</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
+header.after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
 const refreshOrders=accountArea.querySelector(".account-refresh");
@@ -548,7 +553,7 @@ async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
  const requestId=++customerOrdersRequest;
  if(!requestedUserId){customerOrders.replaceChildren();return;}
- accountHint.textContent="Meus pedidos";
+ accountHint.textContent="Suas encomendas";
  const {data,error}=await supabase.from("orders").select("*").or("user_id.eq."+requestedUserId+",customer_email.eq."+signedInUser.email).order("created_at",{ascending:false});
  if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
  if(error){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
@@ -616,6 +621,7 @@ async function loadCustomerOrders(){
  if(signedInUser?.id===requestedUserId&&requestId===customerOrdersRequest)customerOrders.replaceChildren(renderedOrders);
 }
 function openCustomerOrders(){
+ accountArea.hidden=false;
  accountArea.scrollIntoView({behavior:"smooth",block:"start"});
  if(signedInUser)loadCustomerOrders();
  else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar o status, a conferência do pagamento e a entrega do seu pedido."));
@@ -645,7 +651,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
  if(signedInUser){accountButton.textContent="Sair";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=true;accountArea.hidden=true;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Suas encomendas";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
