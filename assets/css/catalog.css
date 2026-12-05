@@ -300,3 +300,20 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .customer-account{margin:14px auto 18px;width:min(1120px,calc(100% - 28px));scroll-margin-top:12px}
 .customer-account-top strong{font-size:1rem}
 @media(max-width:600px){.customer-account{width:calc(100% - 20px);margin:10px auto 14px}.orders-shortcut{font-size:.66rem}}
+
+
+/* Fechar painel de encomendas e manter o chat realmente compacto */
+.customer-account-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.customer-account-actions{display:flex;align-items:center;gap:7px}
+.customer-account-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:#f4e9e6;color:#a34d43;font-size:1.65rem;font-weight:900;line-height:1;cursor:pointer}
+.customer-account-close:hover{background:#f0dcd7}
+.order-chat-wrap{display:flex;justify-content:flex-end;align-items:center;margin-top:6px}
+.order-chat-toggle{width:36px;min-width:36px;height:36px;min-height:36px;font-size:1rem}
+.order-chat-wrap .order-conversation{width:100%;padding:8px;margin-top:4px}
+.order-chat-wrap .order-message-list{max-height:150px}
+.order-conversation-empty,.order-chat-heading,.order-chat-hint{display:none!important}
+.orders-arrow-hint{position:fixed;z-index:1200;top:76px;right:14px;display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 10px;border:1px solid #dce8d6;border-radius:14px;background:#fffefa;color:#456b4a;box-shadow:0 6px 22px #26352b25;cursor:pointer;animation:orders-arrow-bob 1s ease-in-out infinite}
+.orders-arrow-hint span{font-size:2.2rem;line-height:1.05}
+.orders-arrow-hint small{font-size:.68rem;font-weight:850;white-space:nowrap}
+@keyframes orders-arrow-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:600px){.customer-account-close{width:42px;height:42px;min-width:42px;min-height:42px;font-size:1.6rem}.orders-arrow-hint{top:68px;right:9px}}
