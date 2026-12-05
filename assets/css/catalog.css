@@ -317,3 +317,12 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .orders-arrow-hint small{font-size:.68rem;font-weight:850;white-space:nowrap}
 @keyframes orders-arrow-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:600px){.customer-account-close{width:42px;height:42px;min-width:42px;min-height:42px;font-size:1.6rem}.orders-arrow-hint{top:68px;right:9px}}
+
+
+/* Checkout mais direto: menos texto e menos espaço no celular */
+.payment-summary{font-size:.82rem;line-height:1.35;color:#647362}
+.roblox-friend-action{min-height:42px;margin:7px 0;padding:9px 12px;font-size:.9rem}
+.pix-box{padding:10px 13px;font-size:.94rem;font-weight:750;border-radius:12px}
+.secondary-action{min-height:42px;padding:9px 12px}
+.payment-hint{font-size:.78rem;text-align:center;margin-top:2px}
+.payment-confirm-button{min-height:48px}
