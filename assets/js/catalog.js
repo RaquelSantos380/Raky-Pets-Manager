@@ -216,13 +216,12 @@ function openCart() {
       }
 
       notice.textContent = mailSent
-        ? "Pedido criado! A notificação foi enviada. Faça o Pix e confirme abaixo."
-        : "Pedido criado! Faça o Pix e confirme abaixo. Atenção: não conseguimos enviar a notificação por e-mail.";
+        ? "Pedido criado. Faça o Pix e confirme abaixo."
+        : "Pedido criado. Faça o Pix e confirme abaixo. Aviso por e-mail indisponível.";
       form.remove();
       const summary = document.createElement("p");
       summary.className = "payment-summary";
-      summary.textContent = customerName + " · Roblox: " + customerNick +
-        " · Total: " + money(total) + " · Pedido: " + orderCode;
+      summary.textContent = "Nome: " + customerName + " · Roblox: " + customerNick + " · Código: " + orderCode;
       const friendLink = document.createElement("a");
       friendLink.className = "roblox-friend-action";
       friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile";
@@ -498,19 +497,19 @@ let showingCustomerHistory=false;
 let customerOrdersRequest=0;
 
 const orderStatusInfo={
- received:["Em verificação","Seu pedido foi recebido. Se ainda não fez o Pix, realize o pagamento e toque em “Já realizei o pagamento”. Se já pagou, aguarde a conferência. A entrega ainda não foi realizada."],
- awaiting_payment:["Pagamento em verificação","Recebemos sua confirmação e estamos conferindo o Pix. O pet ainda não foi entregue."],
- paid:["Pagamento confirmado","Pagamento aprovado! Seu pedido seguirá para preparação da troca no Adopt Me."],
- preparing:["Troca no jogo em preparação","Seu pedido foi aceito para a realização da troca no Adopt Me. Aguarde a conclusão da entrega."],
- delivered:["Pet entregue","A troca foi concluída. Obrigada por comprar na Raky Pets!"],
- cancelled:["Pedido cancelado","Este pedido foi cancelado e não haverá entrega."]
+ received:["Pedido recebido","Se já fez o Pix, aguarde a conferência."],
+ awaiting_payment:["Pix em conferência","Estamos verificando seu pagamento."],
+ paid:["Pagamento confirmado","Vamos preparar a troca no Adopt Me."],
+ preparing:["Troca em preparação","Sua encomenda está sendo preparada."],
+ delivered:["Pet entregue","Troca concluída. Obrigada pela compra!"],
+ cancelled:["Pedido cancelado","Esta encomenda foi cancelada."]
 };
 function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function renderOrderConversation(order, messages){
  const wrap=orderNode("div","order-chat-wrap");
  const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
- const hint=orderNode("span","order-chat-hint","Toque aqui para combinar a entrega ou falar com a vendedora. A conversa acontece pelo site.");
+ const hint=orderNode("span","order-chat-hint","Converse com a vendedora sobre a entrega.");
  const panel=orderNode("section","order-conversation");panel.hidden=true;
  const heading=orderNode("div","order-chat-heading");heading.append(orderNode("strong","","Conversa do pedido"));
  const close=orderNode("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);panel.append(heading);
