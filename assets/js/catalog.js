@@ -32,6 +32,23 @@ async function claimPendingOrders(user){
  if(accountArea&&!accountArea.hidden)loadCustomerOrders();
 }
 
+function showOrdersArrow(orderId) {
+  const key = "raky_orders_arrow_seen_" + orderId;
+  try { if (localStorage.getItem(key) === "1") return; } catch {}
+  document.querySelector(".orders-arrow-hint")?.remove();
+  const hint = document.createElement("button");
+  hint.type = "button";
+  hint.className = "orders-arrow-hint";
+  hint.setAttribute("aria-label", "Toque aqui para abrir Suas encomendas");
+  hint.innerHTML = "<span>☝🏻</span><small>Veja sua encomenda</small>";
+  hint.addEventListener("click", () => {
+    hint.remove();
+    try { localStorage.setItem(key, "1"); } catch {}
+    ordersShortcut.click();
+  });
+  document.body.append(hint);
+}
+
 function showOrderFollowUp(orderCode) {
   if (!guestOrderBar) {
     guestOrderBar = document.createElement("aside");
@@ -261,6 +278,7 @@ function openCart() {
           celebration.append(emoji, heading, message, code, thanks, track);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
+          showOrdersArrow(created.id);
           cart = []; updateCartBar(); render();
         } catch (confirmError) {
           notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
@@ -487,10 +505,11 @@ header.append(ordersShortcut);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
 accountArea.id="customer-orders-area";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Suas encomendas</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Suas encomendas</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button><button type="button" class="customer-account-close" aria-label="Fechar minhas encomendas" title="Fechar">✕</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
 header.after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
+accountArea.querySelector(".customer-account-close").addEventListener("click",()=>{accountArea.hidden=true;});
 const refreshOrders=accountArea.querySelector(".account-refresh");
 const customerHistoryButton=accountArea.querySelector(".customer-history-button");
 const accountLoginButton=accountArea.querySelector(".account-login-button");
@@ -513,13 +532,10 @@ function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.
 function renderOrderConversation(order, messages){
  const wrap=orderNode("div","order-chat-wrap");
  const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
- const hint=orderNode("span","order-chat-hint","Converse com a vendedora sobre a entrega.");
  const panel=orderNode("section","order-conversation");panel.hidden=true;
- const heading=orderNode("div","order-chat-heading");heading.append(orderNode("strong","","Conversa do pedido"));
- const close=orderNode("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);panel.append(heading);
  const list=orderNode("div","order-message-list");
  for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" – "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
- if(!(messages||[]).length)list.append(orderNode("p","order-conversation-empty","Ainda não há mensagens."));panel.append(list);
+ if((messages||[]).length)panel.append(list);
  if(order.status!=="delivered"&&order.status!=="cancelled"){
   const form=document.createElement("form");form.className="order-message-form";
   const availability=orderNode("div","chat-availability");availability.append(orderNode("span","chat-mini-label","Escolha um horário para avisar quando você pode receber seu pet:"));
@@ -550,7 +566,7 @@ function renderOrderConversation(order, messages){
   });
   panel.append(form);
  }
- toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,hint,panel);return wrap;
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
