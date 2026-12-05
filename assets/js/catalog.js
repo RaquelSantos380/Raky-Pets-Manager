@@ -469,6 +469,10 @@ const ordersShortcut=document.createElement("button");
 ordersShortcut.type="button";
 ordersShortcut.className="orders-shortcut";
 ordersShortcut.textContent="Suas encomendas";
+function updateOrdersShortcut(activeCount=0){
+  ordersShortcut.textContent=activeCount>0?`Suas encomendas · ${activeCount}`:"Suas encomendas";
+  ordersShortcut.setAttribute("aria-label",activeCount>0?`Suas encomendas. ${activeCount} em andamento`:"Suas encomendas");
+}
 ordersShortcut.hidden=false;
 ordersShortcut.setAttribute("aria-controls","customer-orders-area");
 ordersShortcut.addEventListener("click",()=>{
@@ -557,6 +561,7 @@ async function loadCustomerOrders(){
  if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
  if(error){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  const completedStatuses=["delivered","cancelled"];
+ updateOrdersShortcut((data||[]).filter(order=>!completedStatuses.includes(order.status)).length);
  const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){customerOrders.replaceChildren(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
  const orderIds=visibleOrders.map(order=>order.id);
@@ -650,7 +655,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
  if(signedInUser){accountButton.textContent="Sair";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Suas encomendas";loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";updateOrdersShortcut(0);ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Suas encomendas";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
