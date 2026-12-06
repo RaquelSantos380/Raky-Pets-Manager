@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#062d17"/><stop offset=".55" stop-color="#087b35"/><stop offset="1" stop-color="#b5f52b"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#b8ff55" stop-opacity=".65"/><stop offset="1" stop-color="#b8ff55" stop-opacity="0"/></radialGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="1200" height="630" rx="38" fill="url(#bg)"/>
+<circle cx="590" cy="280" r="390" fill="url(#glow)"/>
+<g fill="#d7ff9a" opacity=".16"><circle cx="80" cy="90" r="8"/><circle cx="1080" cy="110" r="13"/><circle cx="1010" cy="500" r="9"/><circle cx="170" cy="510" r="12"/><path d="M100 220q-20-35-40 0q-40 10-10 40l50 40 50-40q30-30-10-40q-20-35-40 0z"/></g>
+<rect x="54" y="48" width="1092" height="534" rx="34" fill="none" stroke="#baff62" stroke-width="4" opacity=".8"/>
+<g transform="translate(600 190)">
+ <path d="M-115-35L0-125 115-35V75H-115Z" fill="#173d24" stroke="#baff62" stroke-width="10" stroke-linejoin="round"/>
+ <path d="M-42 75V5H42V75" fill="#9df23d" stroke="#173d24" stroke-width="8"/>
+ <rect x="-70" y="-45" width="38" height="38" rx="7" fill="#baff62"/><rect x="32" y="-45" width="38" height="38" rx="7" fill="#baff62"/>
+</g>
+<text x="600" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-size="116" font-weight="900" fill="#f8ffe9" stroke="#174322" stroke-width="5" paint-order="stroke">RAKY PETS</text>
+<text x="600" y="393" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="5" fill="#c4ff61">ADOPT ME • PET SHOP</text>
+<g transform="translate(600 472)" fill="#f7ffe8">
+ <path d="M0-28c-13-22-40-7-29 15 7 14 29 31 29 31s22-17 29-31c11-22-16-37-29-15z"/>
+</g>
+<text x="600" y="535" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="600" fill="#fff">Sua lojinha de pets no Adopt Me!</text>
+<g fill="#baff62"><circle cx="250" cy="300" r="8"/><circle cx="950" cy="300" r="8"/><circle cx="310" cy="430" r="5"/><circle cx="890" cy="430" r="5"/></g>
+</svg>
