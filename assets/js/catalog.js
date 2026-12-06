@@ -32,6 +32,18 @@ async function claimPendingOrders(user){
  if(accountArea&&!accountArea.hidden)loadCustomerOrders();
 }
 
+let pendingOrdersArrow = null;
+
+function displayOrdersArrowIfClosed() {
+  if (!pendingOrdersArrow || !accountArea.hidden) {
+    document.querySelector(".orders-arrow-hint")?.remove();
+    return;
+  }
+  if (!document.body.contains(pendingOrdersArrow.hint)) {
+    document.body.append(pendingOrdersArrow.hint);
+  }
+}
+
 function showOrdersArrow(orderId) {
   const key = "raky_orders_arrow_seen_" + orderId;
   try { if (localStorage.getItem(key) === "1") return; } catch {}
@@ -43,10 +55,12 @@ function showOrdersArrow(orderId) {
   hint.innerHTML = "<span>☝🏻</span><small>Veja sua encomenda</small>";
   hint.addEventListener("click", () => {
     hint.remove();
+    pendingOrdersArrow = null;
     try { localStorage.setItem(key, "1"); } catch {}
-    ordersShortcut.click();
+    if (accountArea.hidden) ordersShortcut.click();
   });
-  document.body.append(hint);
+  pendingOrdersArrow = { hint };
+  displayOrdersArrowIfClosed();
 }
 
 function showOrderFollowUp(orderCode) {
@@ -272,7 +286,7 @@ function openCart() {
           const message = document.createElement("p"); message.textContent = "Aviso de pagamento enviado! Vamos conferir o Pix. Acompanhe o status e a entrega em Suas encomendas.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Acompanhar minha encomenda"; track.addEventListener("click", () => openCustomerOrders());
+          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => openCustomerOrders());
           celebration.append(emoji, heading, message, code, thanks, track);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
@@ -286,7 +300,7 @@ function openCart() {
       });
       const pixHint = document.createElement("p");
       pixHint.className = "payment-hint";
-      pixHint.textContent = "Depois do Pix, toque em “Já realizei o pagamento”.";
+      pixHint.textContent = "Se você já realizou o Pix, toque em “Já realizei o pagamento”.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = "Não foi possível enviar: " + error.message;
@@ -493,6 +507,7 @@ ordersShortcut.hidden=false;
 ordersShortcut.setAttribute("aria-controls","customer-orders-area");
 ordersShortcut.addEventListener("click",()=>{
   accountArea.hidden=!accountArea.hidden;
+  displayOrdersArrowIfClosed();
   if(!accountArea.hidden){
     accountArea.scrollIntoView({behavior:"smooth",block:"start"});
     if(signedInUser)loadCustomerOrders();
@@ -507,7 +522,7 @@ accountArea.innerHTML='<div class="customer-account-top"><strong>Suas encomendas
 header.after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
-accountArea.querySelector(".customer-account-close").addEventListener("click",()=>{accountArea.hidden=true;});
+accountArea.querySelector(".customer-account-close").addEventListener("click",()=>{accountArea.hidden=true;displayOrdersArrowIfClosed();});
 const refreshOrders=accountArea.querySelector(".account-refresh");
 const customerHistoryButton=accountArea.querySelector(".customer-history-button");
 const accountLoginButton=accountArea.querySelector(".account-login-button");
