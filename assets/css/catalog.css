@@ -326,3 +326,5 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .secondary-action{min-height:42px;padding:9px 12px}
 .payment-hint{font-size:.78rem;text-align:center;margin-top:2px}
 .payment-confirm-button{min-height:48px}
+
+.customer-order-card .order-chat-hint{display:block!important;max-width:250px;color:#55745a;font-size:.74rem;line-height:1.35;text-align:right}.customer-order-card .order-chat-hint[hidden]{display:none!important}@media(max-width:600px){.customer-order-card .order-chat-hint{flex:1;max-width:none;text-align:left}}
