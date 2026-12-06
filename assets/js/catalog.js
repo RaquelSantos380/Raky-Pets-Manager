@@ -420,7 +420,7 @@ function openPetPurchase(pet){
  try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:savedNick||nick.value.trim(),p_customer_message:msg.value.trim()});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
  try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:displayVariation(pet.variation),pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:savedNick||nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  notice.textContent="Pedido "+(order.order_code||"recebido")+" registrado! Aguarde nosso contato. O Pix será conferido manualmente antes da entrega.";form.reset();send.textContent="Pedido enviado";
- }catch(err){notice.textContent="Erro ao enviar: "+err.message;send.disabled=false;}});
+ }catch(err){console.error("Falha ao criar pedido individual:",err);notice.textContent=/não está mais disponível|estoque/i.test(err.message||"")?"Esse pet acabou de esgotar. Atualize o catálogo para ver a disponibilidade. 💚":"Não foi possível concluir seu pedido agora. Tente novamente ou fale com a vendedora pelo chat. 💚";send.disabled=false;send.textContent="Tentar novamente";}});
  panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 
