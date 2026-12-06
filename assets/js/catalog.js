@@ -582,7 +582,7 @@ function renderOrderConversation(order, messages){
   });
   panel.append(form);
  }
- toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,hint,panel);return wrap;
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));hint.hidden=!panel.hidden;});wrap.append(toggle,hint,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
@@ -608,6 +608,10 @@ async function loadCustomerOrders(){
  if(messageError){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar as mensagens: "+messageError.message));return;}
  const messagesByOrder={};
  for(const item of messageRows||[])(messagesByOrder[item.order_id] ||= []).push(item);
+ for(const order of visibleOrders){
+  const lastMessage=(messagesByOrder[order.id]||[]).at(-1);
+  if(lastMessage?.sender_role==="seller")showOrdersArrow("message_"+lastMessage.id);
+ }
  const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
  const petImagesById={};
  try { Object.assign(petImagesById,JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}")); } catch {}
