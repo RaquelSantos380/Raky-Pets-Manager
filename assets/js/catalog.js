@@ -123,6 +123,7 @@ function updateCartBar() {
   cartBar.textContent = "🛒 Carrinho · " + quantity + (quantity === 1 ? " pet" : " pets") + " · " + money(total);
 }
 function addToCart(pet) {
+  if (guestOrderBar) guestOrderBar.hidden = true;
   const existing = cart.find(item => item.id === pet.id);
   if (existing) {
     if (Number(existing.cartQuantity || 1) >= Number(pet.quantity || 1)) {
@@ -137,6 +138,7 @@ function addToCart(pet) {
   render();
 }
 function toggleCartItem(pet) {
+  if (guestOrderBar) guestOrderBar.hidden = true;
   const existing = cart.find(item => item.id === pet.id);
   if (!existing) { addToCart(pet); return; }
   existing.cartQuantity = Number(existing.cartQuantity || 1) - 1;
@@ -288,7 +290,7 @@ function openCart() {
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
           const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
-          const continueShopping = document.createElement("button"); continueShopping.type = "button"; continueShopping.className = "secondary-action"; continueShopping.textContent = "Continuar comprando"; continueShopping.addEventListener("click", () => { overlay.remove(); document.querySelector("#pet-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+          const continueShopping = document.createElement("button"); continueShopping.type = "button"; continueShopping.className = "secondary-action"; continueShopping.textContent = "Continuar comprando"; continueShopping.addEventListener("click", () => { overlay.remove(); if (guestOrderBar) guestOrderBar.hidden = true; document.querySelector("#pet-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
           celebration.append(emoji, heading, message, code, thanks, track, continueShopping);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
