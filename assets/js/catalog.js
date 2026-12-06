@@ -305,7 +305,8 @@ function openCart() {
       pixHint.textContent = "Se já realizou o Pix, toque em “Já realizei o pagamento”.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
-      notice.textContent = "Não foi possível enviar: " + error.message;
+      console.error("Falha ao criar pedido na Raky Pets:", error);
+      notice.textContent = "Não conseguimos concluir seu pedido agora. Atualize o carrinho e tente novamente. Se precisar, fale com a gente pelo chat. 💚";
       send.disabled = false;
       send.textContent = "Tentar novamente";
     }
