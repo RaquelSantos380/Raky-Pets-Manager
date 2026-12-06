@@ -300,7 +300,7 @@ function openCart() {
       });
       const pixHint = document.createElement("p");
       pixHint.className = "payment-hint";
-      pixHint.textContent = "Se você já realizou o Pix, toque em “Já realizei o pagamento”.";
+      pixHint.textContent = "Se já realizou o Pix, toque em “Já realizei o pagamento”.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = "Não foi possível enviar: " + error.message;
@@ -655,6 +655,7 @@ async function loadCustomerOrders(){
 }
 function openCustomerOrders(){
  accountArea.hidden=false;
+ displayOrdersArrowIfClosed();
  accountArea.scrollIntoView({behavior:"smooth",block:"start"});
  if(signedInUser)loadCustomerOrders();
  else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar o status, a conferência do pagamento e a entrega do seu pedido."));
