@@ -532,6 +532,7 @@ const editRobloxNickButton=accountArea.querySelector(".edit-roblox-nick");
 editRobloxNickButton.addEventListener("click",()=>openRobloxNickEditor(false));
 let showingCustomerHistory=false;
 let customerOrdersRequest=0;
+let openCustomerChatOrderId=null;
 
 const orderStatusInfo={
  received:["Pedido recebido","Se já fez o Pix, aguarde a conferência."],
@@ -548,7 +549,7 @@ function renderOrderConversation(order, messages){
  const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
  const lastMessage=(messages||[]).at(-1);
  const hint=orderNode("span","order-chat-hint",lastMessage?.sender_role==="seller"?"☝🏻 A vendedora te enviou uma mensagem. Toque no balão para ler.":lastMessage?.sender_role==="customer"?"Mensagem enviada. Aguardando resposta da vendedora.":"☝🏻 Precisa falar comigo? Toque no balão para conversar.");
- const panel=orderNode("section","order-conversation");panel.hidden=true;
+ const panel=orderNode("section","order-conversation");panel.hidden=openCustomerChatOrderId!==order.id;
  const list=orderNode("div","order-message-list");
  for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" – "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
  if((messages||[]).length)panel.append(list);
@@ -582,7 +583,8 @@ function renderOrderConversation(order, messages){
   });
   panel.append(form);
  }
- toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));hint.hidden=!panel.hidden;});wrap.append(toggle,hint,panel);return wrap;
+ toggle.setAttribute("aria-expanded",String(!panel.hidden));
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;openCustomerChatOrderId=panel.hidden?null:order.id;toggle.setAttribute("aria-expanded",String(!panel.hidden));hint.hidden=!panel.hidden;});wrap.append(toggle,hint,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
