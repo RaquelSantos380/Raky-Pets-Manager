@@ -217,6 +217,7 @@ function openCart() {
       const orderCode = created.order_code || created.id;
       try { const cache=JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}"); for(const pet of cart)if(pet.id&&pet.image_url)cache[pet.id]=pet.image_url; localStorage.setItem("raky_pet_image_cache",JSON.stringify(cache)); } catch {}
       rememberPendingOrder(created.id);
+      showOrdersArrow(created.id);
       const orderDate = new Date().toLocaleString("pt-BR");
       const itemLines = cart.map(pet => {
         const quantity = Number(pet.cartQuantity || 1);
@@ -540,11 +541,13 @@ const orderStatusInfo={
  delivered:["Pet entregue","Troca concluída. Obrigada pela compra!"],
  cancelled:["Pedido cancelado","Esta encomenda foi cancelada."]
 };
-function orderStatusLabel(order){const info=orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
+function orderStatusLabel(order){const info=order.status==="cancelled"?["Pagamento não realizado","Este pedido foi cancelado e os itens voltaram ao estoque."]:orderStatusInfo[order.status]||[order.status,""];const wrap=orderNode("div","customer-order-status-wrap");wrap.append(orderNode("span","customer-order-status",info[0]));if(info[1])wrap.append(orderNode("p","customer-order-explanation",info[1]));return wrap;}
 function orderNode(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function renderOrderConversation(order, messages){
  const wrap=orderNode("div","order-chat-wrap");
  const toggle=orderNode("button","order-chat-toggle","💬");toggle.type="button";toggle.setAttribute("aria-label","Abrir conversa do pedido");toggle.title="Conversar sobre este pedido";
+ const lastMessage=(messages||[]).at(-1);
+ const hint=orderNode("span","order-chat-hint",lastMessage?.sender_role==="seller"?"☝🏻 A vendedora te enviou uma mensagem. Toque no balão para ler.":lastMessage?.sender_role==="customer"?"Mensagem enviada. Aguardando resposta da vendedora.":"☝🏻 Precisa falar comigo? Toque no balão para conversar.");
  const panel=orderNode("section","order-conversation");panel.hidden=true;
  const list=orderNode("div","order-message-list");
  for(const item of messages||[]){const bubble=orderNode("article","order-message "+(item.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(orderNode("span","order-message-author",item.sender_role==="seller"?"Raky Pets":"Você"),orderNode("p","",item.message));if(item.delivery_start&&item.delivery_end)bubble.append(orderNode("small","order-message-window","🕒 "+new Date(item.delivery_start).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" – "+new Date(item.delivery_end).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));bubble.append(orderNode("time","order-message-date",new Date(item.created_at).toLocaleString("pt-BR")));list.append(bubble);}
@@ -579,7 +582,7 @@ function renderOrderConversation(order, messages){
   });
   panel.append(form);
  }
- toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,panel);return wrap;
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});wrap.append(toggle,hint,panel);return wrap;
 }
 async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
