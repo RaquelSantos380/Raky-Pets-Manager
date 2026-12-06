@@ -590,7 +590,8 @@ async function loadCustomerOrders(){
  if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
  if(error){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
  const completedStatuses=["delivered","cancelled"];
- updateOrdersShortcut((data||[]).filter(order=>!completedStatuses.includes(order.status)).length);
+ const activeOrderCount = new Set((data||[]).filter(order=>!completedStatuses.includes(order.status)).map(order=>order.id)).size;
+ updateOrdersShortcut(activeOrderCount);
  const visibleOrders=(data||[]).filter(order=>showingCustomerHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
  if(!visibleOrders.length){customerOrders.replaceChildren(orderNode("p","account-empty",showingCustomerHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Você não tem pedidos em andamento. Os pedidos finalizados ficam em Histórico.":"Você ainda não tem pedidos vinculados a esta conta. Pedidos feitos antes do login podem não aparecer.")));return;}
  const orderIds=visibleOrders.map(order=>order.id);
