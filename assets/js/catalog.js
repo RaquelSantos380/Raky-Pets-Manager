@@ -287,8 +287,9 @@ function openCart() {
           const message = document.createElement("p"); message.textContent = "Aviso de pagamento enviado! Vamos conferir o Pix. Acompanhe o status e a entrega em Suas encomendas.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => openCustomerOrders());
-          celebration.append(emoji, heading, message, code, thanks, track);
+          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
+          const continueShopping = document.createElement("button"); continueShopping.type = "button"; continueShopping.className = "secondary-action"; continueShopping.textContent = "Continuar comprando"; continueShopping.addEventListener("click", () => { overlay.remove(); document.querySelector("#pet-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+          celebration.append(emoji, heading, message, code, thanks, track, continueShopping);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           showOrdersArrow(created.id);
