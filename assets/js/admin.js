@@ -308,7 +308,7 @@ async function loadOrders(){
    if(nextStatus==="delivered"&&order.status!=="delivered"){
     const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;
    }else if(nextStatus==="cancelled"&&order.status!=="cancelled"){
-    const {error}=await supabase.rpc("cancel_public_order",{p_order_id:order.id});updateError=error;
+    const {error}=await supabase.rpc("admin_cancel_public_order",{p_order_id:order.id});updateError=error;
    }else{
     const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;
    }
