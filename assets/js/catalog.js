@@ -219,7 +219,6 @@ function openCart() {
       const orderCode = created.order_code || created.id;
       try { const cache=JSON.parse(localStorage.getItem("raky_pet_image_cache")||"{}"); for(const pet of cart)if(pet.id&&pet.image_url)cache[pet.id]=pet.image_url; localStorage.setItem("raky_pet_image_cache",JSON.stringify(cache)); } catch {}
       rememberPendingOrder(created.id);
-      showOrdersArrow(created.id);
       const orderDate = new Date().toLocaleString("pt-BR");
       const itemLines = cart.map(pet => {
         const quantity = Number(pet.cartQuantity || 1);
@@ -290,8 +289,7 @@ function openCart() {
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
           const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
-          const continueShopping = document.createElement("button"); continueShopping.type = "button"; continueShopping.className = "secondary-action"; continueShopping.textContent = "Continuar comprando"; continueShopping.addEventListener("click", () => { overlay.remove(); if (guestOrderBar) guestOrderBar.hidden = true; document.querySelector("#pet-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
-          celebration.append(emoji, heading, message, code, thanks, track, continueShopping);
+          celebration.append(emoji, heading, message, code, thanks, track);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           showOrdersArrow(created.id);
