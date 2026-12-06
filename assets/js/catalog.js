@@ -142,7 +142,7 @@ function openCart() {
   const close = document.createElement("button");
   close.type = "button"; close.className = "purchase-close"; close.textContent = "✕";
   close.onclick = () => overlay.remove();
-  const title = document.createElement("h2"); title.textContent = "Finalizar pedido";
+  const title = document.createElement("h2"); title.textContent = "Seu carrinho";
   const list = document.createElement("div"); list.className = "cart-items";
   let total = 0;
   for (const pet of cart) {
@@ -236,20 +236,20 @@ function openCart() {
       form.remove();
       const summary = document.createElement("p");
       summary.className = "payment-summary";
-      summary.textContent = customerName + " · " + customerNick + " · #" + orderCode;
+      summary.textContent = "Nome: " + customerName + " · Roblox: " + customerNick + " · Código: " + orderCode;
       const friendLink = document.createElement("a");
       friendLink.className = "roblox-friend-action";
       friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile";
       friendLink.target = "_blank";
       friendLink.rel = "noopener";
-      friendLink.textContent = "＋ Adicionar no Roblox";
+      friendLink.textContent = "＋ Enviar pedido de amizade no Roblox";
       const pix = document.createElement("div");
       pix.className = "pix-box";
-      pix.textContent = "Pix: " + PIX_KEY;
+      pix.textContent = "Chave Pix (celular): " + PIX_KEY;
       const copy = document.createElement("button");
       copy.type = "button";
       copy.className = "secondary-action";
-      copy.textContent = "Copiar Pix";
+      copy.textContent = "Copiar chave Pix";
       copy.onclick = async () => {
         try { await navigator.clipboard.writeText(PIX_KEY); copy.textContent = "Chave copiada!"; }
         catch { copy.textContent = "Chave Pix: " + PIX_KEY; }
@@ -257,7 +257,7 @@ function openCart() {
       const paid = document.createElement("button");
       paid.type = "button";
       paid.className = "payment-confirm-button";
-      paid.textContent = "Já paguei";
+      paid.textContent = "Já realizei o pagamento";
       paid.addEventListener("click", async () => {
         paid.disabled = true;
         paid.textContent = "Enviando confirmação...";
@@ -286,7 +286,7 @@ function openCart() {
       });
       const pixHint = document.createElement("p");
       pixHint.className = "payment-hint";
-      pixHint.textContent = "Após pagar, confirme:";
+      pixHint.textContent = "Depois do Pix, toque em “Já realizei o pagamento”.";
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       notice.textContent = "Não foi possível enviar: " + error.message;
