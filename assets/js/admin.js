@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
+import { EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID } from "./config.js";
 let cropperInstance=null;
 
 const loginView=document.querySelector("#login-view"), dashboardView=document.querySelector("#dashboard-view");
@@ -214,6 +215,17 @@ function openEditor(pet=null, initialFile=null){
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+async function notifyBuyerByEmail(order,messageText){
+ if(!order?.customer_email||!window.emailjs)return;
+ try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{
+  to_email:order.customer_email,order_code:order.order_code||order.id,order_id:order.id,
+  customer_name:order.customer_name||"Compradora",customer_email:order.customer_email,
+  roblox_nick:order.roblox_nick||"",order_items:"Acesse o site Raky Pets para ver os detalhes da sua encomenda.",
+  pet_name:order.pet_name||"Sua encomenda",pet_variation:order.pet_variation||"",
+  pet_price:brl(order.pet_price),order_total:brl(order.pet_price),
+  order_date:new Date().toLocaleString("pt-BR"),message:messageText
+ });}catch(error){console.warn("Aviso por e-mail à compradora não enviado:",error);}
+}
 function localDateTimeValue(date){const d=new Date(date);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 function buildAdminConversation(order,messages){
  const wrap=node("div","order-chat-wrap admin-order-chat-wrap");
@@ -233,11 +245,11 @@ function buildAdminConversation(order,messages){
    const to=new Date(from);to.setHours(label==="Agora"?to.getHours()+1:endHour,label==="Agora"?to.getMinutes():0,0,0);
    const body=label==="Agora"?"Estou disponível agora para realizar a entrega do seu pedido! O Join está aberto. 💚":"Estarei disponível para realizar a entrega no período da "+(label==="Manhã"?"manhã":label==="Tarde"?"tarde":label==="Noite"?"noite":"manhã de amanhã")+". 💚";
    chip.disabled=true;const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body,delivery_start:from.toISOString(),delivery_end:to.toISOString()});
-   if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;chip.disabled=false;return;}await loadOrders();
+   if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;chip.disabled=false;return;}await notifyBuyerByEmail(order,"A vendedora enviou uma mensagem sobre sua encomenda. Entre no site Raky Pets para ler e responder.");await loadOrders();
   });availability.append(chip);}
   const message=document.createElement("textarea");message.rows=2;message.maxLength=2000;message.placeholder="Escreva uma mensagem...";
   const send=node("button","","Enviar");send.type="submit";formEl.append(availability,message,send);
-  formEl.addEventListener("submit",async e=>{e.preventDefault();const body=message.value.trim();if(!body)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body});if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Enviar";return;}await loadOrders();});
+  formEl.addEventListener("submit",async e=>{e.preventDefault();const body=message.value.trim();if(!body)return;send.disabled=true;send.textContent="Enviando...";const {error}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message:body});if(error){ordersStatus.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Enviar";return;}await notifyBuyerByEmail(order,"A vendedora enviou uma mensagem sobre sua encomenda: "+body+" Entre no site Raky Pets para responder.");await loadOrders();});
   section.append(formEl);
  }
  toggle.addEventListener("click",()=>{section.hidden=!section.hidden;toggle.setAttribute("aria-expanded",String(!section.hidden));});wrap.append(toggle,section);return wrap;
@@ -295,6 +307,8 @@ async function loadOrders(){
    const nextStatus=select.value;select.disabled=true;let updateError=null;
    if(nextStatus==="delivered"&&order.status!=="delivered"){
     const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;
+   }else if(nextStatus==="cancelled"&&order.status!=="cancelled"){
+    const {error}=await supabase.rpc("cancel_public_order",{p_order_id:order.id});updateError=error;
    }else{
     const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;
    }
@@ -302,7 +316,7 @@ async function loadOrders(){
    if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;}
    else{
     order.status=nextStatus;card.classList.toggle("order-completed",order.status==="delivered");
-    ordersStatus.textContent=nextStatus==="delivered"?"Pedido entregue! As quantidades de todos os pets foram descontadas do estoque.":"Status do pedido "+order.order_code+" atualizado.";
+    ordersStatus.textContent=nextStatus==="delivered"?"Pedido entregue! As quantidades de todos os pets foram descontadas do estoque.":nextStatus==="cancelled"?"Pedido cancelado. O estoque foi devolvido.":"Status do pedido "+order.order_code+" atualizado.";
     await loadPets();await loadOrders();
    }
   });
