@@ -232,7 +232,7 @@ function openCart() {
         console.warn("Notificação por e-mail não enviada:", mailError);
       }
 
-      notice.remove();
+      notice.textContent = "Pedido criado! Faça o Pix e confirme o pagamento abaixo.";
       form.remove();
       const summary = document.createElement("p");
       summary.className = "payment-summary";
