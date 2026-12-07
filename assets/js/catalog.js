@@ -424,28 +424,38 @@ function openPetPurchase(pet){
  panel.append(close,title,price,intro,friendLink,pix,copy,wa,form,notice);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 
-let sellerAwayBanner=null;
+let sellerAwayBanner=null,sellerGameBanner=null;
 async function loadSellerPresence(){
  try{
-  const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at").eq("id",1).maybeSingle();
+  const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game").eq("id",1).maybeSingle();
   if(error)throw error;
   const returnAt=data?.seller_return_at||null;
   const absent=Boolean(data?.seller_absent)&&(!returnAt||Date.parse(returnAt)>Date.now());
+  const inGame=Boolean(data?.seller_in_game)&&!absent;
+  const anchor=document.querySelector(".catalog-controls");
   if(!sellerAwayBanner){
    sellerAwayBanner=document.createElement("aside");
    sellerAwayBanner.className="seller-away-banner";
    sellerAwayBanner.setAttribute("role","status");
-   sellerAwayBanner.innerHTML="<span class=\"seller-away-moon\" aria-hidden=\"true\">🌙</span><span><strong></strong><span class=\"seller-away-message\"></span></span>";
-   document.querySelector(".catalog-shell")?.insertBefore(sellerAwayBanner,document.querySelector(".catalog-controls"));
+   sellerAwayBanner.innerHTML="<span class=\\"seller-away-moon\\" aria-hidden=\\"true\\">🌙</span><span><strong></strong><span class=\\"seller-away-message\\"></span></span>";
+   if(anchor)anchor.parentNode.insertBefore(sellerAwayBanner,anchor);
   }
   const heading=sellerAwayBanner.querySelector("strong");
   const message=sellerAwayBanner.querySelector(".seller-away-message");
   if(absent){
    const returnTime=returnAt?new Date(returnAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"em breve";
    heading.textContent="Atendimento temporariamente indisponível.";
-   message.textContent="A loja voltará a funcionar "+(returnAt?"às ":"")+" "+returnTime+". Você pode realizar seu pedido normalmente! Assim que retornarmos, seu pedido será atendido e entregue o mais breve possível. 🤍";
+   message.textContent="A loja voltará a funcionar "+(returnAt?"às ":"")+ " "+returnTime+". Você pode realizar seu pedido normalmente! Assim que retornarmos, seu pedido será atendido e entregue o mais breve possível. 🤍";
   }
   sellerAwayBanner.hidden=!absent;
+  if(!sellerGameBanner){
+   sellerGameBanner=document.createElement("aside");
+   sellerGameBanner.className="seller-game-banner";
+   sellerGameBanner.setAttribute("role","status");
+   sellerGameBanner.innerHTML="<span class=\\"seller-game-icon\\" aria-hidden=\\"true\\">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class=\\"seller-game-message\\">Já estou no Adopt Me e posso realizar as trocas. Faça seu pedido e me chame para combinarmos a entrega! 💚</span></span>";
+   if(anchor)anchor.parentNode.insertBefore(sellerGameBanner,anchor);
+  }
+  sellerGameBanner.hidden=!inGame;
  }catch(error){console.warn("Não foi possível consultar o aviso de disponibilidade:",error);}
 }
 async function loadCatalog() {
