@@ -452,7 +452,7 @@ async function loadSellerPresence(){
    sellerGameBanner=document.createElement("aside");
    sellerGameBanner.className="seller-game-banner";
    sellerGameBanner.setAttribute("role","status");
-   sellerGameBanner.innerHTML='<span class="seller-game-icon" aria-hidden="true">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class="seller-game-message">Já estou no Adopt Me e posso realizar as trocas. Faça seu pedido e me chame para combinarmos a entrega! 💚</span></span>';
+   sellerGameBanner.innerHTML='<span class="seller-game-icon" aria-hidden="true">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class="seller-game-message">Já estou no Adopt Me! Pode entrar no jogo para pegar seu pet. 💚</span></span>';
    if(anchor)anchor.parentNode.insertBefore(sellerGameBanner,anchor);
   }
   sellerGameBanner.hidden=!inGame;
