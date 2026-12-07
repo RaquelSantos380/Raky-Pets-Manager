@@ -437,7 +437,7 @@ async function loadSellerPresence(){
    sellerAwayBanner=document.createElement("aside");
    sellerAwayBanner.className="seller-away-banner";
    sellerAwayBanner.setAttribute("role","status");
-   sellerAwayBanner.innerHTML="<span class=\\"seller-away-moon\\" aria-hidden=\\"true\\">🌙</span><span><strong></strong><span class=\\"seller-away-message\\"></span></span>";
+   sellerAwayBanner.innerHTML='<span class="seller-away-moon" aria-hidden="true">🌙</span><span><strong></strong><span class="seller-away-message"></span></span>';
    if(anchor)anchor.parentNode.insertBefore(sellerAwayBanner,anchor);
   }
   const heading=sellerAwayBanner.querySelector("strong");
@@ -452,7 +452,7 @@ async function loadSellerPresence(){
    sellerGameBanner=document.createElement("aside");
    sellerGameBanner.className="seller-game-banner";
    sellerGameBanner.setAttribute("role","status");
-   sellerGameBanner.innerHTML="<span class=\\"seller-game-icon\\" aria-hidden=\\"true\\">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class=\\"seller-game-message\\">Já estou no Adopt Me e posso realizar as trocas. Faça seu pedido e me chame para combinarmos a entrega! 💚</span></span>";
+   sellerGameBanner.innerHTML='<span class="seller-game-icon" aria-hidden="true">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class="seller-game-message">Já estou no Adopt Me e posso realizar as trocas. Faça seu pedido e me chame para combinarmos a entrega! 💚</span></span>';
    if(anchor)anchor.parentNode.insertBefore(sellerGameBanner,anchor);
   }
   sellerGameBanner.hidden=!inGame;
