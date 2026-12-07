@@ -111,3 +111,7 @@
  .order-chat-wrap .order-conversation{width:100%;padding:9px}
  .order-chat-wrap .order-message{max-width:88%}
 }
+
+
+/* Aviso de disponibilidade dentro do jogo */
+.game-toggle{display:inline-grid;place-items:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid #cfe2ca;border-radius:50%;background:#f0f7ed;color:#4d7950;font-size:1.05rem;line-height:1;cursor:pointer;transition:all .18s}.game-toggle:hover{transform:translateY(-1px);background:#e3f0df}.game-toggle.is-active{border-color:#9fc69a;background:#dff0da;box-shadow:0 0 0 3px #edf7e9}.game-toggle:disabled{opacity:.55;cursor:wait}
