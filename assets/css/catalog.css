@@ -332,3 +332,13 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 
 /* Aviso verde: vendedora disponível dentro do Adopt Me */
 .seller-game-banner{display:flex;align-items:center;gap:13px;margin:0 0 20px;padding:14px 17px;border:1px solid #cfe5c9;border-radius:15px;background:linear-gradient(110deg,#eff9eb,#f8fcf5);color:#38683d;box-shadow:0 5px 16px #3978ad0d}.seller-game-banner[hidden]{display:none}.seller-game-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:13px;background:#dff0d9;font-size:1.35rem}.seller-game-banner strong{display:block;font-size:.88rem}.seller-game-message{display:block;margin-top:3px;color:#557b56;font-size:.8rem;line-height:1.45}@media(max-width:600px){.seller-game-banner{margin-bottom:15px;padding:12px 13px;gap:10px}.seller-game-banner strong{font-size:.82rem}.seller-game-message{font-size:.74rem}}
+
+
+/* Nick da vendedora visível e fácil de copiar nas encomendas ativas */
+.customer-seller-finder{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:10px 12px;border:1px solid #e1eadc;border-radius:12px;background:#f8fbf5}
+.customer-seller-finder-copy{display:grid;gap:3px;min-width:0}
+.customer-seller-finder-label{color:#71816e;font-size:.7rem;line-height:1.3}
+.customer-seller-finder-nick{color:#3f6543;font-size:.88rem;letter-spacing:.01em;overflow-wrap:anywhere}
+.customer-seller-finder-copy-button{flex:0 0 auto;min-height:34px;padding:7px 11px;border:1px solid #d5e3d0;border-radius:9px;background:#edf5e9;color:#4d7350;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}
+.customer-seller-finder-copy-button:hover{background:#e2efdd}
+@media(max-width:420px){.customer-seller-finder{gap:7px;padding:9px}.customer-seller-finder-label{font-size:.66rem}.customer-seller-finder-nick{font-size:.82rem}.customer-seller-finder-copy-button{padding:6px 8px;font-size:.68rem}}
