@@ -328,3 +328,7 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .payment-confirm-button{min-height:48px}
 
 .customer-order-card .order-chat-hint{display:block!important;max-width:250px;color:#55745a;font-size:.74rem;line-height:1.35;text-align:right}.customer-order-card .order-chat-hint[hidden]{display:none!important}@media(max-width:600px){.customer-order-card .order-chat-hint{flex:1;max-width:none;text-align:left}}
+
+
+/* Aviso verde: vendedora disponível dentro do Adopt Me */
+.seller-game-banner{display:flex;align-items:center;gap:13px;margin:0 0 20px;padding:14px 17px;border:1px solid #cfe5c9;border-radius:15px;background:linear-gradient(110deg,#eff9eb,#f8fcf5);color:#38683d;box-shadow:0 5px 16px #3978ad0d}.seller-game-banner[hidden]{display:none}.seller-game-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:13px;background:#dff0d9;font-size:1.35rem}.seller-game-banner strong{display:block;font-size:.88rem}.seller-game-message{display:block;margin-top:3px;color:#557b56;font-size:.8rem;line-height:1.45}@media(max-width:600px){.seller-game-banner{margin-bottom:15px;padding:12px 13px;gap:10px}.seller-game-banner strong{font-size:.82rem}.seller-game-message{font-size:.74rem}}
