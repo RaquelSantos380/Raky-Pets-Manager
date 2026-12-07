@@ -10,7 +10,8 @@ const addButton=document.querySelector("#add-pet-button"), publishButton=documen
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
-let sellerAbsent=false,sellerReturnAt=null;
+const gameToggle=document.querySelector("#game-toggle");
+let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
@@ -29,16 +30,17 @@ async function enterIfAdmin(user){
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
 async function loadSellerPresence(){
- const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at").eq("id",1).maybeSingle();
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game").eq("id",1).maybeSingle();
  if(error){status.textContent="Não foi possível carregar o horário de retorno: "+error.message;return;}
  sellerAbsent=Boolean(data?.seller_absent);
  sellerReturnAt=data?.seller_return_at||null;
+ sellerInGame=Boolean(data?.seller_in_game);
  if(sellerAbsent&&sellerReturnAt&&Date.parse(sellerReturnAt)<=Date.now()){
   const {error:resetError}=await supabase.from("shop_settings").update({seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()}).eq("id",1);
   if(resetError){status.textContent="O horário de retorno chegou, mas não foi possível atualizar o status: "+resetError.message;return;}
   sellerAbsent=false;sellerReturnAt=null;
  }
- updateAwayButton();
+ updateAwayButton();updateGameButton();
 }
 function updateAwayButton(){
  if(!awayToggle)return;
@@ -47,6 +49,29 @@ function updateAwayButton(){
  awayToggle.title=sellerAbsent?"Encerrar indisponibilidade":"Definir horário de retorno da loja";
  awayToggle.setAttribute("aria-label",awayToggle.title);
  awayToggle.textContent="🌙";
+}
+function updateGameButton(){
+ if(!gameToggle)return;
+ gameToggle.classList.toggle("is-active",sellerInGame);
+ gameToggle.setAttribute("aria-pressed",String(sellerInGame));
+ gameToggle.title=sellerInGame?"Desativar aviso de que estou disponível no jogo":"Avisar que estou disponível dentro do jogo";
+ gameToggle.setAttribute("aria-label",gameToggle.title);
+ gameToggle.textContent="🎮";
+}
+async function toggleGamePresence(){
+ if(!currentUser||!gameToggle)return;
+ gameToggle.disabled=true;
+ try{
+  const next=!sellerInGame;
+  const values={id:1,seller_in_game:next,updated_at:new Date().toISOString()};
+  if(next){values.seller_absent=false;values.seller_return_at=null;}
+  const {error}=await supabase.from("shop_settings").upsert(values,{onConflict:"id"});
+  if(error)throw error;
+  if(next){sellerAbsent=false;sellerReturnAt=null;}
+  sellerInGame=next;updateAwayButton();updateGameButton();
+  status.textContent=next?"Aviso ativado: as clientes verão que você está disponível dentro do jogo!":"Aviso de disponibilidade no jogo desativado.";
+ }catch(error){status.textContent="Não foi possível alterar o aviso do jogo: "+error.message;}
+ finally{gameToggle.disabled=false;}
 }
 function localTimeValue(date){
  const d=new Date(date);
@@ -76,9 +101,9 @@ function openAwaySchedule(){
   if(returnDate.getTime()<=Date.now())returnDate.setDate(returnDate.getDate()+1);
   activate.disabled=true;activate.textContent="Salvando...";
   try{
-   const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:true,seller_return_at:returnDate.toISOString(),updated_at:new Date().toISOString()},{onConflict:"id"});
+   const {error}=await supabase.from("shop_settings").upsert({id:1,seller_absent:true,seller_return_at:returnDate.toISOString(),seller_in_game:false,updated_at:new Date().toISOString()},{onConflict:"id"});
    if(error)throw error;
-   sellerAbsent=true;sellerReturnAt=returnDate.toISOString();updateAwayButton();overlay.remove();
+   sellerAbsent=true;sellerReturnAt=returnDate.toISOString();sellerInGame=false;updateAwayButton();updateGameButton();overlay.remove();
    status.textContent="Aviso ativado. A loja voltará a funcionar às "+time.value+". Os clientes continuam podendo fazer pedidos.";
   }catch(error){note.textContent="Não foi possível ativar o aviso: "+error.message;activate.disabled=false;activate.textContent="Tentar novamente";}
  });
@@ -368,6 +393,7 @@ addButton.addEventListener("click",()=>{
 });
 publishButton.addEventListener("click",publish);
 awayToggle?.addEventListener("click",toggleSellerPresence);
+gameToggle?.addEventListener("click",toggleGamePresence);
 window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
 search.addEventListener("input",renderPets);
 
