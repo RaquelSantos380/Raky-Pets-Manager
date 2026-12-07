@@ -658,6 +658,27 @@ async function loadCustomerOrders(){
   }
   card.append(orderNode("p","customer-order-price","Total do pedido: "+money(order.pet_price)));
   card.append(orderStatusLabel(order));
+  if(order.status!=="delivered"&&order.status!=="cancelled"){
+   const sellerFinder=orderNode("section","customer-seller-finder");
+   const sellerFinderCopy=orderNode("div","customer-seller-finder-copy");
+   sellerFinderCopy.append(
+    orderNode("span","customer-seller-finder-label","Para encontrar a vendedora no Adopt Me"),
+    orderNode("strong","customer-seller-finder-nick","RaqueSantos380_2")
+   );
+   const copySellerNick=orderNode("button","customer-seller-finder-copy-button","Copiar nick");
+   copySellerNick.type="button";
+   copySellerNick.addEventListener("click",async()=>{
+    try{
+     await navigator.clipboard.writeText("RaqueSantos380_2");
+     copySellerNick.textContent="Copiado! ✓";
+     window.setTimeout(()=>{copySellerNick.textContent="Copiar nick";},1800);
+    }catch{
+     copySellerNick.textContent="Selecione o nick acima";
+    }
+   });
+   sellerFinder.append(sellerFinderCopy,copySellerNick);
+   card.append(sellerFinder);
+  }
   if(order.status==="received"||order.status==="awaiting_payment"){
    const cancelButton=orderNode("button","customer-cancel-order","Cancelar pedido");
    cancelButton.type="button";
