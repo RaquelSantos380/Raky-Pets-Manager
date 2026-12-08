@@ -328,9 +328,13 @@ function openCart() {
       panel.append(summary, friendLink, pix, copy, pixHint, paid);
     } catch (error) {
       console.error("Falha ao criar pedido na Raky Pets:", error);
-      notice.textContent = "Não conseguimos concluir seu pedido agora. Atualize o carrinho e tente novamente. Se precisar, fale com a gente pelo chat. 💚";
+      const failureMessage = String(error?.message || "");
+      const isValidationFailure = /estoque|carrinho|preencha|quantidade|disponível|inválid/i.test(failureMessage);
+      notice.textContent = isValidationFailure
+        ? failureMessage + " Confira o carrinho e tente novamente. 💚"
+        : "A conexão não confirmou a resposta. Seu pedido pode ter sido registrado. Toque em “Tentar novamente”: vamos repetir a mesma tentativa sem criar outro pedido. Não faça um novo pedido enquanto isso. 💚";
       send.disabled = false;
-      send.textContent = "Tentar novamente";
+      send.textContent = "Verificar / tentar novamente";
     }
   });
   panel.append(close, title, list, totalLine, form, notice);
