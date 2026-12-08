@@ -13,6 +13,19 @@ let cart = [];
 let signedInUser = null;
 let guestOrderBar = null;
 let claimingPendingOrders = false;
+function getCheckoutRequestId(payload){
+ const fingerprint=JSON.stringify(payload);
+ try{
+  const saved=JSON.parse(localStorage.getItem("raky_checkout_request")||"null");
+  if(saved?.fingerprint===fingerprint&&saved?.id)return saved.id;
+ }catch{}
+ const id=crypto.randomUUID?crypto.randomUUID():("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);}));
+ try{localStorage.setItem("raky_checkout_request",JSON.stringify({fingerprint,id}));}catch{}
+ return id;
+}
+function clearCheckoutRequestId(id){
+ try{const saved=JSON.parse(localStorage.getItem("raky_checkout_request")||"null");if(saved?.id===id)localStorage.removeItem("raky_checkout_request");}catch{}
+}
 function rememberPendingOrder(orderId){
  if(signedInUser)return;
  try{const ids=JSON.parse(localStorage.getItem("raky_pending_orders")||"[]");if(!ids.includes(orderId)){ids.push(orderId);localStorage.setItem("raky_pending_orders",JSON.stringify(ids));}}catch(error){console.warn("Não foi possível guardar o pedido para vincular à conta:",error);}
@@ -194,6 +207,7 @@ function openCart() {
   const send = document.createElement("button"); send.type = "submit"; send.textContent = "Finalizar pedido";
   form.append(send);
   const notice = document.createElement("p"); notice.className = "purchase-notice";
+  let activeCheckoutRequestId = null;
   form.addEventListener("submit", async event => {
     event.preventDefault();
     send.disabled = true;
@@ -206,7 +220,14 @@ function openCart() {
       }));
       const customerName = customer.value.trim();
       const customerNick = savedNick || nick.value.trim();
+      activeCheckoutRequestId = getCheckoutRequestId({
+        items: orderItems,
+        customer_name: customerName,
+        customer_email: signedInUser?.email || "",
+        roblox_nick: customerNick
+      });
       const { data, error } = await supabase.rpc("create_grouped_public_order", {
+        p_request_id: activeCheckoutRequestId,
         p_items: orderItems,
         p_customer_name: customerName,
         p_customer_email: signedInUser?.email || "",
@@ -278,7 +299,7 @@ function openCart() {
         paid.disabled = true;
         paid.textContent = "Enviando confirmação...";
         try {
-          const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: created.id });
+          const { error: confirmError } = await supabase.rpc("confirm_public_order_payment", { p_order_id: created.id, p_request_id: activeCheckoutRequestId });
           if (confirmError) throw confirmError;
           const celebration = document.createElement("section");
           celebration.className = "order-success";
@@ -293,6 +314,7 @@ function openCart() {
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           showOrdersArrow(created.id);
+          clearCheckoutRequestId(activeCheckoutRequestId);
           cart = []; updateCartBar(); render();
         } catch (confirmError) {
           notice.textContent = "Não foi possível enviar a confirmação: " + confirmError.message;
