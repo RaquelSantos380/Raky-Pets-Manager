@@ -67,9 +67,12 @@ serve(async (req) => {
 
     // Keep the published names, photos and prices, but never trust the
     // published stock value: reservations change the live pets table.
+    // Do not use snapshot.available here: it is historical and can be false
+    // after a temporary stock reservation. The live pets table below is the
+    // source of truth for current quantity and archived status.
     const snapshots = (items ?? [])
       .map((item) => item.snapshot)
-      .filter((pet) => pet && pet.id && pet.available === true);
+      .filter((pet) => pet && pet.id);
 
     const petIds = snapshots.map((pet) => pet.id);
     let livePets = [];
