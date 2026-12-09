@@ -348,9 +348,19 @@ function render() {
   let rows = pets.filter((pet) => {
     const text = `${pet.name} ${pet.variation || ""}`.toLocaleLowerCase("pt-BR");
     const petVariation = (pet.variation || "Normal").trim().toUpperCase();
+    const variationGroups = {
+      M: ["M", "MR", "MF"],
+      MFR: ["MFR"],
+      NFR: ["NFR"],
+      N: ["N", "NF", "NR"],
+      R: ["R"],
+      F: ["F"],
+      FR: ["FR"],
+      normal: ["", "NORMAL"],
+      outros: ["T"]
+    };
     const matchesVariation = !variation.value ||
-      (variation.value === "normal" ? petVariation === "NORMAL" :
-       variation.value === "outros" ? petVariation === "T" : petVariation === variation.value.toUpperCase());
+      (variationGroups[variation.value] || []).includes(petVariation);
     return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
   });
 
