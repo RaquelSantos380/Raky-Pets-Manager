@@ -101,7 +101,6 @@ else {
   const labels={pending:"Aguardando avaliação",countered:"Você recebeu uma contraproposta",accepted:"Proposta aceita pela vendedora",declined:"Proposta recusada",counter_accepted:"Contraproposta aceita",counter_rejected:"Contraproposta recusada",completed:"Encomenda concluída 🎉"};
   const chatRequests=data.filter(r=>["accepted","counter_accepted","completed"].includes(r.status));
   const ids=chatRequests.map(r=>r.id);let grouped={};
-  if(ids.length){const {data:messages,error:messageError}=await supabase.from("pet_request_messages").select("*").in("request_id",ids).order("created_at",{ascending:true});if(messageError){console.warn("Não foi possível carregar mensagens:",messageError);}}
   const {data:messages}=ids.length?await supabase.from("pet_request_messages").select("*").in("request_id",ids).order("created_at",{ascending:true}):{data:[]};
   for(const m of messages||[])(grouped[m.request_id]||=[]).push(m);
   for(const req of data){
