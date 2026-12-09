@@ -342,3 +342,26 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .customer-seller-finder-copy-button{flex:0 0 auto;min-height:34px;padding:7px 11px;border:1px solid #d5e3d0;border-radius:9px;background:#edf5e9;color:#4d7350;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}
 .customer-seller-finder-copy-button:hover{background:#e2efdd}
 @media(max-width:420px){.customer-seller-finder{gap:7px;padding:9px}.customer-seller-finder-label{font-size:.66rem}.customer-seller-finder-nick{font-size:.82rem}.customer-seller-finder-copy-button{padding:6px 8px;font-size:.68rem}}
+
+/* Customer pet request styles */
+ 
+.request-pet-button{margin-left:auto;min-height:42px;padding:10px 16px;border:0;border-radius:99px;background:#668568;color:#fff;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
+.pet-request-area{width:min(1120px,calc(100% - 36px));margin:0 auto 28px;padding:18px;border:1px solid #e7e6d9;border-radius:18px;background:#fffefa}
+.pet-request-area[hidden]{display:none!important}
+.pet-request-heading,.pet-request-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pet-request-heading strong{color:#3c503c}.pet-request-heading p{margin:5px 0 0;color:#778273;font-size:.82rem}
+.pet-request-close{border:0;background:#edf3e9;border-radius:50%;width:34px;height:34px;color:#557d5c}
+.pet-request-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.pet-request-card{display:grid;gap:9px;padding:13px;border:1px solid #e9e5d9;border-radius:14px;background:#fff}
+.pet-request-card-top{font-size:.8rem}.pet-request-card-top time{color:#899184;font-size:.7rem}
+.pet-request-card-image{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#f0f4eb}
+.pet-request-status{margin:0;color:#58765a;font-size:.82rem;font-weight:800}
+.pet-request-counter{margin:0;color:#765e42;font-size:.88rem;font-weight:750}
+.pet-request-actions,.pet-request-admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pet-request-actions button,.pet-request-admin-actions button{min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:#668568;color:#fff;font:inherit;font-size:.78rem;font-weight:750}
+.pet-request-actions .secondary-action,.pet-request-admin-actions .button-secondary{background:#edf3e9;color:#557d5c}
+.pet-request-form-panel{gap:13px}.pet-request-intro,.pet-request-deadline,.pet-request-photo-hint{margin:0;color:#778273;font-size:.84rem;line-height:1.5}
+.pet-request-preview{width:150px;height:150px;object-fit:contain;border-radius:14px;background:#f0f4eb}
+.pet-request-admin-image{width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:#f0f4eb}
+.pet-request-offer{margin:0;font-weight:850;color:#46664a}
+@media(max-width:650px){.request-pet-button{padding:9px 11px;font-size:.74rem}.pet-request-list{grid-template-columns:1fr}.pet-request-area{padding:14px}}
