@@ -98,7 +98,12 @@ else {
   if(error){list.replaceChildren(el("p","account-empty","Não foi possível carregar suas propostas: "+error.message));return;}
   list.replaceChildren();
   if(!data?.length){list.append(el("p","account-empty","Você ainda não enviou propostas de encomenda."));return;}
-  const labels={pending:"Aguardando avaliação",countered:"Você recebeu uma contraproposta",accepted:"Proposta aceita pela vendedora",declined:"Proposta recusada",counter_accepted:"Contraproposta aceita",counter_rejected:"Contraproposta recusada"};
+  const labels={pending:"Aguardando avaliação",countered:"Você recebeu uma contraproposta",accepted:"Proposta aceita pela vendedora",declined:"Proposta recusada",counter_accepted:"Contraproposta aceita",counter_rejected:"Contraproposta recusada",completed:"Encomenda concluída 🎉"};
+  const chatRequests=data.filter(r=>["accepted","counter_accepted","completed"].includes(r.status));
+  const ids=chatRequests.map(r=>r.id);let grouped={};
+  if(ids.length){const {data:messages,error:messageError}=await supabase.from("pet_request_messages").select("*").in("request_id",ids).order("created_at",{ascending:true});if(messageError){console.warn("Não foi possível carregar mensagens:",messageError);}}
+  const {data:messages}=ids.length?await supabase.from("pet_request_messages").select("*").in("request_id",ids).order("created_at",{ascending:true}):{data:[]};
+  for(const m of messages||[])(grouped[m.request_id]||=[]).push(m);
   for(const req of data){
    const card=el("article","pet-request-card"),top=el("div","pet-request-card-top");
    top.append(el("strong","","Proposta de "+money(req.offered_price)),el("time","",new Date(req.created_at).toLocaleString("pt-BR")));card.append(top);
@@ -109,6 +114,26 @@ else {
     card.append(el("p","pet-request-counter","A vendedora propôs: "+money(req.counter_price)+(req.seller_message?" · "+req.seller_message:"")));
     const actions=el("div","pet-request-actions"),yes=el("button","","Aceitar contraproposta"),no=el("button","secondary-action","Não aceitar");yes.type=no.type="button";
     yes.addEventListener("click",()=>respond(req.id,"accept",yes,no));no.addEventListener("click",()=>respond(req.id,"reject",no,yes));actions.append(yes,no);card.append(actions);
+   }
+   if(["accepted","counter_accepted","completed"].includes(req.status)){
+    const wrap=el("div","order-chat-wrap pet-request-chat-wrap");
+    const toggle=el("button","order-chat-toggle","💬");toggle.type="button";toggle.title="Conversar com a vendedora";toggle.setAttribute("aria-expanded","false");
+    const section=el("section","order-conversation");section.hidden=true;
+    const heading=el("div","order-chat-heading");heading.append(el("strong","","Conversa com a vendedora"));
+    const close=el("button","order-chat-close","Fechar");close.type="button";close.addEventListener("click",()=>{section.hidden=true;toggle.setAttribute("aria-expanded","false");});heading.append(close);section.append(heading);
+    const msgList=el("div","order-message-list");
+    for(const m of grouped[req.id]||[]){const bubble=el("article","order-message "+(m.sender_role==="seller"?"from-seller":"from-customer"));bubble.append(el("span","order-message-author",m.sender_role==="seller"?"Vendedora":"Você"),el("p","",m.message),el("time","order-message-date",new Date(m.created_at).toLocaleString("pt-BR")));msgList.append(bubble);}
+    if(!(grouped[req.id]||[]).length)msgList.append(el("p","order-conversation-empty","Ainda não há mensagens. Envie uma mensagem para combinar a entrega."));
+    section.append(msgList);
+    if(req.status!=="completed"){
+     const form=document.createElement("form");form.className="order-message-form";
+     const input=document.createElement("textarea");input.rows=2;input.maxLength=2000;input.placeholder="Escreva uma mensagem...";
+     const send=el("button","","Enviar");send.type="submit";form.append(input,send);
+     form.addEventListener("submit",async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;send.disabled=true;const {error}=await supabase.from("pet_request_messages").insert({request_id:req.id,sender_id:currentUser.id,sender_role:"customer",message:body});if(error){alert("Não foi possível enviar: "+error.message);send.disabled=false;return;}await loadRequests();});
+     section.append(form);
+    }else{section.append(el("p","order-conversation-empty","Esta encomenda foi concluída. A conversa está encerrada."));}
+    toggle.addEventListener("click",()=>{section.hidden=!section.hidden;toggle.setAttribute("aria-expanded",String(!section.hidden));});
+    wrap.append(toggle,section);card.append(wrap);
    }
    list.append(card);
   }
