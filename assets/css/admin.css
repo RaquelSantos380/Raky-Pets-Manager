@@ -118,3 +118,8 @@
 
 /* Admin pet requests */
 .pet-request-admin-card{gap:12px}.pet-request-admin-image{max-height:260px}.pet-requests-list{margin-top:16px}.pet-request-admin-actions{margin-top:4px}
+
+.pet-request-chat-wrap{width:100%;align-items:flex-start}
+.pet-request-complete-button{justify-self:start;min-height:40px;padding:8px 14px;background:#eaf3e7;color:#416a46;border:1px solid #d4e4cf}
+.pet-request-complete-button:hover{background:#dcebd7;color:#315b37}
+.pet-request-complete-button:disabled{opacity:.6;cursor:wait}
