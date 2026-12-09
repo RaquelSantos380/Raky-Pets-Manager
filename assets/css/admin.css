@@ -123,3 +123,6 @@
 .pet-request-complete-button{justify-self:start;min-height:40px;padding:8px 14px;background:#eaf3e7;color:#416a46;border:1px solid #d4e4cf}
 .pet-request-complete-button:hover{background:#dcebd7;color:#315b37}
 .pet-request-complete-button:disabled{opacity:.6;cursor:wait}
+
+/* Excluir encomenda personalizada */
+.pet-request-admin-card .order-top{display:flex;align-items:center;gap:10px}.pet-request-admin-card .order-top strong{margin-right:auto}.pet-request-delete-button{display:grid;place-items:center;flex:0 0 32px;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border:1px solid #efcfcc;border-radius:50%;background:#fff4f2;color:#bd5149;font-size:1.35rem;line-height:1;font-weight:500}.pet-request-delete-button:hover{background:#bd5149;color:#fff}.pet-request-delete-button:disabled{opacity:.55;cursor:wait}
