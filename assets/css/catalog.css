@@ -374,3 +374,17 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 #request-crop-modal .editor-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 #request-crop-modal .editor-actions button{min-height:42px;padding:9px 14px;border:0;border-radius:11px;background:#668568;color:#fff;font:inherit;font-weight:750}
 #request-crop-modal .editor-actions button:first-child{background:#edf3e9;color:#557d5c}
+
+/* Chat das encomendas personalizadas */
+.pet-request-chat-wrap{width:100%;align-items:flex-start}
+.pet-request-chat-wrap .order-conversation{width:100%;max-width:560px}
+.pet-request-chat-wrap .order-message-list{display:flex;flex-direction:column;gap:7px;max-height:230px;overflow:auto}
+.pet-request-chat-wrap .order-message{width:fit-content;max-width:88%;padding:8px 10px;border-radius:13px;background:#fff;border:1px solid var(--line)}
+.pet-request-chat-wrap .order-message.from-seller{align-self:flex-end;background:#f0f7ed}
+.pet-request-chat-wrap .order-message.from-customer{align-self:flex-start}
+.pet-request-chat-wrap .order-message p{margin:0;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.pet-request-chat-wrap .order-message-author,.pet-request-chat-wrap .order-message-date{display:block;font-size:.7rem;color:var(--muted)}
+.pet-request-chat-wrap .order-chat-toggle{width:42px;min-width:42px}
+.pet-request-chat-wrap .order-message-form{display:grid;gap:8px}
+.pet-request-chat-wrap .order-message-form textarea{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.pet-request-chat-wrap .order-message-form button{justify-self:start;min-height:38px;padding:8px 14px;background:var(--green);color:white;border-radius:10px}
