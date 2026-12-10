@@ -14,7 +14,7 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
  let active=false;
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v)||0);
- function show(){active=true;inventory.hidden=true;ordersView.hidden=true;document.querySelector("#pet-requests-view")?.setAttribute("hidden","");view.hidden=false;load();}
+ function show(){active=true;inventory.hidden=true;ordersView.hidden=true;const requestView=document.querySelector("#pet-requests-view");if(requestView)requestView.hidden=true;view.hidden=false;load();}
  async function load(){
   if(!active)return;status.textContent="Carregando ofertas...";list.replaceChildren();
   const {data,error}=await supabase.from("seller_pet_offers").select("*").order("created_at",{ascending:false});
@@ -81,6 +81,8 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
  document.querySelector("#show-inventory-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#show-orders-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#admin-history-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
+ const requestTab=[...nav.querySelectorAll("button")].find(button=>button!==tab&&button.textContent.includes("Encomendas"));
+ requestTab?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#pet-requests-view")?.querySelector(".pet-requests-refresh")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  view.querySelector(".seller-offers-refresh").addEventListener("click",load);
  supabase.auth.onAuthStateChange(async(_event,session)=>{if(!session?.user){tab.hidden=true;active=false;view.hidden=true;return;}const {data}=await supabase.rpc("is_raky_admin");tab.hidden=!data;});
