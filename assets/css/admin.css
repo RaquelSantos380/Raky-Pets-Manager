@@ -126,3 +126,9 @@
 
 /* Excluir encomenda personalizada */
 .pet-request-admin-card .order-top{display:flex;align-items:center;gap:10px}.pet-request-admin-card .order-top strong{margin-right:auto}.pet-request-delete-button{display:grid;place-items:center;flex:0 0 32px;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border:1px solid #efcfcc;border-radius:50%;background:#fff4f2;color:#bd5149;font-size:1.35rem;line-height:1;font-weight:500}.pet-request-delete-button:hover{background:#bd5149;color:#fff}.pet-request-delete-button:disabled{opacity:.55;cursor:wait}
+
+/* Painel separado para pets oferecidos à loja */
+.seller-offers-list{margin-top:16px}
+.seller-offer-card{position:relative}
+.seller-offer-card .pet-request-admin-image{max-height:260px}
+.seller-offer-card .pet-request-admin-actions{margin-top:5px}
