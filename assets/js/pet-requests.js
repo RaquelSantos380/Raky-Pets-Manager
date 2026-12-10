@@ -94,7 +94,7 @@ else {
  });
  async function loadRequests(){
   if(!currentUser){list.replaceChildren(el("p","account-empty","Entre com Google para acompanhar suas propostas."));return;}
-  const {data,error}=await supabase.from("pet_requests").select("*").order("created_at",{ascending:false});
+  const {data,error}=await supabase.from("pet_requests").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
   if(error){list.replaceChildren(el("p","account-empty","Não foi possível carregar suas propostas: "+error.message));return;}
   list.replaceChildren();
   if(!data?.length){list.append(el("p","account-empty","Você ainda não enviou propostas de encomenda."));return;}
