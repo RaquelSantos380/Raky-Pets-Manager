@@ -55,6 +55,10 @@ function displayOrdersArrowIfClosed() {
   if (!document.body.contains(pendingOrdersArrow.hint)) {
     document.body.append(pendingOrdersArrow.hint);
   }
+  // Mantém a seta junto ao atalho "Suas encomendas", e não ao carrinho/checkout.
+  const target = ordersShortcut.getBoundingClientRect();
+  pendingOrdersArrow.hint.style.top = Math.max(8, target.bottom + 6) + "px";
+  pendingOrdersArrow.hint.style.right = Math.max(8, window.innerWidth - target.right) + "px";
 }
 
 function showOrdersArrow(orderId) {
