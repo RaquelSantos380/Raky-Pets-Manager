@@ -34,14 +34,14 @@ else {
   const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.required=true;photoLabel.append(file);form.append(photoLabel);
   const preview=el("img","pet-request-preview");preview.alt="Prévia da imagem";preview.hidden=true;form.append(preview);
   const cropButton=el("button","secondary-action","Cortar foto");cropButton.type="button";cropButton.disabled=true;form.append(cropButton);
-  const photoHint=el("p","pet-request-photo-hint","Selecione a imagem e ajuste o corte antes de enviar.");
+  const photoHint=el("p","pet-request-photo-hint","Selecione a foto do pet. Recortar é opcional — você pode enviar a imagem original.");
   form.append(photoHint);
   let cropper=null,croppedBlob=null,sourceUrl=null;
   file.addEventListener("change",()=>{
    croppedBlob=null;cropButton.disabled=true;
    const chosen=file.files?.[0];if(!chosen)return;
    if(!["image/jpeg","image/png","image/webp"].includes(chosen.type)||chosen.size>5*1024*1024){photoHint.textContent="Use JPG, PNG ou WEBP de até 5 MB.";file.value="";return;}
-   if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(chosen);preview.src=sourceUrl;preview.hidden=false;cropButton.disabled=false;photoHint.textContent="Agora toque em Cortar foto.";
+   if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(chosen);preview.src=sourceUrl;preview.hidden=false;cropButton.disabled=false;photoHint.textContent="Foto selecionada! Você pode enviar assim mesmo ou cortar se quiser.";
   });
   cropButton.addEventListener("click",()=>{
    if(!preview.src||!window.Cropper)return;
@@ -61,13 +61,17 @@ else {
   const notice=el("p","purchase-notice");form.append(notice);
   form.addEventListener("submit",async event=>{
    event.preventDefault();
-   if(!croppedBlob){notice.textContent="Recorte a foto antes de enviar.";return;}
+   const chosen=file.files?.[0];
+   if(!chosen){notice.textContent="Selecione uma foto do pet antes de enviar.";return;}
    const amount=Number(String(price.value).replace(",","."));
    if(!Number.isFinite(amount)||amount<=0){notice.textContent="Informe um valor válido.";return;}
    send.disabled=true;send.textContent="Enviando...";
-   const path=currentUser.id+"/"+crypto.randomUUID()+".jpg";
+   const imageBlob=croppedBlob||chosen;
+   const imageType=croppedBlob?"image/jpeg":chosen.type;
+   const imageExt=croppedBlob?"jpg":({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[chosen.type]||"jpg");
+   const path=currentUser.id+"/"+crypto.randomUUID()+"."+imageExt;
    try{
-    const {error:uploadError}=await supabase.storage.from("order-request-images").upload(path,croppedBlob,{contentType:"image/jpeg",upsert:false});
+    const {error:uploadError}=await supabase.storage.from("order-request-images").upload(path,imageBlob,{contentType:imageType,upsert:false});
     if(uploadError)throw uploadError;
     const {data,error}=await supabase.from("pet_requests").insert({
      user_id:currentUser.id,customer_name:name.value.trim(),customer_email:currentUser.email,
