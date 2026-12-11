@@ -403,3 +403,14 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .sell-pet-actions{display:flex;gap:7px;flex-wrap:wrap}
 .sell-pet-actions button{min-height:38px;padding:8px 11px;border:0;border-radius:10px;background:#668568;color:#fff;font:inherit;font-size:.75rem;font-weight:750}
 .sell-pet-actions .secondary-action{background:#edf3e9;color:#557d5c}
+
+
+/* Confirmação grande e inequívoca de envio da encomenda personalizada */
+.pet-request-success{display:grid;justify-items:center;gap:12px;padding:30px 22px;text-align:center;border:2px solid #cfe2ca;border-radius:22px;background:linear-gradient(145deg,#f3faf0,#fffefa);color:#344b35}
+.pet-request-success-icon{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#668568;color:#fff;font-size:2.5rem;font-weight:900;box-shadow:0 7px 20px #46664a25}
+.pet-request-success-kicker{margin:0;color:#668568;font-size:.7rem;font-weight:900;letter-spacing:.17em}
+.pet-request-success h2{margin:0;color:#3e6346;font-size:clamp(1.35rem,4vw,1.8rem);line-height:1.2}
+.pet-request-success>p{max-width:460px;margin:0;color:#647263;font-size:.92rem;line-height:1.6}
+.pet-request-success .pet-request-success-note{padding:12px 14px;border-radius:13px;background:#eaf2e6;color:#46664a;font-weight:700}
+.pet-request-success-button{width:100%;max-width:340px;min-height:48px;margin-top:5px;border:0;border-radius:999px;background:#557d5c;color:#fff;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 6px 16px #46664a25}
+.pet-request-success-button:hover{background:#456b4c}
