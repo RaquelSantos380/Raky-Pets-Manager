@@ -81,8 +81,18 @@ else {
      order_items:"Imagem do pet anexada no painel administrativo.",order_date:new Date().toLocaleString("pt-BR"),
      message:"Nova proposta de encomenda recebida. Acesse o painel Raky Pets para avaliar."
     });}catch(mailError){console.warn("Aviso de nova proposta por e-mail não enviado:",mailError);}
-    notice.textContent="Proposta enviada! Você receberá um e-mail quando houver uma resposta.";
-    form.reset();preview.hidden=true;croppedBlob=null;cropButton.disabled=true;await loadRequests();
+    form.reset();preview.hidden=true;croppedBlob=null;cropButton.disabled=true;
+    const success=el("section","pet-request-success");
+    success.setAttribute("role","status");success.setAttribute("aria-live","assertive");
+    success.append(el("div","pet-request-success-icon","✓"));
+    success.append(el("p","pet-request-success-kicker","ENVIO CONFIRMADO"));
+    success.append(el("h2","","Sua proposta foi enviada com sucesso!"));
+    success.append(el("p","","Recebemos sua encomenda. Ela já está registrada e aguardando avaliação da vendedora."));
+    success.append(el("p","pet-request-success-note","Você poderá acompanhar o andamento e ver a resposta em “Suas encomendas”."));
+    const goOrders=el("button","pet-request-success-button","Ver minhas encomendas");
+    goOrders.type="button";goOrders.addEventListener("click",()=>{overlay.remove();accountArea.hidden=false;requestArea.hidden=false;accountArea.scrollIntoView({behavior:"smooth",block:"start"});loadRequests();});
+    success.append(goOrders);panel.replaceChildren(close,success);
+    await loadRequests();
    }catch(error){console.error(error);notice.textContent="Não foi possível enviar a proposta: "+error.message;send.disabled=false;send.textContent="Tentar novamente";}
   });
   panel.append(close,title,intro,form);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
