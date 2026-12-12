@@ -1,12 +1,12 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID } from "./config.js";
 
-const footer=document.querySelector(".site-footer");
-if(footer&&isSupabaseConfigured){
+const requestButton=document.querySelector(".request-pet-button");
+if(requestButton&&isSupabaseConfigured){
  const trigger=document.createElement("button");
- trigger.type="button";trigger.className="sell-pet-link";
- trigger.textContent="Está vendendo um pet? Ofereça para a Raky Pets";
- footer.append(trigger);
+ trigger.type="button";trigger.className="sell-pet-header-link";
+ trigger.textContent="♡ Vender meu pet para a Raky Pets";
+ requestButton.insertAdjacentElement("afterend",trigger);
  const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  let user=null;
