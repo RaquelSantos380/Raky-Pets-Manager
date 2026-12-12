@@ -132,3 +132,18 @@
 .seller-offer-card{position:relative}
 .seller-offer-card .pet-request-admin-image{max-height:260px}
 .seller-offer-card .pet-request-admin-actions{margin-top:5px}
+
+/* Separador em lote de capturas do inventário */
+.batch-controls{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(90px,1fr));gap:12px;margin:18px 0}
+.batch-controls label{display:grid;gap:7px}.batch-controls input{min-width:0}
+.batch-source{display:block;max-width:100%;max-height:58vh;margin:12px auto;object-fit:contain}
+#batch-crop-wrap{padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+#batch-split{width:100%;margin-top:12px}
+.batch-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.batch-tile{display:grid;gap:7px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.batch-tile img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:9px;background:#f3f5f0}
+.batch-tile strong{color:var(--green)}
+.batch-tile input{min-width:0;min-height:40px;padding:0 9px;font-size:.82rem}
+.batch-tile button{min-height:40px;padding:7px;font-size:.8rem}
+.batch-tile .muted{margin:0;font-size:.72rem;overflow-wrap:anywhere}
+@media(max-width:650px){.batch-controls{grid-template-columns:1fr 1fr}.batch-controls label:first-child{grid-column:1/-1}.batch-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
