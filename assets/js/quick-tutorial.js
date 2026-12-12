@@ -1,56 +1,50 @@
-import { supabase } from "./supabaseClient.js";
-
-const STYLE_ID="raky-quick-tutorial-style";
 const style=document.createElement("style");
-style.id=STYLE_ID;
 style.textContent=`
-.quick-help-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;padding:10px 16px;border:1px solid #d8e5d2;border-radius:999px;background:#fff;color:#365b3b;font-weight:700;cursor:pointer}
-.quick-help-prompt{position:fixed;z-index:1200;right:16px;bottom:18px;width:min(340px,calc(100vw - 32px));padding:15px;border:1px solid #dce8d7;border-radius:18px;background:#fff;box-shadow:0 12px 40px #17281726;color:#263329}
-.quick-help-prompt strong{display:block;margin-bottom:5px}.quick-help-prompt p{margin:0 0 12px;color:#657166;font-size:.9rem;line-height:1.45}
-.quick-help-actions{display:flex;gap:8px}.quick-help-actions button{flex:1;min-height:40px;border:0;border-radius:11px;padding:8px 10px;font-weight:700;cursor:pointer}
-.quick-help-open{background:#477b4c;color:white}.quick-help-dismiss{background:#f1f4ef;color:#526052}
-.quick-help-overlay{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:16px;background:#17221799}
-.quick-help-panel{width:min(470px,100%);max-height:min(82vh,720px);overflow:auto;padding:22px;border-radius:22px;background:#fff;color:#29352a;box-shadow:0 20px 60px #0003}
-.quick-help-panel h2{margin:0 0 5px;font-size:1.35rem}.quick-help-subtitle{margin:0 0 17px;color:#69766a;font-size:.9rem}
-.quick-help-step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;margin:13px 0}
-.quick-help-number{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#edf5e9;color:#477b4c;font-weight:800}
-.quick-help-step strong{display:block;margin-bottom:2px}.quick-help-step p{margin:0;color:#687469;font-size:.9rem;line-height:1.4}
-.quick-help-close{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:12px;background:#477b4c;color:white;font-weight:800;cursor:pointer}
+.sell-pet-header-link{display:flex;width:max-content;max-width:calc(100% - 32px);margin:9px auto 0;padding:9px 16px;border:1px solid #dce9d6;border-radius:999px;background:#f5f9f1;color:#426c43;font-weight:700;font-size:.9rem;box-shadow:0 3px 12px #294b2510}
+.quick-tour-shade{position:fixed;inset:0;z-index:1500;background:#142016a8}
+.quick-tour-focus{position:fixed;z-index:1501;border:3px solid #a5d48f;border-radius:16px;box-shadow:0 0 0 9999px #142016a8,0 0 0 5px #a5d48f55;pointer-events:none;transition:all .22s ease}
+.quick-tour-card{position:fixed;z-index:1502;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(390px,calc(100vw - 28px));padding:17px;border-radius:20px;background:white;color:#263329;box-shadow:0 14px 44px #0004}
+.quick-tour-card:before{content:"";position:absolute;top:-9px;left:var(--arrow-x,50%);width:17px;height:17px;background:white;transform:translateX(-50%) rotate(45deg)}
+.quick-tour-count{font-size:.75rem;font-weight:800;letter-spacing:.08em;color:#5b8654}
+.quick-tour-card h2{font-size:1.15rem;margin:5px 0}.quick-tour-card p{font-size:.9rem;line-height:1.45;color:#647064;margin:0 0 14px}
+.quick-tour-actions{display:flex;gap:8px}.quick-tour-actions button{min-height:42px;border:0;border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer}
+.quick-tour-next{flex:1;background:#477b4c;color:white}.quick-tour-skip{background:#f0f3ed;color:#5c675b}
+.quick-tour-focus:after{content:"";position:absolute;left:50%;top:-19px;border:9px solid transparent;border-bottom-color:#a5d48f;transform:translateX(-50%)}
 `;
 document.head.append(style);
-
-const helpButton=document.createElement("button");
-helpButton.type="button";helpButton.className="quick-help-button";helpButton.textContent="❔ Como comprar?";
-helpButton.setAttribute("aria-haspopup","dialog");
-document.querySelector(".site-footer")?.append(helpButton);
-
-function openTutorial(){
- const overlay=document.createElement("div");overlay.className="quick-help-overlay";
- const panel=document.createElement("section");panel.className="quick-help-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","quick-help-title");
- panel.innerHTML='<h2 id="quick-help-title">🐾 Como comprar no Raky Pets</h2><p class="quick-help-subtitle">É rapidinho! Siga estes passos para fazer seu pedido.</p><div class="quick-help-step"><span class="quick-help-number">1</span><div><strong>Escolha seus pets</strong><p>Pesquise no catálogo, use os filtros e adicione os pets desejados.</p></div></div><div class="quick-help-step"><span class="quick-help-number">2</span><div><strong>Confira sua encomenda</strong><p>Revise os itens e as quantidades antes de continuar.</p></div></div><div class="quick-help-step"><span class="quick-help-number">3</span><div><strong>Informe seu Roblox</strong><p>Confira se o nick está correto para facilitar a entrega.</p></div></div><div class="quick-help-step"><span class="quick-help-number">4</span><div><strong>Siga as instruções de pagamento</strong><p>Use os dados e orientações exibidos no seu pedido.</p></div></div><div class="quick-help-step"><span class="quick-help-number">5</span><div><strong>Acompanhe o pedido</strong><p>Entre com Google em “Suas encomendas” para acompanhar o status e conversar com a vendedora.</p></div></div><button type="button" class="quick-help-close">Entendi!</button>';
- overlay.append(panel);document.body.append(overlay);
- const close=()=>overlay.remove();panel.querySelector(".quick-help-close").addEventListener("click",close);
- overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+function startTour(){
+ if(document.querySelector(".quick-tour-card"))return;
+ const steps=[
+  {selector:"#pet-grid",title:"Escolha seus pets 🐾",body:"Toque em um pet do catálogo para ver e adicionar ao carrinho."},
+  {selector:".request-pet-button",title:"Não encontrou o que procura?",body:"Use “Encomendar pet” para pedir um pet que não está no catálogo."},
+  {selector:".sell-pet-header-link",title:"Tem um pet para vender?",body:"Aqui você pode oferecer seu pet para a Raky Pets avaliar."},
+  {selector:".cart-bar",title:"Sua seleção fica aqui 🛒",body:"Os pets escolhidos aparecem no carrinho para você conferir e finalizar."}
+ ];
+ let index=0;
+ const shade=document.createElement("div");shade.className="quick-tour-shade";
+ const focus=document.createElement("div");focus.className="quick-tour-focus";
+ const card=document.createElement("section");card.className="quick-tour-card";card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");
+ card.innerHTML='<div class="quick-tour-count"></div><h2></h2><p></p><div class="quick-tour-actions"><button class="quick-tour-skip" type="button">Pular</button><button class="quick-tour-next" type="button">Próximo</button></div>';
+ document.body.append(shade,focus,card);
+ const title=card.querySelector("h2"),body=card.querySelector("p"),count=card.querySelector(".quick-tour-count"),next=card.querySelector(".quick-tour-next");
+ const close=()=>{shade.remove();focus.remove();card.remove();};
+ function render(){
+  let step=steps[index],target=document.querySelector(step.selector);
+  if(!target){index++;if(index>=steps.length){close();return;}render();return;}
+  target.scrollIntoView({behavior:"smooth",block:"center"});
+  count.textContent="DICA "+(index+1)+" DE "+steps.length;title.textContent=step.title;body.textContent=step.body;
+  next.textContent=index===steps.length-1?"Começar a explorar":"Próximo";
+  requestAnimationFrame(()=>{const r=target.getBoundingClientRect(),pad=6;focus.style.left=(r.left-pad)+"px";focus.style.top=(r.top-pad)+"px";focus.style.width=(r.width+pad*2)+"px";focus.style.height=(r.height+pad*2)+"px";});
+ }
+ card.querySelector(".quick-tour-skip").addEventListener("click",close);
+ next.addEventListener("click",()=>{index++;if(index>=steps.length){close();return;}render();});
+ shade.addEventListener("click",close);render();
 }
-helpButton.addEventListener("click",openTutorial);
-
-function showReminder(){
- const prompt=document.createElement("aside");prompt.className="quick-help-prompt";
- prompt.innerHTML='<strong>Primeira vez por aqui? 🐾</strong><p>Se quiser, veja um guia bem rapidinho de como fazer seu pedido. É opcional!</p><div class="quick-help-actions"><button type="button" class="quick-help-open">Ver tutorial</button><button type="button" class="quick-help-dismiss">Agora não</button></div>';
- document.body.append(prompt);
- prompt.querySelector(".quick-help-open").addEventListener("click",()=>{prompt.remove();openTutorial();});
- prompt.querySelector(".quick-help-dismiss").addEventListener("click",()=>prompt.remove());
-}
-
 (async()=>{
  try{
-  const {data:{session}}=await supabase.auth.getSession();
-  if(session?.user)return;
-  const key="raky_guest_visit_count_v1";
-  let visits=Number(localStorage.getItem(key)||"0");
-  visits=Number.isFinite(visits)&&visits>=0?visits:0;
-  visits++;
-  localStorage.setItem(key,String(visits));
-  if(visits===1||visits===3)window.setTimeout(showReminder,900);
- }catch(error){console.warn("Não foi possível verificar o lembrete do tutorial:",error);}
+  const key="raky_interactive_tour_seen_v1";
+  if(localStorage.getItem(key)==="1")return;
+  localStorage.setItem(key,"1");
+  window.setTimeout(startTour,1300);
+ }catch(error){console.warn("Tour indisponível:",error);}
 })();
