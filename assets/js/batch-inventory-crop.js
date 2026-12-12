@@ -37,9 +37,9 @@ $("#batch-split").addEventListener("click",()=>{
  let index=0;
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
   index++;const tile=document.createElement("article");tile.className="batch-tile";
-  const preview=document.createElement("img");preview.alt="Pet "+index;preview.src=canvas.toDataURL("image/jpeg",.92);
+  const preview=document.createElement("img");preview.alt="Pet "+index;
   const tileCanvas=document.createElement("canvas");tileCanvas.width=350;tileCanvas.height=350;
-  tileCanvas.getContext("2d").drawImage(canvas,col*350,row*350,350,350,0,0,350,350);
+  tileCanvas.getContext("2d").drawImage(canvas,col*350,row*350,350,350,0,0,350,350);preview.src=tileCanvas.toDataURL("image/jpeg",.92);
   const blobPromise=new Promise(resolve=>tileCanvas.toBlob(resolve,"image/jpeg",.92));
   const number=document.createElement("strong");number.textContent=String(index).padStart(2,"0");
   const name=document.createElement("input");name.placeholder="Nome do pet";name.maxLength=100;name.required=true;
