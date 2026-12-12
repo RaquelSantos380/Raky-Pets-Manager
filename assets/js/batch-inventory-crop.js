@@ -43,7 +43,7 @@ $("#batch-split").addEventListener("click",()=>{
   const blobPromise=new Promise(resolve=>tileCanvas.toBlob(resolve,"image/jpeg",.92));
   const number=document.createElement("strong");number.textContent=String(index).padStart(2,"0");
   const name=document.createElement("input");name.placeholder="Nome do pet";name.maxLength=100;name.required=true;
-  const variation=document.createElement("input");variation.placeholder="Variação (ex.: NFR)";variation.value="Normal";variation.maxLength=20;
+  const variation=document.createElement("input");variation.placeholder="Variação (ex.: NFR)";variation.value="";variation.maxLength=20;
   const price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.placeholder="Preço em R$";
   const quantity=document.createElement("input");quantity.type="number";quantity.min="0";quantity.step="1";quantity.value="1";
   const save=document.createElement("button");save.type="button";save.textContent="Salvar este pet";
