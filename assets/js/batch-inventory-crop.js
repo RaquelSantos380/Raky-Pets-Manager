@@ -73,7 +73,7 @@ $("#batch-split").addEventListener("click",()=>{
   const variation=document.createElement("input");variation.placeholder="Variação (ex.: NFR)";variation.value="";variation.maxLength=30;
   const price=document.createElement("input");price.type="number";price.min="0";price.step=".01";price.placeholder="Preço (somente pet novo)";
   const quantity=document.createElement("input");quantity.type="number";quantity.min="1";quantity.step="1";quantity.value="1";quantity.title="Quantidade que está entrando no estoque";
-  const target=document.createElement("select");target.innerHTML='<option value="new">Cadastrar como novo pet</option>';
+  const target=document.createElement("select");target.innerHTML='<option value="new">Pet novo ou não encontrado no estoque</option>';
   const skip=document.createElement("button");skip.type="button";skip.className="button-secondary";skip.textContent="Ignorar quadradinho";
   const hint=document.createElement("p");hint.className="muted";hint.textContent="Informe o nome para comparar com seu estoque.";
   const record={index,blobPromise,name,variation,price,quantity,target,skip,hint,skiped:false,el:tileEl};
