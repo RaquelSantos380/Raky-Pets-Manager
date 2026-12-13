@@ -101,6 +101,7 @@ async function importBatch(){
   if(!user||user.id!==currentUser.id)throw new Error("Sua sessão expirou. Entre novamente.");
   const {data:admin,error:adminError}=await supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
   if(adminError||!admin)throw new Error("Conta sem permissão de administradora.");
+  const createdInBatch=new Map();
   for(const tile of tiles){
    if(tile.skiped){skipped++;continue;}
    const name=tile.name.value.trim(),variation=tile.variation.value.trim()||"Normal",qty=Number(tile.quantity.value);
@@ -112,14 +113,24 @@ async function importBatch(){
     const {error}=await supabase.from("pets").update({quantity:Number(latest.quantity||0)+qty,archived:false}).eq("id",selected.id);
     if(error)throw error;updated++;
    }else{
-    const price=Number(tile.price.value);if(!Number.isFinite(price)||price<0)throw new Error("Informe um preço válido para o pet novo do recorte "+tile.index+".");
-    const blob=await tile.blobPromise;if(!blob)throw new Error("Não foi possível gerar a imagem do recorte "+tile.index+".");
-    const path=user.id+"/"+crypto.randomUUID()+".jpg";
-    const {error:uploadError}=await supabase.storage.from("pet-images").upload(path,blob,{upsert:false,contentType:"image/jpeg"});
-    if(uploadError)throw uploadError;
-    const image_url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
-    const {error}=await supabase.from("pets").insert({name,variation,price,quantity:qty,image_path:path,image_url,archived:false});
-    if(error){await supabase.storage.from("pet-images").remove([path]);throw error;}added++;
+    const batchKey=norm(name)+"|"+norm(variation);
+    const created=createdInBatch.get(batchKey);
+    if(created){
+     const {data:latest,error:readError}=await supabase.from("pets").select("quantity").eq("id",created.id).single();
+     if(readError)throw readError;
+     const {error}=await supabase.from("pets").update({quantity:Number(latest.quantity||0)+qty}).eq("id",created.id);
+     if(error)throw error;updated++;
+    }else{
+     const price=Number(tile.price.value);if(!Number.isFinite(price)||price<0)throw new Error("Informe um preço válido para o pet novo do recorte "+tile.index+".");
+     const blob=await tile.blobPromise;if(!blob)throw new Error("Não foi possível gerar a imagem do recorte "+tile.index+".");
+     const path=user.id+"/"+crypto.randomUUID()+".jpg";
+     const {error:uploadError}=await supabase.storage.from("pet-images").upload(path,blob,{upsert:false,contentType:"image/jpeg"});
+     if(uploadError)throw uploadError;
+     const image_url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
+     const {data:inserted,error}=await supabase.from("pets").insert({name,variation,price,quantity:qty,image_path:path,image_url,archived:false}).select("id").single();
+     if(error){await supabase.storage.from("pet-images").remove([path]);throw error;}
+     createdInBatch.set(batchKey,{id:inserted.id});added++;
+    }
    }
   }
   message.textContent="Importação concluída: "+added+" pets novos, "+updated+" estoques atualizados e "+skipped+" recortes ignorados. Confira o inventário e toque em Salvar e publicar quando estiver tudo certo.";
