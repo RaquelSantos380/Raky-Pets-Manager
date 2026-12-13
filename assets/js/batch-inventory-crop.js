@@ -1,7 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 
-const tab=document.createElement("button");
-tab.type="button";tab.id="show-batch-button";tab.className="button-secondary";tab.textContent="📥 Importar inventário";
+const tab=document.querySelector("#show-batch-button");
 const nav=document.querySelector(".admin-tabs");
 const inventory=document.querySelector("#inventory-view");
 const orders=document.querySelector("#orders-view");
@@ -22,7 +21,7 @@ section.innerHTML=`
  <div id="batch-results" class="batch-results"></div>
  <div id="batch-import-actions" hidden><p class="muted" id="batch-summary"></p><button id="batch-import" type="button">Importar pets selecionados</button></div>
 `;
-dashboard.append(section);nav.append(tab);
+dashboard.append(section);
 const $=s=>section.querySelector(s);
 const cropWrap=$("#batch-crop-wrap"),source=$("#batch-source"),results=$("#batch-results"),message=$("#batch-status");
 let cropper=null,tiles=[],existingPets=[],currentUser=null;
