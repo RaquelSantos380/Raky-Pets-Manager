@@ -70,7 +70,7 @@ $("#batch-split").addEventListener("click",()=>{
   const blobPromise=new Promise(resolve=>tileCanvas.toBlob(resolve,"image/jpeg",.9));
   const number=document.createElement("strong");number.textContent="Pet "+String(index).padStart(2,"0");
   const name=document.createElement("input");name.placeholder="Nome do pet";name.maxLength=100;
-  const variation=document.createElement("input");variation.placeholder="Variação (ex.: NFR)";variation.value="Normal";variation.maxLength=30;
+  const variation=document.createElement("input");variation.placeholder="Variação (ex.: NFR)";variation.value="";variation.maxLength=30;
   const price=document.createElement("input");price.type="number";price.min="0";price.step=".01";price.placeholder="Preço (somente pet novo)";
   const quantity=document.createElement("input");quantity.type="number";quantity.min="1";quantity.step="1";quantity.value="1";quantity.title="Quantidade que está entrando no estoque";
   const target=document.createElement("select");target.innerHTML='<option value="new">Cadastrar como novo pet</option>';
@@ -79,7 +79,7 @@ $("#batch-split").addEventListener("click",()=>{
   const record={index,blobPromise,name,variation,price,quantity,target,skip,hint,skiped:false,el:tileEl};
   tiles.push(record);
   name.addEventListener("input",()=>updateMatch(record));variation.addEventListener("input",()=>updateMatch(record));
-  target.addEventListener("change",()=>{const selected=existingPets.find(p=>p.id===target.value);if(selected){name.value=selected.name;variation.value=selected.variation||"Normal";hint.textContent="Será somado ao estoque atual ("+selected.quantity+").";}});
+  target.addEventListener("change",()=>{const selected=existingPets.find(p=>p.id===target.value);if(selected){name.value=selected.name;variation.value=selected.variation&&selected.variation!=="Normal"?selected.variation:"";hint.textContent="Será somado ao estoque atual ("+selected.quantity+").";}});
   skip.addEventListener("click",()=>{record.skiped=!record.skiped;tileEl.classList.toggle("batch-skipped",record.skiped);skip.textContent=record.skiped?"Desfazer":"Ignorar quadradinho";});
   tileEl.append(number,preview,name,variation,target,quantity,price,skip,hint);results.append(tileEl);
  }
