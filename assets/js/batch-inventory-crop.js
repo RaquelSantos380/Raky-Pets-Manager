@@ -35,7 +35,7 @@ async function loadExistingPets(){
  currentUser=user;
  const {data,error}=await supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
  if(error||!data){message.textContent="Não foi possível confirmar sua permissão de administradora.";return;}
- const {data:pets,error:petError}=await supabase.from("pets").select("id,name,variation,quantity,price").eq("archived",false);
+ const {data:pets,error:petError}=await supabase.from("pets").select("id,name,variation,quantity,price,archived");
  if(petError){message.textContent="Não foi possível consultar o estoque atual: "+petError.message;return;}
  existingPets=pets||[];
 }
