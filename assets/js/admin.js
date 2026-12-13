@@ -167,7 +167,7 @@ function addField(formEl,labelText,name,value,type="text"){
  if(name==="quantity"){input.min="0";input.step="1";}
  label.append(input);formEl.append(label);return input;
 }
-function openEditor(pet=null, initialFile=null){
+function openEditor(pet=null, initialFile=null, preCropped=false){
  closeEditor();
  const overlay=node("div","editor-overlay");overlay.id="pet-editor";
  const panel=node("section","editor-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
@@ -176,7 +176,7 @@ function openEditor(pet=null, initialFile=null){
  const imageLabel=node("label","","Foto do pet"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
  const preview=node("img","editor-preview");preview.alt="Prévia da foto";preview.hidden=true;
  if(pet?.image_url){preview.src=pet.image_url;preview.hidden=false;}editor.append(preview);
- let croppedBlob=null,selectedFile=initialFile;
+ let croppedBlob=preCropped?initialFile:null,selectedFile=initialFile;
  const details=node("div","pet-editor-details");
  const name=addField(details,"Nome do pet","name",pet?.name||"");
  const variation=addField(details,"Variação (T aparece na categoria Outros)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR, T...";
@@ -206,7 +206,7 @@ function openEditor(pet=null, initialFile=null){
   cropperInstance=new window.Cropper(cropImage,{viewMode:1,dragMode:"move",aspectRatio:1,autoCropArea:.9,responsive:true,background:false});
   okCrop.addEventListener("click",()=>{okCrop.disabled=true;cropperInstance.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(blob=>{if(!blob){hint.textContent="Não foi possível cortar a foto.";okCrop.disabled=false;return;}croppedBlob=blob;preview.src=URL.createObjectURL(blob);hint.textContent="Corte confirmado! Agora preencha os dados do pet.";details.hidden=false;clean();},"image/jpeg",.9);});
  });
- if(initialFile){const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto selecionada! Toque em Cortar foto para continuar.";};reader.readAsDataURL(initialFile);}
+ if(initialFile){const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=!preCropped;hint.textContent=preCropped?"Recorte pronto! Preencha os dados do pet.":"Foto selecionada! Toque em Cortar foto para continuar.";details.hidden=!!preCropped;};reader.readAsDataURL(initialFile);}
  const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),save=node("button","","Salvar rascunho");
  cancel.type="button";save.type="submit";cancel.addEventListener("click",closeEditor);actions.append(cancel,save);editor.append(details,hint,actions);
  editor.addEventListener("submit",async e=>{
@@ -236,6 +236,8 @@ function openEditor(pet=null, initialFile=null){
  panel.append(editor);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)closeEditor();});
  document.body.append(overlay);name.focus();
 }
+
+document.addEventListener("raky-open-cropped-pet",event=>{if(event.detail?.file)openEditor(null,event.detail.file,true);});
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
