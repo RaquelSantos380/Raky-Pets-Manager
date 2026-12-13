@@ -328,17 +328,26 @@ async function loadOrders(){
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
   select.value=order.status;
+  const isFinalizedOrder=completedStatuses.includes(order.status);
+  select.disabled=isFinalizedOrder;
+  if(isFinalizedOrder)select.title="Pedidos entregues ou cancelados não podem ser reabertos pelo painel.";
   select.addEventListener("change",async()=>{
-   const nextStatus=select.value;select.disabled=true;let updateError=null;
-   if(nextStatus==="delivered"&&order.status!=="delivered"){
+   const nextStatus=select.value;
+   if(completedStatuses.includes(order.status)){
+    select.value=order.status;
+    ordersStatus.textContent="Este pedido já foi finalizado e não pode ser reaberto pelo painel.";
+    return;
+   }
+   if(nextStatus===order.status)return;
+   select.disabled=true;let updateError=null;
+   if(nextStatus==="delivered"){
     const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;
-   }else if(nextStatus==="cancelled"&&order.status!=="cancelled"){
+   }else if(nextStatus==="cancelled"){
     const {error}=await supabase.rpc("admin_cancel_public_order",{p_order_id:order.id});updateError=error;
    }else{
     const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;
    }
-   select.disabled=false;
-   if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;}
+   if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;select.disabled=false;}
    else{
     order.status=nextStatus;card.classList.toggle("order-completed",order.status==="delivered");
     ordersStatus.textContent=nextStatus==="delivered"?"Pedido entregue! As quantidades de todos os pets foram descontadas do estoque.":nextStatus==="cancelled"?"Pedido cancelado. O estoque foi devolvido.":"Status do pedido "+order.order_code+" atualizado.";
