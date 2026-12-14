@@ -243,55 +243,64 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  closeEditor();
  const overlay=node("div","editor-overlay");overlay.id="pet-grid-editor";
  const panel=node("section","editor-panel");
- panel.append(node("p","eyebrow","CADASTRO DE INVENTÁRIO"),node("h2","","Preencha os dados dos pets"));
- panel.append(node("p","muted","Cada imagem tem seu próprio cadastro. Preencha e salve somente os pets que deseja adicionar ao estoque. Os demais podem ficar sem salvar."));
+ panel.append(node("p","eyebrow","CADASTRO DE INVENTÁRIO"),node("h2","","Preencha os dados dos itens"));
+ panel.append(node("p","muted","Escolha a categoria dos recortes. Cada imagem tem seu próprio cadastro e botão Salvar."));
+ const categoryWrap=document.createElement("label");categoryWrap.className="crop-category-select";
+ categoryWrap.append(document.createTextNode("Categoria dos itens "));
+ const category=document.createElement("select");
+ const categories=[
+  {value:"pets",label:"Pets",variation:"",price:""},
+  {value:"clothing",label:"Roupas",variation:"P",price:"0.09"},
+  {value:"toys",label:"Brinquedos",variation:"B",price:"0.49"},
+  {value:"vehicles",label:"Veículos",variation:"V",price:"0.49"},
+  {value:"stickers",label:"Figurinhas",variation:"G",price:"0.03"}
+ ];
+ categories.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;category.append(option);});
+ categoryWrap.append(category);panel.append(categoryWrap);
  const grid=node("div","crop-grid-entry-list");
- const hint=node("p","notice","Salve cada pet separadamente. Nada será adicionado automaticamente.");
+ const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
+ const entries=[];
+ function applyCategory(entry,value){
+  const item=categories.find(c=>c.value===value)||categories[0];
+  entry.variation.value=item.variation;
+  entry.variation.disabled=Boolean(item.variation);
+  entry.variation.placeholder=item.variation?"Variação definida pela categoria":"Ex.: M, MR, FR, R, F, NFR (opcional)";
+  entry.price.value=item.price;
+ }
  files.forEach((file,index)=>{
   const card=node("article","crop-grid-entry");
-  const preview=node("img","crop-grid-entry-image");preview.src=URL.createObjectURL(file);preview.alt="Pet "+(index+1);
-  const heading=node("strong","","Pet "+(index+1));
+  const preview=node("img","crop-grid-entry-image");preview.src=URL.createObjectURL(file);preview.alt="Item "+(index+1);
+  const heading=node("strong","","Item "+(index+1));
   const name=addField(card,"Nome","name","","text");
   const variation=addField(card,"Variação","variation","","text");
   const price=addField(card,"Valor (R$)","price","","text");
   const quantity=addField(card,"Quantidade","quantity","1","number");
   const save=node("button","","Salvar");save.type="button";
   const cardStatus=node("small","muted","");
-  card.prepend(heading,preview);
-  card.append(save,cardStatus);
-  grid.append(card);
+  card.prepend(heading,preview);card.append(save,cardStatus);grid.append(card);
+  const entry={card,file,name,variation,price,quantity,save,cardStatus};entries.push(entry);
+  applyCategory(entry,category.value);
   save.addEventListener("click",async()=>{
    const nm=name.value.trim();
-   const pr=Number(price.value.trim().replace(/\s/g,"").replace(",","."));
+   const pr=Number(price.value.trim().replace(/\\s/g,"").replace(",", "."));
    const qt=Number(quantity.value);
-   if(!nm||!Number.isFinite(pr)||pr<0||!Number.isInteger(qt)||qt<0){
-    cardStatus.textContent="Confira nome, valor e quantidade.";return;
-   }
+   if(!nm||price.value.trim()===""||!Number.isFinite(pr)||pr<0||!Number.isInteger(qt)||qt<0){cardStatus.textContent="Confira nome, valor e quantidade.";return;}
    save.disabled=true;cardStatus.textContent="Salvando...";
-   let image_path=null;
    try{
     const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-    image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+    const image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,file,{upsert:false,contentType:file.type});
     if(upErr)throw upErr;
     const image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
-    const {error}=await supabase.from("pets").insert({
-     name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,
-     image_path,image_url,archived:false,created_by:currentUser.id
-    });
+    const {error}=await supabase.from("pets").insert({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false,created_by:currentUser.id});
     if(error)throw error;
-    cardStatus.textContent="Salvo no estoque!";
-    save.textContent="Salvo ✓";
-    cardStatus.classList.add("success");
+    cardStatus.textContent="Salvo no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
     name.disabled=true;variation.disabled=true;price.disabled=true;quantity.disabled=true;
-    await loadPets();
-    status.textContent=nm+" adicionado ao estoque.";
-   }catch(error){
-    cardStatus.textContent="Erro ao salvar: "+error.message;
-    save.disabled=false;
-   }
+    await loadPets();status.textContent=nm+" adicionado ao estoque.";
+   }catch(error){cardStatus.textContent="Erro ao salvar: "+error.message;save.disabled=false;}
   });
  });
+ category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled)applyCategory(entry,category.value);}));
  const actions=node("div","editor-actions");
  const close=node("button","button-secondary","Fechar");close.type="button";close.addEventListener("click",()=>overlay.remove());
  actions.append(close);panel.append(grid,hint,actions);overlay.append(panel);
