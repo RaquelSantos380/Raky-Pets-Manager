@@ -368,6 +368,7 @@ function render() {
       NFR: ["NFR"],
       N: ["N", "NF", "NR"],
       R: ["R"],
+      P: ["P"],
       F: ["F"],
       FR: ["FR"],
       B: ["B"],
