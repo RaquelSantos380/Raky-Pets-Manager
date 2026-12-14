@@ -63,6 +63,7 @@ $("#crop-grid-split").addEventListener("click",async()=>{
  const normalized={x:crop.x/source.naturalWidth,y:crop.y/source.naturalHeight,width:crop.width/source.naturalWidth,height:crop.height/source.naturalHeight};
  const results=$("#crop-grid-results");
  results.replaceChildren();
+ const croppedFiles=[];
  $("#crop-grid-split").disabled=true;
  try{
   let total=0;
@@ -81,17 +82,16 @@ $("#crop-grid-split").addEventListener("click",async()=>{
     tileCanvas.getContext("2d").drawImage(gridCanvas,col*300,row*300,300,300,0,0,300,300);
     const blob=await new Promise(resolve=>tileCanvas.toBlob(resolve,"image/jpeg",.92));
     if(!blob)continue;
-    const petNumber=total+1;
     const file=new File([blob],"foto-"+(photoIndex+1)+"-pet-"+String(row*cols+col+1).padStart(2,"0")+".jpg",{type:"image/jpeg"});
+    croppedFiles.push(file);
     const tile=document.createElement("article");tile.className="crop-grid-card";
     const preview=document.createElement("img");preview.alt="Pet recortado";preview.src=URL.createObjectURL(blob);
     const caption=document.createElement("small");caption.textContent="Foto "+(photoIndex+1)+" · Pet "+(row*cols+col+1);
-    const button=document.createElement("button");button.type="button";button.textContent="Usar imagem";
-    button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("raky-open-cropped-pet",{detail:{file}})));
-    tile.append(preview,caption,button);results.append(tile);total++;
+    tile.append(preview,caption);results.append(tile);total++;
    }
   }
-  $("#crop-grid-status").textContent="Pronto! "+total+" quadradinhos recortados ("+cols+" × "+rows+" em cada uma das "+files.length+" fotos). Todos têm o mesmo tamanho. Use cada imagem para preencher os dados do pet; nada entra no estoque até você salvar.";
+  $("#crop-grid-status").textContent="Pronto! "+total+" quadradinhos recortados. Preencha os dados de todos abaixo e salve de uma vez.";
+  document.dispatchEvent(new CustomEvent("raky-open-cropped-grid",{detail:{files:croppedFiles}}));
  }catch(error){
   console.error(error);
   $("#crop-grid-status").textContent="Não foi possível recortar todas as fotos. Confira se os arquivos são imagens válidas e tente novamente.";
