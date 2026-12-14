@@ -360,6 +360,8 @@ function render() {
       R: ["R"],
       F: ["F"],
       FR: ["FR"],
+      B: ["B"],
+      V: ["V"],
       normal: ["", "NORMAL"],
       outros: ["T"]
     };
