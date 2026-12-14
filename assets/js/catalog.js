@@ -379,7 +379,8 @@ function render() {
       outros: ["T"]
     };
     const matchesVariation = !variation.value ||
-      (variationGroups[variation.value] || []).includes(petVariation);
+      (variation.value === "pets" ? !["P", "B", "V", "G"].includes(petVariation) :
+       (variationGroups[variation.value] || []).includes(petVariation));
     return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
   });
 
