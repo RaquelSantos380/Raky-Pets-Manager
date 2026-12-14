@@ -5,7 +5,7 @@ const requestButton=document.querySelector(".request-pet-button");
 if(requestButton&&isSupabaseConfigured){
  const trigger=document.createElement("button");
  trigger.type="button";trigger.className="sell-pet-header-link";
- trigger.textContent="♡ Vender meu pet para a Raky Pets";
+ trigger.textContent="💚 Quer vender seu pet do Adopt Me?";
  requestButton.insertAdjacentElement("afterend",trigger);
  const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
