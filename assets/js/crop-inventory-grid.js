@@ -7,35 +7,21 @@ section.id="crop-inventory-view";
 section.hidden=true;
 section.innerHTML=`
  <div class="orders-heading"><div><p class="eyebrow">RECORTE DE INVENTÁRIO</p><h2>✂️ Recortar imagens</h2></div></div>
- <p class="muted">Selecione todas as capturas do inventário. Como elas seguem o mesmo padrão, ajuste a grade uma única vez na primeira foto e o mesmo recorte será aplicado a todas. Cada captura gera 12 quadradinhos iguais (4 colunas × 3 linhas).</p>
+ <p class="muted">Selecione uma ou várias capturas do inventário. O sistema já conhece a posição da grade: ao tocar em Recortar automaticamente, separa os 12 quadradinhos de cada foto, sem precisar alinhar nada.</p>
  <label>Fotos do inventário<input id="crop-grid-files-input" type="file" accept="image/*" multiple></label>
  <div id="crop-grid-file-list" class="crop-grid-files"></div>
- <div class="crop-grid-controls">
-  <label>Colunas<input id="crop-grid-cols" type="number" min="1" max="12" value="4"></label>
-  <label>Linhas<input id="crop-grid-rows" type="number" min="1" max="12" value="3"></label>
- </div>
- <div id="crop-grid-editor" hidden><img id="crop-grid-source" class="crop-grid-source" alt="Primeira captura do inventário"><button id="crop-grid-split" type="button">Recortar todas as fotos</button></div>
+ <button id="crop-grid-split" type="button" disabled>Recortar automaticamente</button>
  <p id="crop-grid-status" class="notice" role="status">Escolha as fotos para começar.</p>
  <div id="crop-grid-results" class="crop-grid-preview"></div>
 `;
 dashboard.append(section);
 const $=selector=>section.querySelector(selector);
-let cropper=null,files=[];
+let files=[];
 function show(){inventory.hidden=true;orders.hidden=true;section.hidden=false;tab.classList.remove("button-secondary");document.querySelector("#show-inventory-button").classList.add("button-secondary");document.querySelector("#show-orders-button").classList.add("button-secondary");document.querySelector("#admin-history-button").classList.add("button-secondary");}
 tab.addEventListener("click",show);
 document.querySelector("#show-inventory-button").addEventListener("click",()=>{section.hidden=true;tab.classList.add("button-secondary");});
 document.querySelector("#show-orders-button").addEventListener("click",()=>{section.hidden=true;tab.classList.add("button-secondary");});
 document.querySelector("#admin-history-button").addEventListener("click",()=>{section.hidden=true;tab.classList.add("button-secondary");});
-function loadFirstFile(){
- if(cropper){cropper.destroy();cropper=null;}
- const image=$("#crop-grid-source");
- image.src=URL.createObjectURL(files[0]);
- $("#crop-grid-editor").hidden=false;
- image.onload=()=>{
-  const cols=Math.max(1,Number($("#crop-grid-cols").value)||4),rows=Math.max(1,Number($("#crop-grid-rows").value)||3);
-  cropper=new window.Cropper(image,{viewMode:1,dragMode:"crop",aspectRatio:cols/rows,autoCropArea:.85,responsive:true,background:false,zoomable:true,rotatable:false,scalable:false});
- };
-}
 function showFileNames(){
  const list=$("#crop-grid-file-list");list.replaceChildren();
  files.forEach((file,index)=>{
@@ -48,19 +34,16 @@ function showFileNames(){
 $("#crop-grid-files-input").addEventListener("change",event=>{
  files=Array.from(event.target.files||[]).filter(file=>file.type.startsWith("image/"));
  $("#crop-grid-results").replaceChildren();
- if(!files.length){$("#crop-grid-editor").hidden=true;$("#crop-grid-status").textContent="Nenhuma imagem válida selecionada.";return;}
- showFileNames();loadFirstFile();
- $("#crop-grid-status").textContent=files.length+" foto(s) selecionada(s). Ajuste a grade na primeira foto; ela será usada em todas.";
+ $("#crop-grid-split").disabled=!files.length;
+ if(!files.length){$("#crop-grid-status").textContent="Nenhuma imagem válida selecionada.";return;}
+ showFileNames();
+ $("#crop-grid-status").textContent=files.length+" foto(s) selecionada(s). O recorte fixo de 4 × 3 já está pronto.";
 });
-$("#crop-grid-cols").addEventListener("change",()=>{if(files.length)loadFirstFile();});
-$("#crop-grid-rows").addEventListener("change",()=>{if(files.length)loadFirstFile();});
 $("#crop-grid-split").addEventListener("click",async()=>{
- if(!cropper||!files.length)return;
- const cols=Math.max(1,Math.min(12,Number($("#crop-grid-cols").value)||4));
- const rows=Math.max(1,Math.min(12,Number($("#crop-grid-rows").value)||3));
- const crop=cropper.getData(true);
- const source=$("#crop-grid-source");
- const normalized={x:crop.x/source.naturalWidth,y:crop.y/source.naturalHeight,width:crop.width/source.naturalWidth,height:crop.height/source.naturalHeight};
+ if(!files.length)return;
+ const cols=4,rows=3;
+ // Área fixa da grade, normalizada a partir da captura de referência enviada pela usuária.
+ const normalized={x:0.378,y:0.256,width:0.380,height:0.568};
  const results=$("#crop-grid-results");
  results.replaceChildren();
  const croppedFiles=[];
@@ -90,7 +73,7 @@ $("#crop-grid-split").addEventListener("click",async()=>{
     tile.append(preview,caption);results.append(tile);total++;
    }
   }
-  $("#crop-grid-status").textContent="Pronto! "+total+" quadradinhos recortados. Preencha os dados de todos abaixo e salve de uma vez.";
+  $("#crop-grid-status").textContent="Pronto! "+total+" quadradinhos recortados automaticamente (12 por foto). Preencha e salve individualmente os pets que deseja adicionar.";
   document.dispatchEvent(new CustomEvent("raky-open-cropped-grid",{detail:{files:croppedFiles}}));
  }catch(error){
   console.error(error);
