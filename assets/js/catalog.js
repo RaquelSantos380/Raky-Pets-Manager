@@ -128,13 +128,14 @@ document.body.append(cartBar);
 
 function displayVariation(value) {
   const code = (value || "Normal").trim().toUpperCase();
-  if (["T","B","V","R"].includes(code)) return "";
+  if (["T","B","V","P","R"].includes(code)) return "";
   return code === "NORMAL" ? "" : (value || "").trim();
 }
 function variationBadge(value) {
   const code = (value || "").trim().toUpperCase();
   const badges = {
-    R: { label: "Roupa", className: "badge-clothing" },
+    P: { label: "Roupa", className: "badge-clothing" },
+    R: { label: "Pet montável", className: "badge-mountable" },
     B: { label: "Brinquedo", className: "badge-toy" },
     V: { label: "Veículo", className: "badge-vehicle" },
     T: { label: "Pet pequeno", className: "badge-small-pet" }
