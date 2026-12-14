@@ -128,7 +128,12 @@ document.body.append(cartBar);
 
 function displayVariation(value) {
   const normalized = (value || "Normal").trim();
-  return normalized.toUpperCase() === "T" ? "" : normalized;
+  const code = normalized.toUpperCase();
+  if (code === "T") return "";
+  if (code === "B") return "Brinquedo";
+  if (code === "V") return "Veículo";
+  if (code === "R") return "Roupa";
+  return normalized;
 }
 function money(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
