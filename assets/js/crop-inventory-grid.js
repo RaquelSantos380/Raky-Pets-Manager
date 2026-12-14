@@ -6,8 +6,8 @@ const section=document.createElement("section");
 section.id="crop-inventory-view";
 section.hidden=true;
 section.innerHTML=`
- <div class="orders-heading"><div><p class="eyebrow">RECORTE DE INVENTÁRIO</p><h2>✂️ Cortar inventário</h2></div></div>
- <p class="muted">Selecione uma ou várias capturas do inventário. Escolha uma imagem, ajuste a área para cobrir a grade e recorte todos os quadradinhos de uma vez. Depois, cadastre cada pet manualmente, um por um.</p>
+ <div class="orders-heading"><div><p class="eyebrow">RECORTE DE INVENTÁRIO</p><h2>✂️ Recortar imagens</h2></div></div>
+ <p class="muted">Selecione uma ou várias capturas do inventário. Escolha uma imagem, ajuste a área para cobrir a grade e recorte todos os quadradinhos de uma vez. Depois, use cada imagem recortada no cadastro e preencha os dados manualmente.</p>
  <label>Fotos do inventário<input id="crop-grid-files-input" type="file" accept="image/*" multiple></label>
  <div id="crop-grid-file-list" class="crop-grid-files"></div>
  <div class="crop-grid-controls">
@@ -70,7 +70,7 @@ $("#crop-grid-split").addEventListener("click",()=>{
    if(!blob)return;
    const file=new File([blob],"pet-recortado.jpg",{type:"image/jpeg"});
    preview.src=URL.createObjectURL(blob);
-   const button=document.createElement("button");button.type="button";button.textContent="Cadastrar este pet";
+   const button=document.createElement("button");button.type="button";button.textContent="Usar imagem";
    button.addEventListener("click",()=>{
     document.dispatchEvent(new CustomEvent("raky-open-cropped-pet",{detail:{file}}));
    });
@@ -78,5 +78,5 @@ $("#crop-grid-split").addEventListener("click",()=>{
   },"image/jpeg",.92);
   results.append(tile);
  }
- $("#crop-grid-status").textContent="Quadradinhos recortados! Escolha 'Cadastrar este pet' em cada imagem e preencha os dados manualmente. Nada foi adicionado ao estoque ainda.";
+ $("#crop-grid-status").textContent="Quadradinhos recortados! Toque em Usar imagem em cada quadradinho para preencher nome, variação e demais dados. Nada é adicionado ao estoque até você salvar.";
 });
