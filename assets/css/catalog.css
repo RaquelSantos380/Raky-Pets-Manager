@@ -427,3 +427,11 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .site-header>.sell-pet-header-link{display:inline-flex!important;align-items:center;justify-content:center;flex:0 1 auto!important;width:auto!important;max-width:calc(100% - 110px)!important;margin:0 0 0 auto!important;padding:7px 10px!important;border:0!important;border-radius:999px!important;background:#668568!important;color:#fff!important;font-size:.68rem!important;line-height:1.15!important;white-space:nowrap!important;box-shadow:0 3px 9px #46664a20!important}
 .site-header>.sell-pet-header-link:hover{background:#4f7354!important;color:#fff!important}
 @media(max-width:600px){.site-header{gap:6px!important;padding-left:9px!important;padding-right:9px!important}.site-header>.sell-pet-header-link{max-width:calc(100% - 100px)!important;padding:6px 8px!important;font-size:.61rem!important}}
+
+/* Etiquetas suaves de categoria no canto superior direito das fotos */
+.pet-image-wrap{position:relative}
+.pet-category-badge{position:absolute;top:9px;right:9px;z-index:1;padding:5px 9px;border-radius:999px;font-size:.68rem;font-weight:800;line-height:1.1;letter-spacing:.01em;box-shadow:0 2px 8px #26352b12;backdrop-filter:blur(6px)}
+.pet-category-badge.badge-clothing{background:#e4f2ff;color:#5488b8}
+.pet-category-badge.badge-toy{background:#ffe8e8;color:#d66f78}
+.pet-category-badge.badge-small-pet{background:#e6f4e8;color:#679b72}
+.pet-category-badge.badge-vehicle{background:#fff3d8;color:#b58b3f}
