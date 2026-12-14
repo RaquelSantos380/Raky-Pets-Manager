@@ -179,18 +179,18 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  let croppedBlob=preCropped?initialFile:null,selectedFile=initialFile;
  const details=node("div","pet-editor-details");
  const name=addField(details,"Nome do pet","name",pet?.name||"");
- const variation=addField(details,"Variação (T aparece na categoria Outros)","variation",pet?.variation==="Normal"?"":(pet?.variation||""));variation.placeholder="Ex.: NFR, MFR, FR, T...";
+ const variation=addField(details,"Variação","variation",pet?.variation==="Normal"?"":(pet?.variation||""));
  const price=addField(details,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
  const quantity=addField(details,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
- if(!pet)details.hidden=true;
- const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;editor.append(cropButton);
- const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Primeiro selecione e recorte a foto. Depois preencha os dados do pet.");
+ details.hidden=false;
+ const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;if(!preCropped)editor.append(cropButton);
+ const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Foto opcional. Preencha os dados e, se quiser, adicione uma imagem.");
  file.addEventListener("change",()=>{
   cropButton.disabled=true;croppedBlob=null;
   const selected=file.files?.[0];if(!selected)return;selectedFile=selected;
   if(!selected.type.startsWith("image/")){hint.textContent="Escolha um arquivo de imagem.";file.value="";return;}
   const reader=new FileReader();
-  reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto carregada. Toque em Cortar foto para ajustar."};
+  reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto carregada. Se quiser, você pode cortar antes de salvar."};
   reader.readAsDataURL(selected);
  });
  cropButton.addEventListener("click",()=>{
@@ -206,7 +206,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
   cropperInstance=new window.Cropper(cropImage,{viewMode:1,dragMode:"move",aspectRatio:1,autoCropArea:.9,responsive:true,background:false});
   okCrop.addEventListener("click",()=>{okCrop.disabled=true;cropperInstance.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(blob=>{if(!blob){hint.textContent="Não foi possível cortar a foto.";okCrop.disabled=false;return;}croppedBlob=blob;preview.src=URL.createObjectURL(blob);hint.textContent="Corte confirmado! Agora preencha os dados do pet.";details.hidden=false;clean();},"image/jpeg",.9);});
  });
- if(initialFile){const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=!preCropped;hint.textContent=preCropped?"Recorte pronto! Preencha os dados do pet.":"Foto selecionada! Toque em Cortar foto para continuar.";details.hidden=!!preCropped;};reader.readAsDataURL(initialFile);}
+ if(initialFile){const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=!preCropped;hint.textContent=preCropped?"Imagem recortada pronta! Preencha os dados do pet.":"Foto selecionada. O corte é opcional.";details.hidden=false;};reader.readAsDataURL(initialFile);}
  const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),save=node("button","","Salvar rascunho");
  cancel.type="button";save.type="submit";cancel.addEventListener("click",closeEditor);actions.append(cancel,save);editor.append(details,hint,actions);
  editor.addEventListener("submit",async e=>{
@@ -219,7 +219,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
   try{
    let image_path=pet?.image_path||null,image_url=pet?.image_url||null;
    if(selectedFile){
-    if(!pet&&!croppedBlob)throw new Error("Selecione e recorte a foto antes de continuar.");
+    
     const f=croppedBlob?new File([croppedBlob],"pet-cortado.jpg",{type:"image/jpeg"}):selectedFile;if(!f.type.startsWith("image/"))throw new Error("Selecione um arquivo de imagem.");
     const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
     image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
