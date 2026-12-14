@@ -127,13 +127,19 @@ cartBar.addEventListener("click", openCart);
 document.body.append(cartBar);
 
 function displayVariation(value) {
-  const normalized = (value || "Normal").trim();
-  const code = normalized.toUpperCase();
-  if (code === "T") return "";
-  if (code === "B") return "Brinquedo";
-  if (code === "V") return "Veículo";
-  if (code === "R") return "Roupa";
-  return normalized;
+  const code = (value || "Normal").trim().toUpperCase();
+  if (["T","B","V","R"].includes(code)) return "";
+  return code === "NORMAL" ? "" : (value || "").trim();
+}
+function variationBadge(value) {
+  const code = (value || "").trim().toUpperCase();
+  const badges = {
+    R: { label: "Roupa", className: "badge-clothing" },
+    B: { label: "Brinquedo", className: "badge-toy" },
+    V: { label: "Veículo", className: "badge-vehicle" },
+    T: { label: "Pet pequeno", className: "badge-small-pet" }
+  };
+  return badges[code] || null;
 }
 function money(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
@@ -405,6 +411,13 @@ function render() {
     img.loading = "lazy";
     img.addEventListener("error", () => { img.hidden = true; });
     imageWrap.append(img);
+    const badgeInfo = variationBadge(pet.variation);
+    if (badgeInfo) {
+      const badge = document.createElement("span");
+      badge.className = "pet-category-badge " + badgeInfo.className;
+      badge.textContent = badgeInfo.label;
+      imageWrap.append(badge);
+    }
 
     const info = document.createElement("div");
     info.className = "pet-info";
