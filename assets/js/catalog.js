@@ -135,12 +135,10 @@ function variationBadge(value) {
   const code = (value || "").trim().toUpperCase();
   const badges = {
     P: { label: "Roupa", className: "badge-clothing" },
-    R: { label: "Pet", className: "badge-pet" },
     B: { label: "Brinquedo", className: "badge-toy" },
-    V: { label: "Veículo", className: "badge-vehicle" },
-    T: { label: "Pet pequeno", className: "badge-small-pet" }
+    V: { label: "Veículo", className: "badge-vehicle" }
   };
-  return badges[code] || null;
+  return badges[code] || { label: "Pet", className: "badge-pet" };
 }
 function money(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
