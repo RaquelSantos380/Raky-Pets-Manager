@@ -432,7 +432,7 @@ function render() {
     const variationText = document.createElement("span");
     variationText.className = "pet-variation";
     variationText.textContent = displayVariation(pet.variation);
-    if (variationText.textContent) titleLine.append(variationText, name);
+    if (variationText.textContent) titleLine.append(name, variationText);
     else titleLine.append(name);
     const bottom = document.createElement("div");
     bottom.className = "pet-bottom";
