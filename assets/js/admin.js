@@ -253,7 +253,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   {value:"clothing",label:"Roupas",variation:"P",price:"0.09"},
   {value:"toys",label:"Brinquedos",variation:"B",price:"0.49"},
   {value:"vehicles",label:"Veículos",variation:"V",price:"0.49"},
-  {value:"stickers",label:"Figurinhas",variation:"G",price:"0.03"}
+  {value:"stickers",label:"Figurinhas",variation:"G",price:"0.03"},
+  {value:"food",label:"Comidas",variation:"C",price:""},
+  {value:"strollers",label:"Carrinhos",variation:"S",price:""}
  ];
  categories.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;category.append(option);});
  categoryWrap.append(category);panel.append(categoryWrap);
