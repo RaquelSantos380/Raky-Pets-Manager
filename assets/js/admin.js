@@ -263,7 +263,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  batchPriceWrap.append(batchPrice);
  const batchPriceHint=node("small","muted","Digite um valor para preencher todos os itens ainda não salvos. Você pode ajustar um item individualmente depois.");
  panel.append(batchPriceWrap,batchPriceHint);
- const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~1155 MB uma vez)");recognizeButton.type="button";
+ const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~155 MB uma vez)");recognizeButton.type="button";
  const recognizeHint=node("small","muted","Modelo gratuito no navegador. O primeiro uso baixa cerca de 155 MB; as imagens não são enviadas para uma API.");
  const recognitionStatus=node("p","notice","Recorte primeiro e toque no botão para analisar os quadradinhos.");panel.append(recognizeButton,recognizeHint,recognitionStatus);
  const grid=node("div","crop-grid-entry-list");
@@ -385,6 +385,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      entry.suggestions.replaceChildren();
      if(result.error){entry.cardStatus.textContent=result.error;continue;}
      entry.suggestions.append(node("small","muted","Categoria provável: "+(labels[result.category]||result.category)+" · sugestões de nome:"));
+     if(result.variationSuggestion==="mega"){const mega=node("button","button-secondary crop-recognition-choice","Variação possível: Mega Neon");mega.type="button";mega.addEventListener("click",()=>{entry.variation.value="M";entry.cardStatus.textContent="Mega Neon selecionado como sugestão · confira antes de salvar.";});entry.suggestions.append(mega);}
      for(const suggestion of result.suggestions||[]){
       const choice=node("button","button-secondary crop-recognition-choice",suggestion.name+" · "+Math.round(suggestion.score*100)+"%");
       choice.type="button";choice.addEventListener("click",()=>{entry.name.value=suggestion.name;entry.cardStatus.textContent="Sugestão selecionada · confira antes de salvar.";});
