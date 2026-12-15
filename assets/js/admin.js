@@ -326,21 +326,21 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     try{
      const bitmap=await createImageBitmap(entry.file);
      const badge=document.createElement("canvas");
-     badge.width=580;badge.height=260;
+     badge.width=550;badge.height=275;
      const ctx=badge.getContext("2d",{willReadFrequently:true});
      ctx.imageSmoothingEnabled=false;
-     ctx.drawImage(bitmap,0,0,Math.min(145,bitmap.width),Math.min(65,bitmap.height),0,0,badge.width,badge.height);
+     ctx.drawImage(bitmap,0,0,Math.min(110,bitmap.width),Math.min(55,bitmap.height),0,0,badge.width,badge.height);
      bitmap.close?.();
      const pixels=ctx.getImageData(0,0,badge.width,badge.height);
      for(let p=0;p<pixels.data.length;p+=4){
       const gray=.299*pixels.data[p]+.587*pixels.data[p+1]+.114*pixels.data[p+2];
-      const value=gray>175?255:0;
+      const value=gray>160?255:0;
       pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=value;
      }
      ctx.putImageData(pixels,0,0);
      const result=await worker.recognize(badge);
      const text=(result.data?.text||"").toLowerCase().replace(/[×]/g,"x").replace(/\\s+/g,"");
-     const match=text.match(/x(\\d{1,3})/);
+     const match=text.match(/^x(\\d{1,3})$/);
      if(match&&Number(match[1])>=1&&Number(match[1])<=999){
       if(!entry.quantity.dataset.userEdited)entry.quantity.value=match[1];
       entry.cardStatus.textContent="Quantidade reconhecida: "+match[1]+(entry.quantity.dataset.userEdited?" · você já editou":" · confira antes de salvar");
