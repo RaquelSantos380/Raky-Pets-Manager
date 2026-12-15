@@ -266,8 +266,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  const applyBatchPriceButton=node("button","button-secondary","Aplicar valor a todos");applyBatchPriceButton.type="button";
  const batchPriceHint=node("small","muted","Digite o valor e toque em Aplicar valor a todos. Você pode ajustar cada item individualmente depois.");
  panel.append(batchPriceWrap,applyBatchPriceButton,batchPriceHint);
- const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~155 MB uma vez)");recognizeButton.type="button";
- const recognizeHint=node("small","muted","Modelo gratuito no navegador. O primeiro uso baixa cerca de 155 MB; as imagens não são enviadas para uma API.");
+ const recognizeButton=node("button","button-secondary","🐾 Comparar com imagens de referência dos pets");recognizeButton.type="button";
+ const recognizeHint=node("small","muted","Comparação visual gratuita. As referências são carregadas uma vez e ficam em cache neste aparelho; suas imagens não são enviadas.");
  const recognitionStatus=node("p","notice","Recorte primeiro e toque no botão para analisar os quadradinhos.");panel.append(recognizeButton,recognizeHint,recognitionStatus);
  const grid=node("div","crop-grid-entry-list");
  const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
@@ -377,7 +377,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  recognizeButton.addEventListener("click",()=>{
   if(recognizeButton.disabled)return;
   recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
-  recognitionStatus.textContent="Carregando o modelo visual. No primeiro uso, o download é de aproximadamente 155 MB.";
+  recognitionStatus.textContent="Carregando as imagens de referência dos pets. Na primeira vez pode demorar; depois elas ficam em cache neste aparelho.";
   const worker=new Worker(new URL("./adoptme-recognition-worker.js",import.meta.url),{type:"module"});
   worker.onmessage=event=>{
    const data=event.data||{};
@@ -400,8 +400,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      }
      if(!(result.suggestions||[]).length)entry.cardStatus.textContent="Não encontrei sugestões para este item.";
     }
-    recognitionStatus.textContent="Análise concluída. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
-    recognizeButton.disabled=false;recognizeButton.textContent="✨ Reconhecer novamente";worker.terminate();
+    recognitionStatus.textContent="Comparação concluída com referências visuais. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
+    recognizeButton.disabled=false;recognizeButton.textContent="🐾 Comparar novamente";worker.terminate();
    }
    if(data.type==="error"){
     recognitionStatus.textContent="Não foi possível reconhecer: "+data.message;
