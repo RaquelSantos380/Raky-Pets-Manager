@@ -367,6 +367,45 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   if(!/^\\d+(\\.\\d*)?$/.test(value))return;
   entries.forEach(entry=>{if(!entry.save.disabled)entry.price.value=raw;});
  });
+ recognizeButton.addEventListener("click",()=>{
+  if(recognizeButton.disabled)return;
+  recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
+  recognitionStatus.textContent="Carregando o modelo visual. No primeiro uso, o download é de aproximadamente 55 MB.";
+  const worker=new Worker(new URL("./adoptme-recognition-worker.js",import.meta.url),{type:"module"});
+  worker.onmessage=event=>{
+   const data=event.data||{};
+   if(data.type==="progress"||data.type==="status"){
+    const pct=Number.isFinite(data.progress)?" · "+Math.round(data.progress)+"%":"";
+    recognitionStatus.textContent=(data.message||"Analisando...")+pct;
+   }
+   if(data.type==="done"){
+    const labels={pets:"Pets",toys:"Brinquedos",stickers:"Figurinhas",food:"Comidas/poções",vehicles:"Veículos",clothing:"Roupas/acessórios",strollers:"Carrinhos"};
+    for(const result of data.results||[]){
+     const entry=entries[result.index];if(!entry)continue;
+     entry.suggestions.replaceChildren();
+     if(result.error){entry.cardStatus.textContent=result.error;continue;}
+     entry.suggestions.append(node("small","muted","Categoria provável: "+(labels[result.category]||result.category)+" · sugestões de nome:"));
+     for(const suggestion of result.suggestions||[]){
+      const choice=node("button","button-secondary crop-recognition-choice",suggestion.name+" · "+Math.round(suggestion.score*100)+"%");
+      choice.type="button";choice.addEventListener("click",()=>{entry.name.value=suggestion.name;entry.cardStatus.textContent="Sugestão selecionada · confira antes de salvar.";});
+      entry.suggestions.append(choice);
+     }
+     if(!(result.suggestions||[]).length)entry.cardStatus.textContent="Não encontrei sugestões para este item.";
+    }
+    recognitionStatus.textContent="Análise concluída. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
+    recognizeButton.disabled=false;recognizeButton.textContent="✨ Reconhecer novamente";worker.terminate();
+   }
+   if(data.type==="error"){
+    recognitionStatus.textContent="Não foi possível reconhecer: "+data.message;
+    recognizeButton.disabled=false;recognizeButton.textContent="Tentar novamente";worker.terminate();
+   }
+  };
+  worker.onerror=()=>{
+   recognitionStatus.textContent="Falha ao iniciar o reconhecedor. Confira a conexão e tente novamente.";
+   recognizeButton.disabled=false;recognizeButton.textContent="Tentar novamente";worker.terminate();
+  };
+  worker.postMessage({requestId:Date.now(),files});
+ });
  category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled)applyCategory(entry,category.value);}));
  const actions=node("div","editor-actions");
  const close=node("button","button-secondary","Fechar");close.type="button";close.addEventListener("click",()=>overlay.remove());
