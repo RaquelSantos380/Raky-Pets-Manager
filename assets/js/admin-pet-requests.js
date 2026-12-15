@@ -11,8 +11,12 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
  view.innerHTML='<div class="orders-heading"><div><p class="eyebrow">PEDIDOS PERSONALIZADOS</p><h2>✧ Propostas de encomenda</h2></div><button type="button" class="button-secondary pet-requests-refresh">Atualizar</button></div><div class="notice pet-requests-status">Carregando propostas...</div><section class="admin-orders-list pet-requests-list"></section>';
  dashboard.append(view);nav.append(tab);
  const status=view.querySelector(".pet-requests-status"),list=view.querySelector(".pet-requests-list");
+ const combined=document.createElement("section");combined.className="pet-requests-combined";
+ combined.innerHTML='<div class="orders-heading"><div><p class="eyebrow">PEDIDOS PERSONALIZADOS</p><h2>✧ Encomendas incluídas nos pedidos</h2></div><button type="button" class="button-secondary pet-requests-combined-refresh">Atualizar</button></div><div class="notice pet-requests-combined-status">Carregando...</div><section class="admin-orders-list pet-requests-combined-list"></section>';
+ ordersView.append(combined);
+ const combinedStatus=combined.querySelector(".pet-requests-combined-status"),combinedList=combined.querySelector(".pet-requests-combined-list");
  let active=false;
- const labels={pending:"Aguardando sua avaliação",countered:"Contraproposta enviada · aguardando cliente",accepted:"Proposta aceita por você",declined:"Proposta recusada",counter_accepted:"Cliente aceitou a contraproposta",counter_rejected:"Cliente recusou a contraproposta",completed:"Encomenda concluída"};
+ const labels={pending:"Aguardando sua avaliação",countered:"Contraproposta enviada · aguardando cliente",accepted:"Proposta aceita por você",declined:"Proposta recusada",counter_accepted:"Cliente aceitou a contraproposta",counter_rejected:"Cliente recusou a contraproposta",completed:"Encomenda concluída",cancelled:"Encomenda cancelada"};
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v)||0);
  function showRequests(){active=true;inventory.hidden=true;ordersView.hidden=true;view.hidden=false;load();}
@@ -36,6 +40,16 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
    card.append(node("p","pet-request-offer","Oferta do cliente: "+money(req.offered_price)));
    if(req.counter_price)card.append(node("p","pet-request-counter","Contraproposta: "+money(req.counter_price)+(req.seller_message?" · "+req.seller_message:"")));
    card.append(node("p","pet-request-status","Status: "+(labels[req.status]||req.status)));
+   const mergeLabel=node("label","pet-request-merge-toggle"),merge=document.createElement("input");merge.type="checkbox";merge.checked=!!req.show_in_orders;
+   mergeLabel.append(merge,document.createTextNode(" Mostrar também na área de Pedidos"));
+   mergeLabel.addEventListener("change",async()=>{merge.disabled=true;const {error}=await supabase.from("pet_requests").update({show_in_orders:merge.checked,updated_at:new Date().toISOString()}).eq("id",req.id);if(error){status.textContent="Não foi possível alterar a exibição: "+error.message;merge.checked=!merge.checked;}merge.disabled=false;await renderCombined();});
+   card.append(mergeLabel);
+   if(req.cancel_reason)card.append(node("p","pet-request-cancel-reason","Motivo do cancelamento: "+req.cancel_reason));
+   if(!["completed","cancelled"].includes(req.status)){
+    const cancelRequest=node("button","button-secondary pet-request-cancel-button","Cancelar encomenda");cancelRequest.type="button";
+    cancelRequest.addEventListener("click",async()=>{const reason=prompt("Informe obrigatoriamente o motivo do cancelamento. O comprador poderá visualizar essa justificativa.");if(reason===null)return;if(reason.trim().length<3){status.textContent="Escreva um motivo com pelo menos 3 caracteres para cancelar.";return;}cancelRequest.disabled=true;const {error}=await supabase.rpc("cancel_pet_request",{p_request_id:req.id,p_reason:reason.trim()});if(error){status.textContent="Não foi possível cancelar: "+error.message;cancelRequest.disabled=false;return;}await emailBuyer(req,"Sua encomenda foi cancelada. Motivo: "+reason.trim());await load();});
+    card.append(cancelRequest);
+   }
    if(req.status==="pending"){
     const actions=node("div","pet-request-admin-actions");
     const accept=node("button","","Aceitar proposta");accept.type="button";
@@ -76,6 +90,14 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
    list.append(card);
   }
  }
+ async function renderCombined(){
+  combinedStatus.textContent="Carregando encomendas incluídas...";combinedList.replaceChildren();
+  const {data,error}=await supabase.from("pet_requests").select("*").eq("show_in_orders",true).order("created_at",{ascending:false});
+  if(error){combinedStatus.textContent="Não foi possível carregar: "+error.message;return;}
+  if(!data?.length){combinedStatus.textContent="Nenhuma encomenda foi incluída junto com os pedidos.";return;}
+  combinedStatus.textContent=data.length+" encomenda(s) incluída(s) nesta área.";
+  for(const req of data){const card=node("article","admin-order-card pet-request-admin-card");card.append(node("strong","","Encomenda · "+req.id.slice(0,8)),node("p","muted","Cliente: "+req.customer_name+" · Roblox: "+req.roblox_nick));const {data:imageData}=await supabase.storage.from("order-request-images").createSignedUrl(req.image_path,3600);if(imageData?.signedUrl){const img=node("img","pet-request-admin-image");img.src=imageData.signedUrl;img.alt="Pet solicitado";card.append(img);}card.append(node("p","pet-request-offer","Oferta atual: "+money(req.offered_price)),node("p","pet-request-status","Status: "+(labels[req.status]||req.status)));if(req.cancel_reason)card.append(node("p","pet-request-cancel-reason","Motivo do cancelamento: "+req.cancel_reason));const move=node("button","button-secondary","Tirar da área de Pedidos");move.type="button";move.addEventListener("click",async()=>{move.disabled=true;const {error}=await supabase.from("pet_requests").update({show_in_orders:false,updated_at:new Date().toISOString()}).eq("id",req.id);if(error){combinedStatus.textContent="Não foi possível alterar: "+error.message;move.disabled=false;return;}await renderCombined();});card.append(move);combinedList.append(card);}
+ }
  async function emailBuyer(req,message){
   if(!req.customer_email||!window.emailjs)return;
   try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{to_email:req.customer_email,order_code:"Encomenda "+req.id.slice(0,8),order_id:req.id,customer_name:req.customer_name,customer_email:req.customer_email,roblox_nick:req.roblox_nick,pet_name:"Sua encomenda personalizada",pet_variation:"",pet_price:money(req.counter_price||req.offered_price),order_total:money(req.counter_price||req.offered_price),order_date:new Date().toLocaleString("pt-BR"),order_items:"Acesse o site Raky Pets para acompanhar sua encomenda.",message});}catch(e){console.warn("Aviso por e-mail não enviado:",e);}
@@ -96,10 +118,12 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
   panel.append(form,note);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
  }
  tab.addEventListener("click",showRequests);
+ document.querySelector("#show-orders-button")?.addEventListener("click",renderCombined);
+ combined.querySelector(".pet-requests-combined-refresh").addEventListener("click",renderCombined);
  document.querySelector("#show-inventory-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#show-orders-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#admin-history-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  view.querySelector(".pet-requests-refresh").addEventListener("click",load);
  supabase.auth.onAuthStateChange(async(_event,session)=>{if(!session?.user){tab.hidden=true;active=false;view.hidden=true;return;}const {data}=await supabase.rpc("is_raky_admin");tab.hidden=!data;});
- window.setInterval(()=>{if(active)load();},15000);
+ window.setInterval(()=>{if(active)load();if(!ordersView.hidden)renderCombined();},15000);
 }
