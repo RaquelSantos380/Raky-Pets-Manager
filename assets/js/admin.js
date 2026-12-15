@@ -263,8 +263,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  batchPriceWrap.append(document.createTextNode("Valor em lote · aplicar a todos os recortes (R$) "));
  const batchPrice=document.createElement("input");batchPrice.type="text";batchPrice.inputMode="decimal";batchPrice.placeholder="Ex.: 0,09";batchPrice.autocomplete="off";
  batchPriceWrap.append(batchPrice);
- const batchPriceHint=node("small","muted","Digite um valor para preencher todos os itens ainda não salvos. Você pode ajustar um item individualmente depois.");
- panel.append(batchPriceWrap,batchPriceHint);
+ const applyBatchPriceButton=node("button","button-secondary","Aplicar valor a todos");applyBatchPriceButton.type="button";
+ const batchPriceHint=node("small","muted","Digite o valor e toque em Aplicar valor a todos. Você pode ajustar cada item individualmente depois.");
+ panel.append(batchPriceWrap,applyBatchPriceButton,batchPriceHint);
  const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~155 MB uma vez)");recognizeButton.type="button";
  const recognizeHint=node("small","muted","Modelo gratuito no navegador. O primeiro uso baixa cerca de 155 MB; as imagens não são enviadas para uma API.");
  const recognitionStatus=node("p","notice","Recorte primeiro e toque no botão para analisar os quadradinhos.");panel.append(recognizeButton,recognizeHint,recognitionStatus);
@@ -362,12 +363,16 @@ document.addEventListener("raky-open-cropped-grid",event=>{
    entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Falha ao iniciar OCR. Quantidade mantida manualmente.";});
   }finally{if(worker)await worker.terminate();}
  })();
- batchPrice.addEventListener("input",()=>{
+ applyBatchPriceButton.addEventListener("click",()=>{
   const raw=batchPrice.value.trim();
-  if(!raw)return;
-  const value=raw.replace(/\\s/g,"").replace(",",".");
-  if(!/^\\d+(\\.\\d*)?$/.test(value))return;
-  entries.forEach(entry=>{if(!entry.save.disabled)entry.price.value=raw;});
+  const value=raw.replace(/\s/g,"").replace(",",".");
+  if(!/^\d+(\.\d*)?$/.test(value)){
+   batchPriceHint.textContent="Digite um valor válido, por exemplo 0,09 ou 1,50.";
+   return;
+  }
+  let applied=0;
+  entries.forEach(entry=>{if(!entry.save.disabled){entry.price.value=value;applied++;}});
+  batchPriceHint.textContent="Valor R$ "+value.replace(".",",")+" aplicado a "+applied+" item(ns) ainda não salvos.";
  });
  recognizeButton.addEventListener("click",()=>{
   if(recognizeButton.disabled)return;
