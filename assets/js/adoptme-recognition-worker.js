@@ -1,85 +1,133 @@
-import { pipeline, RawImage } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+const MANIFEST_URL = new URL("../data/adoptme-pet-image-references.json", import.meta.url);
+const DB_NAME = "raky-pet-visual-reference-v1";
+const STORE = "descriptors";
 
-let classifierPromise;
-let catalogPromise;
-const MODEL_ID = "Xenova/clip-vit-base-patch32";
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "name" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function dbGet(db, name) {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE, "readonly").objectStore(STORE).get(name);
+    request.onsuccess = () => resolve(request.result?.descriptor || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function dbPut(db, name, descriptor) {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE, "readwrite").objectStore(STORE).put({ name, descriptor });
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
 
-async function getClassifier(onProgress) {
-  if (!classifierPromise) {
-    classifierPromise = pipeline("zero-shot-image-classification", MODEL_ID, {
-      dtype: "q8",
-      progress_callback: (p) => {
-        if (p?.status) self.postMessage({ type: "progress", message: p.status, file: p.file, progress: p.progress });
+async function describe(blob) {
+  const bitmap = await createImageBitmap(blob);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = (bitmap.width - side) / 2;
+  const sy = (bitmap.height - side) / 2;
+  const canvas = new OffscreenCanvas(9, 8);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 9, 8);
+  bitmap.close();
+  const pixels = ctx.getImageData(0, 0, 9, 8).data;
+  const gray = [];
+  const hist = new Array(12).fill(0);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 9; x++) {
+      const p = (y * 9 + x) * 4;
+      const r = pixels[p], g = pixels[p + 1], b = pixels[p + 2];
+      gray.push(0.299 * r + 0.587 * g + 0.114 * b);
+      if (x < 8) {
+        hist[Math.min(3, Math.floor(r / 64))]++;
+        hist[4 + Math.min(3, Math.floor(g / 64))]++;
+        hist[8 + Math.min(3, Math.floor(b / 64))]++;
       }
-    });
+    }
   }
-  return classifierPromise;
+  let hash = "";
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      hash += gray[y * 9 + x] > gray[y * 9 + x + 1] ? "1" : "0";
+    }
+  }
+  const total = 64;
+  return { hash, hist: hist.map(v => v / total) };
 }
 
-async function getCatalog() {
-  if (!catalogPromise) {
-    catalogPromise = fetch(new URL("../data/adoptme-recognition-catalog.json", import.meta.url))
-      .then(r => { if (!r.ok) throw new Error("Não foi possível carregar a lista de itens."); return r.json(); });
-  }
-  return catalogPromise;
+function similarity(a, b) {
+  let same = 0;
+  for (let i = 0; i < 64; i++) if (a.hash[i] === b.hash[i]) same++;
+  let intersection = 0;
+  for (let i = 0; i < 12; i++) intersection += Math.min(a.hist[i], b.hist[i]);
+  return 0.72 * (same / 64) + 0.28 * intersection;
 }
 
-const categoryLabels = [
-  { key: "pets", label: "pet" },
-  { key: "toys", label: "brinquedo" },
-  { key: "stickers", label: "figurinha" },
-  { key: "food", label: "comida ou poção" },
-  { key: "vehicles", label: "veículo" },
-  { key: "clothing", label: "roupa ou acessório de pet" },
-  { key: "strollers", label: "carrinho de bebê" }
-];
+async function getReferences(onProgress) {
+  const response = await fetch(MANIFEST_URL);
+  if (!response.ok) throw new Error("Não foi possível abrir o catálogo de imagens.");
+  const manifest = await response.json();
+  const db = await openDb();
+  const references = [];
+  let cached = 0;
+  for (let i = 0; i < manifest.items.length; i++) {
+    const item = manifest.items[i];
+    try {
+      let descriptor = await dbGet(db, item.name);
+      if (descriptor) cached++;
+      else {
+        const imageResponse = await fetch(item.url, { mode: "cors", cache: "force-cache" });
+        if (!imageResponse.ok) throw new Error("Imagem indisponível");
+        descriptor = await describe(await imageResponse.blob());
+        await dbPut(db, item.name, descriptor);
+      }
+      references.push({ name: item.name, descriptor });
+    } catch (error) {
+      // Uma referência indisponível não impede as demais.
+    }
+    if ((i + 1) % 20 === 0 || i === manifest.items.length - 1) {
+      onProgress(i + 1, manifest.items.length, cached);
+    }
+  }
+  db.close();
+  if (!references.length) throw new Error("Não consegui carregar nenhuma imagem de referência. Confira a conexão.");
+  return references;
+}
 
 self.onmessage = async (event) => {
   const { files, requestId } = event.data || {};
   if (!Array.isArray(files) || !files.length) return;
   try {
-    self.postMessage({ type: "status", requestId, message: "Carregando o reconhecedor visual gratuito..." });
-    const [classifier, catalog] = await Promise.all([getClassifier(), getCatalog()]);
-    const categories = categoryLabels.map(x => x.label);
+    self.postMessage({ type: "status", requestId, message: "Preparando as imagens de referência dos pets..." });
+    const references = await getReferences((done, total, cached) => {
+      self.postMessage({
+        type: "progress",
+        requestId,
+        progress: Math.round(done / total * 100),
+        message: "Preparando referências: " + done + "/" + total + (cached ? " · " + cached + " já estavam salvas neste aparelho" : "")
+      });
+    });
     const results = [];
-
     for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      self.postMessage({ type: "status", requestId, index: i, message: "Analisando item " + (i + 1) + " de " + files.length + "..." });
+      self.postMessage({ type: "status", requestId, message: "Comparando o item " + (i + 1) + " de " + files.length + "..." });
       try {
-        const image = await RawImage.fromBlob(file);
-        const categoryScores = await classifier(image, categories, { topk: 3 });
-        const topCategory = categoryLabels.find(x => x.label === categoryScores?.[0]?.label) || categoryLabels[0];
-        const names = catalog.categories?.[topCategory.key] || [];
-        const labels = names.map(name => name + ", item icon from the Roblox game Adopt Me");
-        const matches = labels.length ? await classifier(image, labels, { topk: 3 }) : [];
-        let variationSuggestion = null;
-        if (topCategory.key === "pets") {
-          const variants = await classifier(image, [
-            "a normal pet icon from Adopt Me",
-            "a neon pet icon from Adopt Me with a green N badge",
-            "a mega neon pet icon from Adopt Me with rainbow glowing colors"
-          ], { topk: 3 });
-          if (variants?.[0]?.label?.includes("mega neon") && Number(variants[0].score) >= 0.35) variationSuggestion = "mega";
-        }
-        results.push({
-          index: i,
-          category: topCategory.key,
-          categoryLabel: topCategory.label,
-          categoryScore: Number(categoryScores?.[0]?.score || 0),
-          variationSuggestion,
-          alternatives: categoryScores.slice(1).map(x => ({ label: x.label, score: Number(x.score || 0) })),
-          suggestions: matches.map(x => ({
-            name: names[labels.indexOf(x.label)] || x.label.replace(/, item icon from the Roblox game Adopt Me$/i, ""),
-            score: Number(x.score || 0)
-          }))
-        });
+        const target = await describe(files[i]);
+        const suggestions = references
+          .map(ref => ({ name: ref.name, score: similarity(target, ref.descriptor) }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3)
+          .map(match => ({ name: match.name, score: match.score }));
+        results.push({ index: i, category: "pets", suggestions });
       } catch (error) {
-        results.push({ index: i, error: error?.message || "Falha ao analisar esta imagem." });
+        results.push({ index: i, error: error?.message || "Não foi possível comparar este pet." });
       }
     }
-    self.postMessage({ type: "done", requestId, results });
+    self.postMessage({ type: "done", requestId, results, referenceCount: references.length });
   } catch (error) {
-    self.postMessage({ type: "error", requestId, message: error?.message || "Não foi possível iniciar o reconhecimento." });
+    self.postMessage({ type: "error", requestId, message: error?.message || "Não foi possível iniciar a comparação visual." });
   }
 };
