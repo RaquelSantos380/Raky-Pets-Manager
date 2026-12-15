@@ -2,7 +2,7 @@ import { pipeline, RawImage } from "https://cdn.jsdelivr.net/npm/@huggingface/tr
 
 let classifierPromise;
 let catalogPromise;
-const MODEL_ID = "Xenova/mobileclip_s0";
+const MODEL_ID = "Xenova/clip-vit-base-patch32";
 
 async function getClassifier(onProgress) {
   if (!classifierPromise) {
