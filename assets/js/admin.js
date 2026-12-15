@@ -263,8 +263,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  batchPriceWrap.append(batchPrice);
  const batchPriceHint=node("small","muted","Digite um valor para preencher todos os itens ainda não salvos. Você pode ajustar um item individualmente depois.");
  panel.append(batchPriceWrap,batchPriceHint);
- const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~55 MB uma vez)");recognizeButton.type="button";
- const recognizeHint=node("small","muted","Modelo gratuito no navegador. O primeiro uso baixa cerca de 55 MB; as imagens não são enviadas para uma API.");
+ const recognizeButton=node("button","button-secondary","✨ Reconhecer nomes e categorias (baixa ~1155 MB uma vez)");recognizeButton.type="button";
+ const recognizeHint=node("small","muted","Modelo gratuito no navegador. O primeiro uso baixa cerca de 155 MB; as imagens não são enviadas para uma API.");
  const recognitionStatus=node("p","notice","Recorte primeiro e toque no botão para analisar os quadradinhos.");panel.append(recognizeButton,recognizeHint,recognitionStatus);
  const grid=node("div","crop-grid-entry-list");
  const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
@@ -370,7 +370,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  recognizeButton.addEventListener("click",()=>{
   if(recognizeButton.disabled)return;
   recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
-  recognitionStatus.textContent="Carregando o modelo visual. No primeiro uso, o download é de aproximadamente 55 MB.";
+  recognitionStatus.textContent="Carregando o modelo visual. No primeiro uso, o download é de aproximadamente 155 MB.";
   const worker=new Worker(new URL("./adoptme-recognition-worker.js",import.meta.url),{type:"module"});
   worker.onmessage=event=>{
    const data=event.data||{};
