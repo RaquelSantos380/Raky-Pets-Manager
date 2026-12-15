@@ -392,26 +392,16 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      entry.suggestions.replaceChildren();
      if(result.error){entry.cardStatus.textContent=result.error;continue;}
      if(category.value!=="pets")continue;
-     const best=(result.suggestions||[])[0];
-     const confidentName=best&&best.score>=0.82;
-     if(confidentName){
-      entry.name.value=best.name;
-      entry.cardStatus.textContent="Nome sugerido automaticamente · confira antes de salvar.";
-     }else if(result.appearance){
+     if(result.appearance){
       entry.name.value=result.appearance.replace(/^Pet predominantemente /,"Pet ");
-      entry.cardStatus.textContent="Nome genérico preenchido pela aparência · confira antes de salvar.";
+      entry.cardStatus.textContent="Descrição genérica preenchida automaticamente · confira antes de salvar.";
      }
      if(result.variationSuggestion&&result.variationSuggestion.confidence>=0.88){
       entry.variation.value=result.variationSuggestion.code;
-      entry.cardStatus.textContent+=" Variação visual sugerida: "+result.variationSuggestion.code+".";
+      entry.cardStatus.textContent+=" Possível variação "+result.variationSuggestion.code+" detectada; confira.";
      }
-     entry.suggestions.append(node("small","muted",confidentName?"Nome mais provável: "+best.name+" ("+Math.round(best.score*100)+"%).":"Não houve certeza do nome exato; preenchi uma descrição genérica."));
+     entry.suggestions.append(node("small","muted","O nome é sempre uma descrição genérica pela cor predominante, sem depender da lista de pets cadastrada."));
      if(result.variationNote)entry.suggestions.append(node("small","muted",result.variationNote));
-     for(const suggestion of result.suggestions||[]){
-      const choice=node("button","button-secondary crop-recognition-choice",suggestion.name+" · "+Math.round(suggestion.score*100)+"%");
-      choice.type="button";choice.addEventListener("click",()=>{entry.name.value=suggestion.name;entry.cardStatus.textContent="Nome escolhido por você · confira antes de salvar.";});
-      entry.suggestions.append(choice);
-     }
     }
     recognitionStatus.textContent="Comparação concluída com referências visuais. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
     recognizeButton.disabled=false;recognizeButton.textContent="🐾 Comparar novamente";worker.terminate();
