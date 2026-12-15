@@ -56,7 +56,25 @@ async function describe(blob) {
     }
   }
   const total = 64;
-  return { hash, hist: hist.map(v => v / total) };
+  let avgR = 0, avgG = 0, avgB = 0;
+  for (let p = 0; p < pixels.length; p += 4) {
+    avgR += pixels[p]; avgG += pixels[p + 1]; avgB += pixels[p + 2];
+  }
+  const count = pixels.length / 4;
+  avgR /= count; avgG /= count; avgB /= count;
+  const max = Math.max(avgR, avgG, avgB), min = Math.min(avgR, avgG, avgB);
+  const brightness = (avgR + avgG + avgB) / 3;
+  let color = "colorido";
+  if (brightness > 205 && max - min < 38) color = "branco";
+  else if (brightness < 65 && max - min < 45) color = "preto";
+  else if (max - min < 28) color = "cinza";
+  else if (avgR > avgG * 1.22 && avgR > avgB * 1.18) color = "vermelho/laranja";
+  else if (avgG > avgR * 1.18 && avgG > avgB * 1.08) color = "verde";
+  else if (avgB > avgR * 1.15 && avgB > avgG * 1.08) color = "azul";
+  else if (avgR > 145 && avgB > 125 && avgG < 155) color = "rosa/roxo";
+  else if (avgR > 155 && avgG > 135 && avgB < 115) color = "amarelo";
+  else if (avgR > 110 && avgG > 70 && avgG < avgR * 0.9 && avgB < 100) color = "marrom";
+  return { hash, hist: hist.map(v => v / total), color };
 }
 
 function similarity(a, b) {
@@ -121,7 +139,7 @@ self.onmessage = async (event) => {
           .sort((a, b) => b.score - a.score)
           .slice(0, 3)
           .map(match => ({ name: match.name, score: match.score }));
-        results.push({ index: i, category: "pets", suggestions });
+        results.push({ index: i, category: "pets", appearance: "Pet predominantemente " + (target.color || "colorido"), suggestions });
       } catch (error) {
         results.push({ index: i, error: error?.message || "Não foi possível comparar este pet." });
       }
