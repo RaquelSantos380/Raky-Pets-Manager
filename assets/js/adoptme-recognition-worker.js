@@ -53,11 +53,21 @@ self.onmessage = async (event) => {
         const names = catalog.categories?.[topCategory.key] || [];
         const labels = names.map(name => name + ", item icon from the Roblox game Adopt Me");
         const matches = labels.length ? await classifier(image, labels, { topk: 3 }) : [];
+        let variationSuggestion = null;
+        if (topCategory.key === "pets") {
+          const variants = await classifier(image, [
+            "a normal pet icon from Adopt Me",
+            "a neon pet icon from Adopt Me with a green N badge",
+            "a mega neon pet icon from Adopt Me with rainbow glowing colors"
+          ], { topk: 3 });
+          if (variants?.[0]?.label?.includes("mega neon") && Number(variants[0].score) >= 0.35) variationSuggestion = "mega";
+        }
         results.push({
           index: i,
           category: topCategory.key,
           categoryLabel: topCategory.label,
           categoryScore: Number(categoryScores?.[0]?.score || 0),
+          variationSuggestion,
           alternatives: categoryScores.slice(1).map(x => ({ label: x.label, score: Number(x.score || 0) })),
           suggestions: matches.map(x => ({
             name: names[labels.indexOf(x.label)] || x.label.replace(/, item icon from the Roblox game Adopt Me$/i, ""),
