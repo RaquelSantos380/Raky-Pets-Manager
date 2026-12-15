@@ -378,7 +378,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   if(recognizeButton.disabled)return;
   recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
   recognitionStatus.textContent="Carregando as imagens de referência dos pets. Na primeira vez pode demorar; depois elas ficam em cache neste aparelho.";
-  const worker=new Worker(new URL("./adoptme-recognition-worker.js",import.meta.url),{type:"module"});
+  const worker=new Worker(new URL("./adoptme-recognition-worker.js?v=2",import.meta.url),{type:"module"});
   worker.onmessage=event=>{
    const data=event.data||{};
    if(data.type==="progress"||data.type==="status"){
