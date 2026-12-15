@@ -128,7 +128,7 @@ document.body.append(cartBar);
 
 function displayVariation(value) {
   const code = (value || "Normal").trim().toUpperCase();
-  if (["T","B","V","P","R","G"].includes(code)) return "";
+  if (["B","V","P","G"].includes(code)) return "";
   return code === "NORMAL" ? "" : (value || "").trim();
 }
 function variationBadge(value) {
@@ -432,7 +432,7 @@ function render() {
     const variationText = document.createElement("span");
     variationText.className = "pet-variation";
     variationText.textContent = displayVariation(pet.variation);
-    if (variationText.textContent) titleLine.append(name, variationText);
+    if (variationText.textContent) titleLine.append(variationText, name);
     else titleLine.append(name);
     const bottom = document.createElement("div");
     bottom.className = "pet-bottom";
