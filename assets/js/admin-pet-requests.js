@@ -118,11 +118,11 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
   panel.append(form,note);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
  }
  tab.addEventListener("click",showRequests);
- document.querySelector("#show-orders-button")?.addEventListener("click",renderCombined);
+ document.querySelector("#show-orders-button")?.addEventListener("click",()=>{combined.hidden=false;renderCombined();});
  combined.querySelector(".pet-requests-combined-refresh").addEventListener("click",renderCombined);
  document.querySelector("#show-inventory-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
  document.querySelector("#show-orders-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
- document.querySelector("#admin-history-button")?.addEventListener("click",()=>{active=false;view.hidden=true;});
+ document.querySelector("#admin-history-button")?.addEventListener("click",()=>{active=false;view.hidden=true;combined.hidden=true;});
  view.querySelector(".pet-requests-refresh").addEventListener("click",load);
  supabase.auth.onAuthStateChange(async(_event,session)=>{if(!session?.user){tab.hidden=true;active=false;view.hidden=true;return;}const {data}=await supabase.rpc("is_raky_admin");tab.hidden=!data;});
  window.setInterval(()=>{if(active)load();if(!ordersView.hidden)renderCombined();},15000);
