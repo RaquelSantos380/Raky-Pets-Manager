@@ -1,4 +1,4 @@
-const MANIFEST_URL = new URL("../data/adoptme-pet-image-references.json", import.meta.url);
+const MANIFEST_URL = new URL("../../data/adoptme-pet-image-references.json", import.meta.url);
 const DB_NAME = "raky-pet-visual-reference-v1";
 const STORE = "descriptors";
 
