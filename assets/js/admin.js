@@ -46,7 +46,7 @@ function elvebreddPrice(pet,variation){
  const {age,potion}=elvebreddVariant(variation);
  const raw=pet?.values?.[age]?.[potion]??(potion==="nopotion"?pet?.values?.[age]?.base:null);
  const value=Number(raw);
- return Number.isFinite(value)&&value>=0?Math.round(value*1.3*100)/100:null;
+ return Number.isFinite(value)&&value>=0?Math.round(value*1.5*100)/100:null;
 }
 
 async function loadSellerPresence(){
@@ -204,14 +204,14 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  const petOptions=document.createElement("datalist");petOptions.id="elvebredd-pet-options";name.setAttribute("list",petOptions.id);details.append(petOptions);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
  let elveList=[];
- loadElvebreddPets().then(list=>{elveList=list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista Elvebredd carregada ("+elveList.length+" pets). Selecione o nome exato para calcular o preço em reais: valor Elvebredd × 1,30.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
+ loadElvebreddPets().then(list=>{elveList=list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista Elvebredd carregada ("+elveList.length+" pets). Selecione o nome exato para calcular o preço em reais: valor Elvebredd × 1,50.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const selected=elveList.find(item=>item.name.toLocaleLowerCase("pt-BR")===name.value.trim().toLocaleLowerCase("pt-BR"));
   if(!selected)return;
   const converted=elvebreddPrice(selected,variation.value);
   if(converted===null){elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para essa variação. Preencha o preço manualmente.";return;}
   price.value=converted.toFixed(2).replace(".",",");
-  elveHint.textContent="Valor automático: "+brl(converted)+" (valor Elvebredd + 30%). Confira e edite se desejar.";
+  elveHint.textContent="Valor automático: "+brl(converted)+" (valor Elvebredd + 50%). Confira e edite se desejar.";
  }
  name.addEventListener("input",applyElvePrice);
  variation.addEventListener("input",applyElvePrice);
@@ -363,11 +363,11 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      const converted=elvebreddPrice(selected,entry.variation.value);
      if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
      entry.price.value=converted.toFixed(2).replace(".",",");
-     entry.cardStatus.textContent="Preço Elvebredd + 30%: "+brl(converted)+" · confira antes de salvar.";
+     entry.cardStatus.textContent="Preço Elvebredd + 50%: "+brl(converted)+" · confira antes de salvar.";
     };
     entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
    });
-   recognitionStatus.textContent="Lista de "+available.length+" pets do Elvebredd carregada. Digite e selecione o nome exato para preencher o preço com +30%.";
+   recognitionStatus.textContent="Lista de "+available.length+" pets do Elvebredd carregada. Digite e selecione o nome exato para preencher o preço com +50%.";
   }).catch(error=>{recognitionStatus.textContent="Lista Elvebredd indisponível; você pode preencher os nomes e preços manualmente. "+error.message;});
  }
  // Reconhecimento gratuito: só analisa cada quadradinho depois do recorte.
