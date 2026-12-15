@@ -85,6 +85,34 @@ function similarity(a, b) {
   return 0.72 * (same / 64) + 0.28 * intersection;
 }
 
+async function detectVisualVariation(blob) {
+  const bitmap = await createImageBitmap(blob);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = (bitmap.width - side) / 2, sy = (bitmap.height - side) / 2;
+  const canvas = new OffscreenCanvas(48, 48);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 48, 48);
+  bitmap.close();
+  const data = ctx.getImageData(0, 0, 48, 48).data;
+  let vivid = 0, green = 0;
+  const hues = new Set();
+  for (let p = 0; p < data.length; p += 4) {
+    const r=data[p]/255,g=data[p+1]/255,b=data[p+2]/255;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    if(max>0.78&&d>0.28){
+      vivid++;
+      let hue=0;
+      if(d){if(max===r)hue=((g-b)/d)%6;else if(max===g)hue=(b-r)/d+2;else hue=(r-g)/d+4;}
+      hues.add(Math.floor((((hue*60)+360)%360)/45));
+    }
+    if(g>0.68&&g>r*1.28&&g>b*1.12)green++;
+  }
+  const vividRatio=vivid/2304, greenRatio=green/2304;
+  if(vividRatio>0.19&&hues.size>=5)return {code:"M",confidence:0.89};
+  if(greenRatio>0.16&&vividRatio>0.12)return {code:"N",confidence:0.88};
+  return null;
+}
+
 async function getReferences(onProgress) {
   const response = await fetch(MANIFEST_URL);
   if (!response.ok) throw new Error("Não foi possível abrir o catálogo de imagens.");
@@ -134,12 +162,20 @@ self.onmessage = async (event) => {
       self.postMessage({ type: "status", requestId, message: "Comparando o item " + (i + 1) + " de " + files.length + "..." });
       try {
         const target = await describe(files[i]);
+        const variationSuggestion = await detectVisualVariation(files[i]);
         const suggestions = references
           .map(ref => ({ name: ref.name, score: similarity(target, ref.descriptor) }))
           .sort((a, b) => b.score - a.score)
           .slice(0, 3)
           .map(match => ({ name: match.name, score: match.score }));
-        results.push({ index: i, category: "pets", appearance: "Pet predominantemente " + (target.color || "colorido"), suggestions });
+        results.push({
+          index:i, category:"pets",
+          appearance:"Pet predominantemente "+(target.color||"colorido"),
+          suggestions, variationSuggestion,
+          variationNote:variationSuggestion
+            ? "Possível efeito Neon detectado ("+variationSuggestion.code+"); confira antes de salvar."
+            : "Não houve certeza de Neon/Mega. Fly e Ride não são adivinhados sem reconhecer os ícones com segurança; variação mantida em branco."
+        });
       } catch (error) {
         results.push({ index: i, error: error?.message || "Não foi possível comparar este pet." });
       }
