@@ -43,7 +43,7 @@ $("#crop-grid-split").addEventListener("click",async()=>{
  if(!files.length)return;
  const cols=4,rows=3;
  // Área fixa da grade, normalizada a partir da captura de referência enviada pela usuária.
- const normalized={x:0.378,y:0.256,width:0.380,height:0.568};
+ const normalized={x:0.379,y:0.229,width:0.374,height:0.636};
  const results=$("#crop-grid-results");
  results.replaceChildren();
  const croppedFiles=[];
