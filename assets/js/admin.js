@@ -306,6 +306,55 @@ document.addEventListener("raky-open-cropped-grid",event=>{
    }catch(error){cardStatus.textContent="Erro ao salvar: "+error.message;save.disabled=false;}
   });
  });
+ // Reconhecimento gratuito: só analisa cada quadradinho depois do recorte.
+ // A imagem é processada no navegador; não é enviada a uma API.
+ entries.forEach(entry=>{
+  entry.quantity.addEventListener("input",()=>{entry.quantity.dataset.userEdited="true";});
+ });
+ (async()=>{
+  if(!window.Tesseract?.createWorker){
+   entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="OCR indisponível. Quantidade padrão: 1.";});
+   return;
+  }
+  let worker;
+  try{
+   entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Lendo quantidade da imagem...";});
+   worker=await window.Tesseract.createWorker("eng",1);
+   await worker.setParameters({tessedit_char_whitelist:"xX×0123456789",tessedit_pageseg_mode:"7"});
+   for(const entry of entries){
+    if(entry.save.disabled)continue;
+    try{
+     const bitmap=await createImageBitmap(entry.file);
+     const badge=document.createElement("canvas");
+     badge.width=580;badge.height=260;
+     const ctx=badge.getContext("2d",{willReadFrequently:true});
+     ctx.imageSmoothingEnabled=false;
+     ctx.drawImage(bitmap,0,0,Math.min(145,bitmap.width),Math.min(65,bitmap.height),0,0,badge.width,badge.height);
+     bitmap.close?.();
+     const pixels=ctx.getImageData(0,0,badge.width,badge.height);
+     for(let p=0;p<pixels.data.length;p+=4){
+      const gray=.299*pixels.data[p]+.587*pixels.data[p+1]+.114*pixels.data[p+2];
+      const value=gray>175?255:0;
+      pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=value;
+     }
+     ctx.putImageData(pixels,0,0);
+     const result=await worker.recognize(badge);
+     const text=(result.data?.text||"").toLowerCase().replace(/[×]/g,"x").replace(/\\s+/g,"");
+     const match=text.match(/x(\\d{1,3})/);
+     if(match&&Number(match[1])>=1&&Number(match[1])<=999){
+      if(!entry.quantity.dataset.userEdited)entry.quantity.value=match[1];
+      entry.cardStatus.textContent="Quantidade reconhecida: "+match[1]+(entry.quantity.dataset.userEdited?" · você já editou":" · confira antes de salvar");
+     }else{
+      entry.cardStatus.textContent="Número não identificado · quantidade mantida em "+entry.quantity.value;
+     }
+    }catch(ocrError){
+     entry.cardStatus.textContent="Não foi possível ler este número · confira a quantidade manualmente.";
+    }
+   }
+  }catch(ocrError){
+   entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Falha ao iniciar OCR. Quantidade mantida manualmente.";});
+  }finally{if(worker)await worker.terminate();}
+ })();
  batchPrice.addEventListener("input",()=>{
   const raw=batchPrice.value.trim();
   if(!raw)return;
