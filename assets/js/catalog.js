@@ -128,7 +128,7 @@ document.body.append(cartBar);
 
 function displayVariation(value) {
   const code = (value || "Normal").trim().toUpperCase();
-  if (["B","V","P","G"].includes(code)) return "";
+  if (["B","V","P","G","C","S"].includes(code)) return "";
   return code === "NORMAL" ? "" : (value || "").trim();
 }
 function variationBadge(value) {
@@ -137,7 +137,9 @@ function variationBadge(value) {
     P: { label: "Roupa", className: "badge-clothing" },
     B: { label: "Brinquedo", className: "badge-toy" },
     V: { label: "Veículo", className: "badge-vehicle" },
-    G: { label: "Figurinha", className: "badge-sticker" }
+    G: { label: "Figurinha", className: "badge-sticker" },
+    C: { label: "Comida", className: "badge-food" },
+    S: { label: "Carrinho", className: "badge-stroller" }
   };
   return badges[code] || { label: "Pet", className: "badge-pet" };
 }
@@ -375,11 +377,13 @@ function render() {
       B: ["B"],
       V: ["V"],
       G: ["G"],
+      C: ["C"],
+      S: ["S"],
       normal: ["", "NORMAL"],
       outros: ["T"]
     };
     const matchesVariation = !variation.value ||
-      (variation.value === "pets" ? !["P", "B", "V", "G"].includes(petVariation) :
+      (variation.value === "pets" ? !["P", "B", "V", "G", "C", "S"].includes(petVariation) :
        (variationGroups[variation.value] || []).includes(petVariation));
     return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
   });
