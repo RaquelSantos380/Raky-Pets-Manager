@@ -152,3 +152,12 @@
 .crop-grid-entry label{display:grid;gap:4px;font-size:.82rem}
 .crop-grid-entry input{width:100%;min-width:0;padding:9px}
 @media(max-width:700px){.crop-grid-entry-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.crop-grid-entry{padding:8px}}
+
+
+/* Preferências das encomendas personalizadas */
+.pet-request-merge-toggle{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #dce8d7;border-radius:11px;background:#f7fbf5;color:#4c6d50;font-size:.82rem;font-weight:700}
+.pet-request-merge-toggle input{width:18px;height:18px;accent-color:#668568}
+.pet-request-cancel-reason{padding:10px 12px;border-left:3px solid #cf7770;border-radius:8px;background:#fff3f1;color:#98504a;font-size:.84rem;line-height:1.45}
+.pet-requests-combined{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.pet-requests-combined-list{margin-top:14px}
+.pet-request-cancel-button{align-self:flex-start}
