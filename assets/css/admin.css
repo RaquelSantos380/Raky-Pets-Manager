@@ -161,3 +161,7 @@
 .pet-requests-combined{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 .pet-requests-combined-list{margin-top:14px}
 .pet-request-cancel-button{align-self:flex-start}
+
+
+/* Sugestões do reconhecedor visual */
+.crop-recognition-suggestions{display:grid;gap:6px;margin:5px 0}.crop-recognition-choice{width:100%;min-width:0;white-space:normal;text-align:left;font-size:.78rem;padding:8px}.crop-recognition-suggestions small{line-height:1.35}.crop-grid-entry .notice{font-size:.8rem}
