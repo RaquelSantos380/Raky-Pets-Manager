@@ -36,7 +36,7 @@ async function loadElvebreddPets(){
  return elvebreddPetsPromise;
 }
 function elvebreddVariant(variation){
- const code=String(variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+ const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");
  let age="default",potion="nopotion";
  if(code.includes("M"))age="mega";else if(code.includes("N"))age="neon";
  if(code.includes("FR"))potion="fly_ride";else if(code.includes("R"))potion="ride";else if(code.includes("F"))potion="fly";
