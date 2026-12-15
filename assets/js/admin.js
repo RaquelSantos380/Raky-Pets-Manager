@@ -257,6 +257,12 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  ];
  categories.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;category.append(option);});
  categoryWrap.append(category);panel.append(categoryWrap);
+ const batchPriceWrap=document.createElement("label");batchPriceWrap.className="crop-batch-price";
+ batchPriceWrap.append(document.createTextNode("Valor em lote · aplicar a todos os recortes (R$) "));
+ const batchPrice=document.createElement("input");batchPrice.type="text";batchPrice.inputMode="decimal";batchPrice.placeholder="Ex.: 0,09";batchPrice.autocomplete="off";
+ batchPriceWrap.append(batchPrice);
+ const batchPriceHint=node("small","muted","Digite um valor para preencher todos os itens ainda não salvos. Você pode ajustar um item individualmente depois.");
+ panel.append(batchPriceWrap,batchPriceHint);
  const grid=node("div","crop-grid-entry-list");
  const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
  const entries=[];
@@ -299,6 +305,13 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     await loadPets();status.textContent=nm+" adicionado ao estoque.";
    }catch(error){cardStatus.textContent="Erro ao salvar: "+error.message;save.disabled=false;}
   });
+ });
+ batchPrice.addEventListener("input",()=>{
+  const raw=batchPrice.value.trim();
+  if(!raw)return;
+  const value=raw.replace(/\\s/g,"").replace(",",".");
+  if(!/^\\d+(\\.\\d*)?$/.test(value))return;
+  entries.forEach(entry=>{if(!entry.save.disabled)entry.price.value=raw;});
  });
  category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled)applyCategory(entry,category.value);}));
  const actions=node("div","editor-actions");
