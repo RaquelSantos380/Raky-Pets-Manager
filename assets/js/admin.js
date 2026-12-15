@@ -293,7 +293,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   card.prepend(heading,preview);card.append(save,cardStatus,suggestions);grid.append(card);
   const entry={card,file,name,variation,price,quantity,save,cardStatus,suggestions};entries.push(entry);
   applyCategory(entry,category.value);
-  (async()=>{try{const bitmap=await createImageBitmap(file);const canvas=document.createElement("canvas");canvas.width=300;canvas.height=300;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(bitmap,0,0,300,300);bitmap.close?.();const pixels=ctx.getImageData(235,235,55,55).data;let green=0;for(let p=0;p<pixels.length;p+=4){const r=pixels[p],g=pixels[p+1],bl=pixels[p+2];if(g>105&&g>r*1.28&&g>bl*1.08)green++;}if(category.value==="pets"&&green>24){entry.variation.value="N";entry.cardStatus.textContent="Selo Neon detectado · confira antes de salvar.";}}catch{}})();
+
   save.addEventListener("click",async()=>{
    const nm=name.value.trim();
    const pr=Number(price.value.trim().replace(/\\s/g,"").replace(",", "."));
@@ -378,7 +378,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   if(recognizeButton.disabled)return;
   recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
   recognitionStatus.textContent="Carregando as imagens de referência dos pets. Na primeira vez pode demorar; depois elas ficam em cache neste aparelho.";
-  const worker=new Worker(new URL("./adoptme-recognition-worker.js?v=2",import.meta.url),{type:"module"});
+  const worker=new Worker(new URL("./adoptme-recognition-worker.js?v=3",import.meta.url),{type:"module"});
   worker.onmessage=event=>{
    const data=event.data||{};
    if(data.type==="progress"||data.type==="status"){
@@ -391,15 +391,27 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      const entry=entries[result.index];if(!entry)continue;
      entry.suggestions.replaceChildren();
      if(result.error){entry.cardStatus.textContent=result.error;continue;}
-     entry.suggestions.append(node("small","muted","Categoria provável: "+(labels[result.category]||result.category)+" · sugestões possíveis:"));
-     if(result.appearance)entry.suggestions.append(node("small","muted","Aparência aproximada: "+result.appearance+" (confira pela imagem)."));
-     if(result.variationSuggestion==="mega"){const mega=node("button","button-secondary crop-recognition-choice","Variação possível: Mega Neon");mega.type="button";mega.addEventListener("click",()=>{entry.variation.value="M";entry.cardStatus.textContent="Mega Neon selecionado como sugestão · confira antes de salvar.";});entry.suggestions.append(mega);}
+     if(category.value!=="pets")continue;
+     const best=(result.suggestions||[])[0];
+     const confidentName=best&&best.score>=0.82;
+     if(confidentName){
+      entry.name.value=best.name;
+      entry.cardStatus.textContent="Nome sugerido automaticamente · confira antes de salvar.";
+     }else if(result.appearance){
+      entry.name.value=result.appearance.replace(/^Pet predominantemente /,"Pet ");
+      entry.cardStatus.textContent="Nome genérico preenchido pela aparência · confira antes de salvar.";
+     }
+     if(result.variationSuggestion&&result.variationSuggestion.confidence>=0.88){
+      entry.variation.value=result.variationSuggestion.code;
+      entry.cardStatus.textContent+=" Variação visual sugerida: "+result.variationSuggestion.code+".";
+     }
+     entry.suggestions.append(node("small","muted",confidentName?"Nome mais provável: "+best.name+" ("+Math.round(best.score*100)+"%).":"Não houve certeza do nome exato; preenchi uma descrição genérica."));
+     if(result.variationNote)entry.suggestions.append(node("small","muted",result.variationNote));
      for(const suggestion of result.suggestions||[]){
       const choice=node("button","button-secondary crop-recognition-choice",suggestion.name+" · "+Math.round(suggestion.score*100)+"%");
-      choice.type="button";choice.addEventListener("click",()=>{entry.name.value=suggestion.name;entry.cardStatus.textContent="Sugestão selecionada · confira antes de salvar.";});
+      choice.type="button";choice.addEventListener("click",()=>{entry.name.value=suggestion.name;entry.cardStatus.textContent="Nome escolhido por você · confira antes de salvar.";});
       entry.suggestions.append(choice);
      }
-     if(!(result.suggestions||[]).length)entry.cardStatus.textContent="Não encontrei sugestões para este item.";
     }
     recognitionStatus.textContent="Comparação concluída com referências visuais. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
     recognizeButton.disabled=false;recognizeButton.textContent="🐾 Comparar novamente";worker.terminate();
