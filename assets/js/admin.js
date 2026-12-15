@@ -391,7 +391,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      const entry=entries[result.index];if(!entry)continue;
      entry.suggestions.replaceChildren();
      if(result.error){entry.cardStatus.textContent=result.error;continue;}
-     entry.suggestions.append(node("small","muted","Categoria provável: "+(labels[result.category]||result.category)+" · sugestões de nome:"));
+     entry.suggestions.append(node("small","muted","Categoria provável: "+(labels[result.category]||result.category)+" · sugestões possíveis:"));
+     if(result.appearance)entry.suggestions.append(node("small","muted","Aparência aproximada: "+result.appearance+" (confira pela imagem)."));
      if(result.variationSuggestion==="mega"){const mega=node("button","button-secondary crop-recognition-choice","Variação possível: Mega Neon");mega.type="button";mega.addEventListener("click",()=>{entry.variation.value="M";entry.cardStatus.textContent="Mega Neon selecionado como sugestão · confira antes de salvar.";});entry.suggestions.append(mega);}
      for(const suggestion of result.suggestions||[]){
       const choice=node("button","button-secondary crop-recognition-choice",suggestion.name+" · "+Math.round(suggestion.score*100)+"%");
