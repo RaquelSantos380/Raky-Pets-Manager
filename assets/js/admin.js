@@ -348,6 +348,28 @@ document.addEventListener("raky-open-cropped-grid",event=>{
    }catch(error){cardStatus.textContent="Erro ao salvar: "+error.message;save.disabled=false;}
   });
  });
+ // Lista Elvebredd também disponível no cadastro em lote de pets.
+ if(category.value==="pets"){
+  loadElvebreddPets().then(list=>{
+   const available=list.filter(item=>item&&item.name);
+   entries.forEach((entry,index)=>{
+    const listId="elvebredd-bulk-pets-"+index;
+    const dl=document.createElement("datalist");dl.id=listId;
+    for(const petData of available){const option=document.createElement("option");option.value=petData.name;dl.append(option);}
+    entry.name.setAttribute("list",listId);entry.card.append(dl);
+    const autoPrice=()=>{
+     const selected=available.find(item=>item.name.toLocaleLowerCase("pt-BR")===entry.name.value.trim().toLocaleLowerCase("pt-BR"));
+     if(!selected)return;
+     const converted=elvebreddPrice(selected,entry.variation.value);
+     if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
+     entry.price.value=converted.toFixed(2).replace(".",",");
+     entry.cardStatus.textContent="Preço Elvebredd + 30%: "+brl(converted)+" · confira antes de salvar.";
+    };
+    entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
+   });
+   recognitionStatus.textContent="Lista de "+available.length+" pets do Elvebredd carregada. Digite e selecione o nome exato para preencher o preço com +30%.";
+  }).catch(error=>{recognitionStatus.textContent="Lista Elvebredd indisponível; você pode preencher os nomes e preços manualmente. "+error.message;});
+ }
  // Reconhecimento gratuito: só analisa cada quadradinho depois do recorte.
  // A imagem é processada no navegador; não é enviada a uma API.
  entries.forEach(entry=>{
