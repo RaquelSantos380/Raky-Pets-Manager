@@ -377,7 +377,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  recognizeButton.addEventListener("click",()=>{
   if(recognizeButton.disabled)return;
   recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
-  recognitionStatus.textContent="Carregando as imagens de referência dos pets. Na primeira vez pode demorar; depois elas ficam em cache neste aparelho.";
+  recognitionStatus.textContent="Analisando os pets. O nome só será preenchido quando houver reconhecimento confiável; caso contrário, ficará em branco."
   const worker=new Worker(new URL("./adoptme-recognition-worker.js?v=3",import.meta.url),{type:"module"});
   worker.onmessage=event=>{
    const data=event.data||{};
@@ -392,18 +392,15 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      entry.suggestions.replaceChildren();
      if(result.error){entry.cardStatus.textContent=result.error;continue;}
      if(category.value!=="pets")continue;
-     if(result.appearance){
-      entry.name.value=result.appearance.replace(/^Pet predominantemente /,"Pet ");
-      entry.cardStatus.textContent="Descrição genérica preenchida automaticamente · confira antes de salvar.";
-     }
+     entry.cardStatus.textContent="Nome não identificado com segurança · campo mantido em branco para você preencher.";
      if(result.variationSuggestion&&result.variationSuggestion.confidence>=0.88){
       entry.variation.value=result.variationSuggestion.code;
       entry.cardStatus.textContent+=" Possível variação "+result.variationSuggestion.code+" detectada; confira.";
      }
-     entry.suggestions.append(node("small","muted","O nome é sempre uma descrição genérica pela cor predominante, sem depender da lista de pets cadastrada."));
+     entry.suggestions.append(node("small","muted","O reconhecedor ainda não consegue identificar com segurança se é Unicórnio, Dragão ou outro pet. Para não cadastrar um nome errado, o campo fica em branco."));
      if(result.variationNote)entry.suggestions.append(node("small","muted",result.variationNote));
     }
-    recognitionStatus.textContent="Comparação concluída com referências visuais. Escolha a sugestão correta em cada quadradinho. Nada foi salvo automaticamente.";
+    recognitionStatus.textContent="Análise concluída. Os nomes não reconhecidos foram deixados em branco; confira as variações antes de salvar."
     recognizeButton.disabled=false;recognizeButton.textContent="🐾 Comparar novamente";worker.terminate();
    }
    if(data.type==="error"){
