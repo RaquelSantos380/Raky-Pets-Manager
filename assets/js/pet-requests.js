@@ -112,7 +112,7 @@ else {
   if(error){list.replaceChildren(el("p","account-empty","Não foi possível carregar suas propostas: "+error.message));return;}
   list.replaceChildren();
   if(!data?.length){list.append(el("p","account-empty","Você ainda não enviou propostas de encomenda."));return;}
-  const labels={pending:"Aguardando avaliação",countered:"Você recebeu uma contraproposta",accepted:"Proposta aceita pela vendedora",declined:"Proposta recusada",counter_accepted:"Contraproposta aceita",counter_rejected:"Contraproposta recusada",completed:"Encomenda concluída 🎉"};
+  const labels={pending:"Aguardando avaliação",countered:"Você recebeu uma contraproposta",accepted:"Proposta aceita pela vendedora",declined:"Proposta recusada",counter_accepted:"Contraproposta aceita",counter_rejected:"Contraproposta recusada",completed:"Encomenda concluída 🎉",cancelled:"Encomenda cancelada"};
   const chatRequests=data.filter(r=>["accepted","counter_accepted","completed"].includes(r.status));
   const ids=chatRequests.map(r=>r.id);let grouped={};
   const {data:messages}=ids.length?await supabase.from("pet_request_messages").select("*").in("request_id",ids).order("created_at",{ascending:true}):{data:[]};
@@ -123,6 +123,22 @@ else {
    const {data:imageData}=await supabase.storage.from("order-request-images").createSignedUrl(req.image_path,3600);
    if(imageData?.signedUrl){const img=el("img","pet-request-card-image");img.src=imageData.signedUrl;img.alt="Pet solicitado";card.append(img);}
    card.append(el("p","pet-request-status",labels[req.status]||req.status));
+   if(req.cancel_reason)card.append(el("p","pet-request-cancel-reason","Motivo do cancelamento: "+req.cancel_reason));
+   if(!["completed","cancelled","declined","counter_rejected"].includes(req.status)){
+    const raise=el("button","secondary-action","⚡ Aumentar valor para tentar agilizar");
+    raise.type="button";
+    raise.addEventListener("click",async()=>{
+     const raw=prompt("Digite o novo valor da sua oferta. Ele precisa ser maior que "+money(req.offered_price)+". Você não poderá diminuir o valor.");
+     if(raw===null)return;
+     const value=Number(String(raw).replace(",","."));
+     if(!Number.isFinite(value)||value<=Number(req.offered_price)){alert("O novo valor precisa ser maior que "+money(req.offered_price)+".");return;}
+     raise.disabled=true;
+     const {error}=await supabase.rpc("raise_pet_request_offer",{p_request_id:req.id,p_new_price:value});
+     if(error){alert("Não foi possível aumentar a oferta: "+error.message);raise.disabled=false;return;}
+     await loadRequests();
+    });
+    card.append(raise);
+   }
    if(req.status==="countered"){
     card.append(el("p","pet-request-counter","A vendedora propôs: "+money(req.counter_price)+(req.seller_message?" · "+req.seller_message:"")));
     const actions=el("div","pet-request-actions"),yes=el("button","","Aceitar contraproposta"),no=el("button","secondary-action","Não aceitar");yes.type=no.type="button";
