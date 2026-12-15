@@ -292,7 +292,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   card.prepend(heading,preview);card.append(save,cardStatus,suggestions);grid.append(card);
   const entry={card,file,name,variation,price,quantity,save,cardStatus,suggestions};entries.push(entry);
   applyCategory(entry,category.value);
-  (async()=>{try{const bitmap=await createImageBitmap(file);const canvas=document.createElement("canvas");canvas.width=300;canvas.height=300;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(bitmap,0,0,300,300);bitmap.close?.();const pixels=ctx.getImageData(235,235,55,55).data;let green=0;for(let p=0;p<pixels.length;p+=4){const r=pixels[p],g=pixels[p+1],bl=pixels[p+2];if(g>105&&g>r*1.28&&g>bl*1.08)green++;}if(green>24){entry.variation.value="N";entry.cardStatus.textContent="Selo Neon detectado · confira antes de salvar.";}}catch{}})();
+  (async()=>{try{const bitmap=await createImageBitmap(file);const canvas=document.createElement("canvas");canvas.width=300;canvas.height=300;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(bitmap,0,0,300,300);bitmap.close?.();const pixels=ctx.getImageData(235,235,55,55).data;let green=0;for(let p=0;p<pixels.length;p+=4){const r=pixels[p],g=pixels[p+1],bl=pixels[p+2];if(g>105&&g>r*1.28&&g>bl*1.08)green++;}if(category.value==="pets"&&green>24){entry.variation.value="N";entry.cardStatus.textContent="Selo Neon detectado · confira antes de salvar.";}}catch{}})();
   save.addEventListener("click",async()=>{
    const nm=name.value.trim();
    const pr=Number(price.value.trim().replace(/\\s/g,"").replace(",", "."));
