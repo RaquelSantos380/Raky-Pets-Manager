@@ -380,28 +380,43 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   const price=addField(card,"Valor (R$)","price","","text");
   const quantity=addField(card,"Quantidade","quantity","1","number");
   const save=node("button","","Salvar");save.type="button";
+  const edit=node("button","button-secondary","Editar");edit.type="button";edit.hidden=true;
   const cardStatus=node("small","muted","");
-  card.prepend(heading,preview);card.append(save,cardStatus);grid.append(card);
+  card.prepend(heading,preview);card.append(save,edit,cardStatus);grid.append(card);
   const entry={card,file,name,variation,price,quantity,save,cardStatus};entries.push(entry);
+  let savedPetId=null;
   applyCategory(entry,category.value);
 
+  edit.addEventListener("click",()=>{
+   [name,variation,price,quantity].forEach(field=>field.disabled=false);
+   save.disabled=false;save.textContent="Salvar alterações";edit.hidden=true;
+   cardStatus.textContent="Edite os dados deste item e salve novamente.";
+  });
   save.addEventListener("click",async()=>{
    const nm=name.value.trim();
    const pr=Number(price.value.trim().replace(/\\s/g,"").replace(",", "."));
    const qt=Number(quantity.value);
    if(!nm||price.value.trim()===""||!Number.isFinite(pr)||pr<0||!Number.isInteger(qt)||qt<0){cardStatus.textContent="Confira nome, valor e quantidade.";return;}
-   save.disabled=true;cardStatus.textContent="Salvando...";
+   save.disabled=true;cardStatus.textContent=savedPetId?"Salvando alterações...":"Salvando...";
    try{
-    const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-    const image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
-    const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,file,{upsert:false,contentType:file.type});
-    if(upErr)throw upErr;
-    const image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
-    const {error}=await supabase.from("pets").insert({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false,created_by:currentUser.id});
-    if(error)throw error;
-    cardStatus.textContent="Salvo no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
-    name.disabled=true;variation.disabled=true;price.disabled=true;quantity.disabled=true;
-    await loadPets();status.textContent=nm+" adicionado ao estoque.";
+    if(savedPetId){
+     const {error}=await supabase.from("pets").update({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,archived:qt===0,updated_at:new Date().toISOString()}).eq("id",savedPetId);
+     if(error)throw error;
+     cardStatus.textContent="Alterações salvas no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
+    }else{
+     const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+     const image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+     const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,file,{upsert:false,contentType:file.type});
+     if(upErr)throw upErr;
+     const image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
+     const {data,error}=await supabase.from("pets").insert({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,image_path,image_url,archived:qt===0,created_by:currentUser.id}).select("id").single();
+     if(error)throw error;
+     savedPetId=data.id;
+     cardStatus.textContent="Salvo no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
+    }
+    [name,variation,price,quantity].forEach(field=>field.disabled=true);
+    edit.hidden=false;save.disabled=true;
+    await loadPets();status.textContent=nm+" atualizado no estoque.";
    }catch(error){cardStatus.textContent="Erro ao salvar: "+error.message;save.disabled=false;}
   });
  });
@@ -600,29 +615,15 @@ async function loadOrders(){
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
   select.value=order.status;
-  const isFinalizedOrder=completedStatuses.includes(order.status);
-  select.disabled=isFinalizedOrder;
-  if(isFinalizedOrder)select.title="Pedidos entregues ou cancelados não podem ser reabertos pelo painel.";
+  select.title="Você pode corrigir o status mesmo depois de marcar como entregue ou cancelado.";
   select.addEventListener("change",async()=>{
    const nextStatus=select.value;
-   if(completedStatuses.includes(order.status)){
-    select.value=order.status;
-    ordersStatus.textContent="Este pedido já foi finalizado e não pode ser reaberto pelo painel.";
-    return;
-   }
    if(nextStatus===order.status)return;
-   select.disabled=true;let updateError=null;
-   if(nextStatus==="delivered"){
-    const {error}=await supabase.rpc("complete_order_delivery",{p_order_id:order.id});updateError=error;
-   }else if(nextStatus==="cancelled"){
-    const {error}=await supabase.rpc("admin_cancel_public_order",{p_order_id:order.id});updateError=error;
-   }else{
-    const {error}=await supabase.from("orders").update({status:nextStatus}).eq("id",order.id);updateError=error;
-   }
+   select.disabled=true;
+   const {error:updateError}=await supabase.rpc("admin_update_order_status",{p_order_id:order.id,p_status:nextStatus});
    if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;select.disabled=false;}
    else{
-    order.status=nextStatus;card.classList.toggle("order-completed",order.status==="delivered");
-    ordersStatus.textContent=nextStatus==="delivered"?"Pedido entregue! As quantidades de todos os pets foram descontadas do estoque.":nextStatus==="cancelled"?"Pedido cancelado. O estoque foi devolvido.":"Status do pedido "+order.order_code+" atualizado.";
+    ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";
     await loadPets();await loadOrders();
    }
   });
