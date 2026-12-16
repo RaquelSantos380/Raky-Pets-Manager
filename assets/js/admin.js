@@ -490,8 +490,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      ctx.putImageData(pixels,0,0);
      const result=await worker.recognize(badge);
      const text=(result.data?.text||"").toLowerCase().replace(/[×]/g,"x").replace(/\s+/g,"");
-     const match=text.match(/^x(\d{1,3})$/);
-     if(match&&Number(match[1])>=1&&Number(match[1])<=999){
+     const match=text.match(/^x(\d)/);
+     if(match&&Number(match[1])>=1&&Number(match[1])<=9){
       if(!entry.quantity.dataset.userEdited)entry.quantity.value=match[1];
       entry.cardStatus.textContent="Quantidade reconhecida: "+match[1]+(entry.quantity.dataset.userEdited?" · você já editou":" · confira antes de salvar");
      }else{
