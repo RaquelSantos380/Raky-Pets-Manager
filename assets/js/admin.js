@@ -360,9 +360,6 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  const applyBatchPriceButton=node("button","button-secondary","Aplicar valor a todos");applyBatchPriceButton.type="button";
  const batchPriceHint=node("small","muted","Digite o valor e toque em Aplicar valor a todos. Você pode ajustar cada item individualmente depois.");
  panel.append(batchPriceWrap,applyBatchPriceButton,batchPriceHint);
- const recognizeButton=node("button","button-secondary","🐾 Comparar com imagens de referência dos pets");recognizeButton.type="button";
- const recognizeHint=node("small","muted","Comparação visual gratuita. As referências são carregadas uma vez e ficam em cache neste aparelho; suas imagens não são enviadas.");
- const recognitionStatus=node("p","notice","Recorte primeiro e toque no botão para analisar os quadradinhos.");panel.append(recognizeButton,recognizeHint,recognitionStatus);
  const grid=node("div","crop-grid-entry-list");
  const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
  const entries=[];
@@ -383,9 +380,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   const quantity=addField(card,"Quantidade","quantity","1","number");
   const save=node("button","","Salvar");save.type="button";
   const cardStatus=node("small","muted","");
-  const suggestions=node("div","crop-recognition-suggestions");
-  card.prepend(heading,preview);card.append(save,cardStatus,suggestions);grid.append(card);
-  const entry={card,file,name,variation,price,quantity,save,cardStatus,suggestions};entries.push(entry);
+  card.prepend(heading,preview);card.append(save,cardStatus);grid.append(card);
+  const entry={card,file,name,variation,price,quantity,save,cardStatus};entries.push(entry);
   applyCategory(entry,category.value);
 
   save.addEventListener("click",async()=>{
@@ -436,8 +432,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     suggestion.addEventListener("click",()=>{const match=closestElvebreddPet(entry.name.value,available);if(!match)return;entry.name.value=match.pet.name;autoPrice();});
     entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
    });
-   recognitionStatus.textContent="Lista de "+available.length+" pets do Elvebredd carregada. Digite e selecione o nome exato para preencher o preço com +50%.";
-  }).catch(error=>{recognitionStatus.textContent="Lista Elvebredd indisponível; você pode preencher os nomes e preços manualmente. "+error.message;});
+   // Sem correspondência, mantém o nome digitado e permite cadastro manual.
  }
  // Reconhecimento gratuito: só analisa cada quadradinho depois do recorte.
  // A imagem é processada no navegador; não é enviada a uma API.
@@ -498,46 +493,6 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   let applied=0;
   entries.forEach(entry=>{if(!entry.save.disabled){entry.price.value=value;applied++;}});
   batchPriceHint.textContent="Valor R$ "+value.replace(".",",")+" aplicado a "+applied+" item(ns) ainda não salvos.";
- });
- recognizeButton.addEventListener("click",()=>{
-  if(recognizeButton.disabled)return;
-  recognizeButton.disabled=true;recognizeButton.textContent="Iniciando...";
-  recognitionStatus.textContent="Analisando os pets. O nome só será preenchido quando houver reconhecimento confiável; caso contrário, ficará em branco."
-  const worker=new Worker(new URL("./adoptme-recognition-worker.js?v=3",import.meta.url),{type:"module"});
-  worker.onmessage=event=>{
-   const data=event.data||{};
-   if(data.type==="progress"||data.type==="status"){
-    const pct=Number.isFinite(data.progress)?" · "+Math.round(data.progress)+"%":"";
-    recognitionStatus.textContent=(data.message||"Analisando...")+pct;
-   }
-   if(data.type==="done"){
-    const labels={pets:"Pets",toys:"Brinquedos",stickers:"Figurinhas",food:"Comidas/poções",vehicles:"Veículos",clothing:"Roupas/acessórios",strollers:"Carrinhos"};
-    for(const result of data.results||[]){
-     const entry=entries[result.index];if(!entry)continue;
-     entry.suggestions.replaceChildren();
-     if(result.error){entry.cardStatus.textContent=result.error;continue;}
-     if(category.value!=="pets")continue;
-     entry.cardStatus.textContent="Nome não identificado com segurança · campo mantido em branco para você preencher.";
-     if(result.variationSuggestion&&result.variationSuggestion.confidence>=0.88){
-      entry.variation.value=result.variationSuggestion.code;
-      entry.cardStatus.textContent+=" Possível variação "+result.variationSuggestion.code+" detectada; confira.";
-     }
-     entry.suggestions.append(node("small","muted","O reconhecedor ainda não consegue identificar com segurança se é Unicórnio, Dragão ou outro pet. Para não cadastrar um nome errado, o campo fica em branco."));
-     if(result.variationNote)entry.suggestions.append(node("small","muted",result.variationNote));
-    }
-    recognitionStatus.textContent="Análise concluída. Os nomes não reconhecidos foram deixados em branco; confira as variações antes de salvar."
-    recognizeButton.disabled=false;recognizeButton.textContent="🐾 Comparar novamente";worker.terminate();
-   }
-   if(data.type==="error"){
-    recognitionStatus.textContent="Não foi possível reconhecer: "+data.message;
-    recognizeButton.disabled=false;recognizeButton.textContent="Tentar novamente";worker.terminate();
-   }
-  };
-  worker.onerror=()=>{
-   recognitionStatus.textContent="Falha ao iniciar o reconhecedor. Confira a conexão e tente novamente.";
-   recognizeButton.disabled=false;recognizeButton.textContent="Tentar novamente";worker.terminate();
-  };
-  worker.postMessage({requestId:Date.now(),files});
  });
  category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled)applyCategory(entry,category.value);}));
  const actions=node("div","editor-actions");
