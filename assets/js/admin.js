@@ -30,9 +30,30 @@ async function enterIfAdmin(user){
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
 const ELVEBREDD_API="https://elvebredd-value-api.vercel.app";
+const ELVEBREDD_BACKUP="https://raw.githubusercontent.com/Ricky-Koe-1776/elvebredd-value-api/main/data/values.json";
 let elvebreddPetsPromise=null;
 async function loadElvebreddPets(){
- if(!elvebreddPetsPromise)elvebreddPetsPromise=fetch(ELVEBREDD_API+"/api/pets").then(async response=>{if(!response.ok)throw new Error("Fonte de valores indisponível (HTTP "+response.status+")");const data=await response.json();const list=Array.isArray(data)?data:data.items;if(!Array.isArray(list))throw new Error("A lista recebida tem formato inesperado.");return list;}).catch(error=>{elvebreddPetsPromise=null;throw error;});
+ if(!elvebreddPetsPromise)elvebreddPetsPromise=(async()=>{
+  let apiError=null;
+  try{
+   const response=await fetch(ELVEBREDD_API+"/api/pets");
+   if(!response.ok)throw new Error("API Elvebredd HTTP "+response.status);
+   const data=await response.json();
+   const list=Array.isArray(data)?data:data.items;
+   if(!Array.isArray(list))throw new Error("A API retornou um formato inesperado.");
+   return {list,source:"api"};
+  }catch(error){apiError=error;}
+  try{
+   const response=await fetch(ELVEBREDD_BACKUP,{cache:"no-store"});
+   if(!response.ok)throw new Error("Backup GitHub HTTP "+response.status);
+   const data=await response.json();
+   if(!Array.isArray(data.items))throw new Error("O backup retornou um formato inesperado.");
+   return {list:data.items,source:"backup"};
+  }catch(error){
+   elvebreddPetsPromise=null;
+   throw new Error("API principal e backup indisponíveis. "+(apiError?.message||"Falha na API")+"; "+error.message);
+  }
+ })();
  return elvebreddPetsPromise;
 }
 function elvebreddVariant(variation){
@@ -204,7 +225,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  const petOptions=document.createElement("datalist");petOptions.id="elvebredd-pet-options";name.setAttribute("list",petOptions.id);details.append(petOptions);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
  let elveList=[];
- loadElvebreddPets().then(list=>{elveList=list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista Elvebredd carregada ("+elveList.length+" pets). Selecione o nome exato para calcular o preço em reais: valor Elvebredd × 1,50.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
+ loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name&&item.type==="pets");petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista Elvebredd carregada ("+elveList.length+" pets)"+(result.source==="backup"?" pelo servidor reserva":"")+". Selecione o nome exato para calcular o preço em reais: valor Elvebredd × 1,50.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const selected=elveList.find(item=>item.name.toLocaleLowerCase("pt-BR")===name.value.trim().toLocaleLowerCase("pt-BR"));
   if(!selected)return;
@@ -350,8 +371,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  });
  // Lista Elvebredd também disponível no cadastro em lote de pets.
  if(category.value==="pets"){
-  loadElvebreddPets().then(list=>{
-   const available=list.filter(item=>item&&item.name);
+  loadElvebreddPets().then(result=>{
+   const available=result.list.filter(item=>item&&item.name&&item.type==="pets");
    entries.forEach((entry,index)=>{
     const listId="elvebredd-bulk-pets-"+index;
     const dl=document.createElement("datalist");dl.id=listId;
