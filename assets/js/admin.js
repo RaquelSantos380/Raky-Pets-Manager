@@ -67,7 +67,7 @@ function elvebreddPrice(pet,variation){
  const {age,potion}=elvebreddVariant(variation);
  const raw=pet?.values?.[age]?.[potion]??(potion==="nopotion"?pet?.values?.[age]?.base:null);
  const value=Number(raw);
- return Number.isFinite(value)&&value>=0?Math.round(value*1.5*100)/100:null;
+ return Number.isFinite(value)&&value>=0?Math.round(value*1.45*100)/100:null;
 }
 function closestElvebreddPet(query,list){
  const q=String(query||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -264,7 +264,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
    const converted=elvebreddPrice(selected,variation.value);
    if(converted===null){elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
    price.value=converted.toFixed(2).replace(".",",");
-   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + 50%). Confira e edite se desejar.";
+   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + 45%). Confira e edite se desejar.";
    return;
   }
   const match=closestElvebreddPet(typed,elveList);
@@ -424,7 +424,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
        const converted=elvebreddPrice(selected,entry.variation.value);
       if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
       entry.price.value=converted.toFixed(2).replace(".",",");
-      entry.cardStatus.textContent="Preço Elvebredd + 50%: "+brl(converted)+" · confira antes de salvar.";
+      entry.cardStatus.textContent="Preço Elvebredd + 45%: "+brl(converted)+" · confira antes de salvar.";
       return;
      }
      const match=closestElvebreddPet(typed,available);
