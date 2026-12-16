@@ -433,6 +433,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
    });
    // Sem correspondência, mantém o nome digitado e permite cadastro manual.
+  }).catch(error=>{entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Lista Elvebredd indisponível; preencha nome e preço manualmente. "+error.message;});});
  }
  // Reconhecimento gratuito: só analisa cada quadradinho depois do recorte.
  // A imagem é processada no navegador; não é enviada a uma API.
