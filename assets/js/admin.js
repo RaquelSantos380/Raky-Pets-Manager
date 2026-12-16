@@ -36,7 +36,7 @@ async function loadElvebreddPets(){
  if(!elvebreddPetsPromise)elvebreddPetsPromise=(async()=>{
   let apiError=null;
   try{
-   const response=await fetch(ELVEBREDD_API+"/api/pets");
+   const response=await fetch(ELVEBREDD_API+"/api/items");
    if(!response.ok)throw new Error("API Elvebredd HTTP "+response.status);
    const data=await response.json();
    const list=Array.isArray(data)?data:data.items;
@@ -254,12 +254,13 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  const nameSuggestion=node("button","button-secondary","");nameSuggestion.type="button";nameSuggestion.hidden=true;nameSuggestion.style.marginTop="6px";nameSuggestion.style.width="100%";details.append(nameSuggestion);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
  let elveList=[];
- loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name&&item.type==="pets");petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista Elvebredd carregada ("+elveList.length+" pets)"+(result.source==="backup"?" pelo servidor reserva":"")+". Digite o nome como souber; mostraremos uma única sugestão.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
+ loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise pets e outras categorias no mesmo campo.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const typed=name.value.trim();
   const selected=elveList.find(item=>item.name.toLocaleLowerCase("pt-BR")===typed.toLocaleLowerCase("pt-BR"));
   if(selected){
    nameSuggestion.hidden=true;
+   if(selected.type!=="pets"){elveHint.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
    const converted=elvebreddPrice(selected,variation.value);
    if(converted===null){elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
    price.value=converted.toFixed(2).replace(".",",");
@@ -405,11 +406,11 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   });
  });
  // Lista Elvebredd também disponível no cadastro em lote de pets.
- if(category.value==="pets"){
+ {
   loadElvebreddPets().then(result=>{
-   const available=result.list.filter(item=>item&&item.name&&item.type==="pets");
+   const available=result.list.filter(item=>item&&item.name);
    entries.forEach((entry,index)=>{
-    const listId="elvebredd-bulk-pets-"+index;
+    const listId="elvebredd-bulk-items-"+index;
     const dl=document.createElement("datalist");dl.id=listId;
     for(const petData of available){const option=document.createElement("option");option.value=petData.name;dl.append(option);}
     entry.name.setAttribute("list",listId);entry.card.append(dl);
@@ -419,7 +420,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      const selected=available.find(item=>item.name.toLocaleLowerCase("pt-BR")===typed.toLocaleLowerCase("pt-BR"));
      if(selected){
       suggestion.hidden=true;
-      const converted=elvebreddPrice(selected,entry.variation.value);
+      if(selected.type!=="pets"||category.value!=="pets"){entry.cardStatus.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
+       const converted=elvebreddPrice(selected,entry.variation.value);
       if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
       entry.price.value=converted.toFixed(2).replace(".",",");
       entry.cardStatus.textContent="Preço Elvebredd + 50%: "+brl(converted)+" · confira antes de salvar.";
