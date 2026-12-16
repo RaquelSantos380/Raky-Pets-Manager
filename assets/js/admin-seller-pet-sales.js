@@ -23,7 +23,18 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
   status.textContent=data.length+" oferta(s) recebida(s).";
   for(const row of data){
    const card=node("article","admin-order-card seller-offer-card"+(row.status==="completed"?" order-completed":""));
-   const top=node("div","order-top");top.append(node("strong","","Pet oferecido · "+row.pet_name),node("span","order-date",new Date(row.created_at).toLocaleString("pt-BR")));card.append(top);
+   const top=node("div","order-top");top.append(node("strong","","Pet oferecido · "+row.pet_name),node("span","order-date",new Date(row.created_at).toLocaleString("pt-BR")));
+   const remove=node("button","pet-request-delete-button","×");remove.type="button";remove.title="Apagar do histórico";remove.setAttribute("aria-label","Apagar oferta do histórico");
+   remove.addEventListener("click",async()=>{
+    if(!confirm("Apagar esta oferta de pet do histórico? Esta ação não poderá ser desfeita."))return;
+    remove.disabled=true;
+    const {error:imageError}=await supabase.storage.from("order-request-images").remove([row.image_path]);
+    if(imageError){status.textContent="Não foi possível remover a imagem: "+imageError.message;remove.disabled=false;return;}
+    const {error}=await supabase.from("seller_pet_offers").delete().eq("id",row.id);
+    if(error){status.textContent="Não foi possível apagar a oferta: "+error.message;remove.disabled=false;return;}
+    await load();
+   });
+   top.append(remove);card.append(top);
    card.append(node("p","muted","Cliente: "+row.customer_name+" · Roblox: "+row.roblox_nick+" · "+row.customer_email));
    if(row.pet_variation)card.append(node("p","muted","Variação: "+row.pet_variation));
    if(row.description)card.append(node("p","muted",row.description));
