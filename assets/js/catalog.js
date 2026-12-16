@@ -327,7 +327,13 @@ function openCart() {
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
           const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
-          celebration.append(emoji, heading, message, code, thanks, track);
+          const notPaid = document.createElement("button"); notPaid.type = "button"; notPaid.className = "secondary-action"; notPaid.textContent = "Não realizei o pagamento";
+          notPaid.addEventListener("click", () => {
+            paid.disabled = false;paid.textContent = "Já realizei o pagamento";
+            pixHint.textContent = "Tudo bem! Faça o Pix usando a chave abaixo e depois toque em “Já realizei o pagamento”.";
+            panel.replaceChildren(close, summary, friendLink, pix, copy, pixHint, paid);
+          });
+          celebration.append(emoji, heading, message, code, thanks, track, notPaid);
           panel.replaceChildren(close, celebration);
           showOrderFollowUp(orderCode);
           showOrdersArrow(created.id);
