@@ -417,7 +417,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     const dl=document.createElement("datalist");dl.id=listId;
     for(const petData of available){const option=document.createElement("option");option.value=petData.name;dl.append(option);}
     entry.name.setAttribute("list",listId);entry.card.append(dl);
-    const suggestion=node("button","button-secondary","");suggestion.type="button";suggestion.hidden=true;suggestion.style.width="100%";entry.card.insertBefore(suggestion,entry.variation);
+    const suggestion=node("button","button-secondary","");suggestion.type="button";suggestion.hidden=true;suggestion.style.width="100%";entry.name.parentElement.after(suggestion);
     const autoPrice=()=>{
      const typed=entry.name.value.trim();
      const selected=available.find(item=>item.name.toLocaleLowerCase("pt-BR")===typed.toLocaleLowerCase("pt-BR"));
