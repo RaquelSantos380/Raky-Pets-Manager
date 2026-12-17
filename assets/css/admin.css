@@ -165,3 +165,6 @@
 
 /* Sugestões do reconhecedor visual */
 .crop-recognition-suggestions{display:grid;gap:6px;margin:5px 0}.crop-recognition-choice{width:100%;min-width:0;white-space:normal;text-align:left;font-size:.78rem;padding:8px}.crop-recognition-suggestions small{line-height:1.35}.crop-grid-entry .notice{font-size:.8rem}
+
+/* Moderação do feedback */
+.feedback-admin-list{margin-top:14px}.feedback-admin-card{display:grid;gap:10px}.feedback-admin-message{margin:0;padding:12px;border-radius:11px;background:#f5f8f2;color:#485b49;line-height:1.55;overflow-wrap:anywhere}.feedback-admin-proof{width:100%;max-height:300px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#f5f7f2}.feedback-admin-actions{display:flex;flex-wrap:wrap;gap:8px}.feedback-admin-actions button{min-height:38px;padding:8px 12px;border:0;border-radius:10px;background:#668568;color:#fff;font:inherit;font-size:.78rem;font-weight:800}.feedback-admin-actions .button-secondary{background:#edf3e9;color:#557d5c}.feedback-admin-actions .feedback-delete-button{background:#fff1ef;color:#b6534c;border:1px solid #efd1cd}
