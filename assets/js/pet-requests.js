@@ -92,8 +92,8 @@ else {
     success.append(el("p","pet-request-success-kicker","ENVIO CONFIRMADO"));
     success.append(el("h2","","Sua proposta foi enviada com sucesso!"));
     success.append(el("p","","Recebemos sua encomenda. Ela já está registrada e aguardando avaliação da vendedora."));
-    success.append(el("p","pet-request-success-note","Você poderá acompanhar o andamento e ver a resposta em “Suas encomendas”."));
-    const goOrders=el("button","pet-request-success-button","Ver minhas encomendas");
+    success.append(el("p","pet-request-success-note","Você poderá acompanhar o andamento e ver a resposta em “Meus pedidos”."));
+    const goOrders=el("button","pet-request-success-button","Ver meus pedidos");
     goOrders.type="button";goOrders.addEventListener("click",()=>{overlay.remove();accountArea.hidden=false;requestArea.hidden=false;accountArea.scrollIntoView({behavior:"smooth",block:"start"});loadRequests();});
     success.append(goOrders);panel.replaceChildren(close,success);
     await loadRequests();
