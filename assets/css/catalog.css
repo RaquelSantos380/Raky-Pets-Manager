@@ -460,3 +460,26 @@ body{background:radial-gradient(ellipse at 8% 8%,#edf3e7 0,transparent 34%),radi
 .raky-feedback-open{flex:0 0 auto;min-height:42px;padding:9px 16px;border:0;border-radius:999px;background:#668568;color:#fff;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
 .raky-feedback-panel{gap:12px}.raky-feedback-form-intro,.raky-feedback-hint{margin:0;color:#718071;font-size:.82rem;line-height:1.5}.raky-feedback-panel select,.raky-feedback-panel textarea,.raky-feedback-panel input[type=file]{width:100%;padding:10px;border:1px solid #dfe7da;border-radius:10px;background:#fff;color:#435443;font:inherit}.raky-feedback-check{display:flex!important;align-items:center;gap:8px;font-size:.8rem!important}.raky-feedback-check input{width:18px;height:18px;accent-color:#668568}
 @media(max-width:560px){.raky-feedback-area{padding:17px 13px}.raky-feedback-invite{align-items:stretch;flex-direction:column}.raky-feedback-open{width:100%}}
+
+
+/* Refinamento visual — Raky Pets: delicado, limpo e com identidade verde. */
+:root{--page:#f7f8f3;--surface:#fffefa;--ink:#303b31;--muted:#7b8578;--line:#e5e9df;--green:#6d8b6d;--dark:#496b4d;--soft:#edf3e9}
+body{background:radial-gradient(ellipse at 10% 0%,#eef4e9 0,transparent 34%),radial-gradient(ellipse at 96% 20%,#f7eee7 0,transparent 29%),var(--page)}
+.site-header{background:rgba(255,254,250,.92);backdrop-filter:blur(16px);border-bottom-color:#e8ebdf}
+.brand-mark{box-shadow:inset 0 0 0 1px #dfe9d9}
+.catalog-shell{width:min(1160px,calc(100% - 32px))}
+.intro{border-color:#e4eadd;background:linear-gradient(115deg,#edf4e9 0%,#fffdf6 58%,#f7eee8 100%);box-shadow:0 16px 42px rgba(61,86,58,.07)}
+.catalog-controls input,.catalog-controls select{background:#fff;border-color:#e4e8df;box-shadow:0 4px 15px rgba(56,75,52,.055)}
+.pet-grid{gap:18px}
+.pet-card{border-color:#e8eade;background:#fffefa;box-shadow:0 7px 22px rgba(54,73,50,.075)}
+.pet-card:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(54,73,50,.12)}
+.pet-image-wrap{background:radial-gradient(circle at 50% 45%,#fff 0,#f4f7f0 78%,#edf2e9 100%)}
+.pet-info{padding:16px}
+.add-cart-button{border-radius:999px;background:#edf3e9;color:#496b4d;transition:background .18s,transform .18s}
+.add-cart-button:hover{background:#dfeadd;transform:translateY(-1px)}
+.add-cart-button[aria-pressed=true]{background:#668568;color:#fff}
+.cart-bar,.orders-toggle{border-radius:999px;background:#496b4d;box-shadow:0 10px 26px rgba(57,83,59,.2)}
+.account-button{border-radius:999px;background:#668568}
+.customer-account{box-shadow:0 12px 32px rgba(56,76,52,.07)}
+.site-footer{background:#fffefa;color:#7b8578}
+@media(max-width:600px){.catalog-shell{width:calc(100% - 26px)}.pet-grid{gap:12px}.pet-info{padding:12px}}
