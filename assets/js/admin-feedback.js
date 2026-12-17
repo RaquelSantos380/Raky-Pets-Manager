@@ -34,6 +34,6 @@ if(nav&&dashboard&&isSupabaseConfigured){
  }
  async function change(row,patch,button){button.disabled=true;const {error}=await supabase.from("customer_feedback").update(patch).eq("id",row.id);if(error){status.textContent="Não foi possível atualizar: "+error.message;button.disabled=false;return;}await load();}
  tab.addEventListener("click",show);view.querySelector(".feedback-refresh").addEventListener("click",load);
- for(const selector of ["#show-inventory-button","#show-orders-button","#admin-history-button","#show-crop-inventory-button"]){document.querySelector(selector)?.addEventListener("click",()=>{active=false;view.hidden=true;});}
+ for(const otherTab of nav.querySelectorAll("button")){if(otherTab!==tab)otherTab.addEventListener("click",()=>{active=false;view.hidden=true;});}
  supabase.auth.getSession().then(({data})=>{if(data.session?.user)load();});
 }
