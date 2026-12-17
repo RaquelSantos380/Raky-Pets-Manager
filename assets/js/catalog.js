@@ -525,7 +525,7 @@ async function loadSellerPresence(){
    sellerGameBanner=document.createElement("aside");
    sellerGameBanner.className="seller-game-banner";
    sellerGameBanner.setAttribute("role","status");
-   sellerGameBanner.innerHTML='<span class="seller-game-icon" aria-hidden="true">🎮</span><span><strong>Estou disponível dentro do jogo!</strong><span class="seller-game-message">Já comprou seu pet? Com o Join Aberto, é só entrar no meu jogo pelo Roblox para retirar. 💚</span></span>';
+   sellerGameBanner.innerHTML='<span class="seller-game-icon" aria-hidden="true">🎮</span><span class="seller-game-content"><strong>Estou disponível dentro do jogo!</strong><span class="seller-game-message">Já comprou seu pet? Com o Join Aberto, é só entrar no meu jogo pelo Roblox para retirar. 💚</span><a class="seller-roblox-profile-link" href="https://www.roblox.com/pt/users/3259941596/profile" target="_blank" rel="noopener">Ver meu perfil no Roblox ↗</a></span>';
    if(anchor)anchor.parentNode.insertBefore(sellerGameBanner,anchor);
   }
   sellerGameBanner.hidden=!inGame;
