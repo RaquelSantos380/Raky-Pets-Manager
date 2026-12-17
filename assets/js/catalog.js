@@ -55,7 +55,7 @@ function displayOrdersArrowIfClosed() {
   if (!document.body.contains(pendingOrdersArrow.hint)) {
     document.body.append(pendingOrdersArrow.hint);
   }
-  // Mantém a seta junto ao atalho "Suas encomendas", e não ao carrinho/checkout.
+  // Mantém a seta junto ao atalho "Meus pedidos", e não ao carrinho/checkout.
   const target = ordersShortcut.getBoundingClientRect();
   pendingOrdersArrow.hint.style.top = Math.max(8, target.bottom + 6) + "px";
   pendingOrdersArrow.hint.style.right = Math.max(8, window.innerWidth - target.right) + "px";
@@ -68,8 +68,8 @@ function showOrdersArrow(orderId) {
   const hint = document.createElement("button");
   hint.type = "button";
   hint.className = "orders-arrow-hint";
-  hint.setAttribute("aria-label", "Toque aqui para abrir Suas encomendas");
-  hint.innerHTML = "<span>☝🏻</span><small>Veja sua encomenda</small>";
+  hint.setAttribute("aria-label", "Toque aqui para abrir Meus pedidos");
+  hint.innerHTML = "<span>☝🏻</span><small>Acompanhe seus pedidos</small>";
   hint.addEventListener("click", () => {
     hint.remove();
     pendingOrdersArrow = null;
@@ -323,10 +323,10 @@ function openCart() {
           celebration.setAttribute("role", "status");
           const emoji = document.createElement("div"); emoji.className = "order-success-emoji"; emoji.textContent = "🎊";
           const heading = document.createElement("h2"); heading.textContent = "Confirmação enviada!";
-          const message = document.createElement("p"); message.textContent = "Aviso de pagamento enviado! Vamos conferir o Pix. Acompanhe o status e a entrega em Suas encomendas.";
+          const message = document.createElement("p"); message.textContent = "Aviso de pagamento enviado! Vamos conferir o Pix. Acompanhe o status e a entrega em Meus pedidos.";
           const code = document.createElement("p"); code.className = "order-success-code"; code.textContent = "Número do pedido: " + orderCode;
           const thanks = document.createElement("p"); thanks.textContent = "Obrigada pela confiança! 💚";
-          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver minhas encomendas"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
+          const track = document.createElement("button"); track.type = "button"; track.className = "track-order-button"; track.textContent = "Ver meus pedidos"; track.addEventListener("click", () => { overlay.remove(); openCustomerOrders(); });
           const notPaid = document.createElement("button"); notPaid.type = "button"; notPaid.className = "secondary-action"; notPaid.textContent = "Não realizei o pagamento";
           notPaid.addEventListener("click", () => {
             paid.disabled = false;paid.textContent = "Já realizei o pagamento";
@@ -584,10 +584,10 @@ header.append(accountButton);
 const ordersShortcut=document.createElement("button");
 ordersShortcut.type="button";
 ordersShortcut.className="orders-shortcut";
-ordersShortcut.textContent="Suas encomendas";
+ordersShortcut.textContent="Meus pedidos";
 function updateOrdersShortcut(activeCount=0){
-  ordersShortcut.textContent=activeCount>0?`Suas encomendas · ${activeCount}`:"Suas encomendas";
-  ordersShortcut.setAttribute("aria-label",activeCount>0?`Suas encomendas. ${activeCount} em andamento`:"Suas encomendas");
+  ordersShortcut.textContent=activeCount>0?`Meus pedidos · ${activeCount}`:"Meus pedidos";
+  ordersShortcut.setAttribute("aria-label",activeCount>0?`Meus pedidos. ${activeCount} em andamento`:"Meus pedidos");
 }
 ordersShortcut.hidden=false;
 ordersShortcut.setAttribute("aria-controls","customer-orders-area");
@@ -604,7 +604,7 @@ header.append(ordersShortcut);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
 accountArea.id="customer-orders-area";
-accountArea.innerHTML='<div class="customer-account-top"><strong>Suas encomendas</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button><button type="button" class="customer-account-close" aria-label="Fechar minhas encomendas" title="Fechar">✕</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
+accountArea.innerHTML='<div class="customer-account-top"><strong>Meus pedidos</strong><div class="customer-account-actions"><button type="button" class="edit-roblox-nick" hidden>Editar nick</button><button type="button" class="customer-history-button" aria-pressed="false">◷ Histórico</button><button type="button" class="account-refresh" hidden>↻</button><button type="button" class="customer-account-close" aria-label="Fechar meus pedidos" title="Fechar">✕</button></div></div><button type="button" class="account-login-button">Entrar com Google</button><div class="customer-orders" aria-live="polite"></div>';
 header.after(accountArea);
 const accountHint=accountArea.querySelector(".customer-account-top strong");
 const customerOrders=accountArea.querySelector(".customer-orders");
@@ -675,7 +675,7 @@ async function loadCustomerOrders(){
  const requestedUserId=signedInUser?.id;
  const requestId=++customerOrdersRequest;
  if(!requestedUserId){customerOrders.replaceChildren();return;}
- accountHint.textContent="Suas encomendas";
+ accountHint.textContent="Meus pedidos";
  const {data,error}=await supabase.from("orders").select("*").or("user_id.eq."+requestedUserId+",customer_email.eq."+signedInUser.email).order("created_at",{ascending:false});
  if(signedInUser?.id!==requestedUserId||requestId!==customerOrdersRequest)return;
  if(error){customerOrders.replaceChildren(orderNode("p","account-empty","Não foi possível carregar: "+error.message));return;}
@@ -801,7 +801,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
  if(signedInUser){accountButton.textContent="Sair";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
- else{accountButton.textContent="Entrar com Google";updateOrdersShortcut(0);ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Suas encomendas";loadCustomerOrders();}
+ else{accountButton.textContent="Entrar com Google";updateOrdersShortcut(0);ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
 loadCustomerOrders();
