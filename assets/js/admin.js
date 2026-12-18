@@ -247,16 +247,43 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  closeEditor();
  const overlay=node("div","editor-overlay");overlay.id="pet-editor";
  const panel=node("section","editor-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
- panel.append(node("p","eyebrow","INVENTÁRIO"),node("h2","",pet?"Editar pet":"Adicionar pet"));
+ panel.append(node("p","eyebrow","INVENTÁRIO"),node("h2","",pet?"Editar item":"Adicionar item"));
  const editor=document.createElement("form");editor.className="pet-editor-form";
- const imageLabel=node("label","","Foto do pet"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
+ const imageLabel=node("label","","Foto do item"),file=document.createElement("input");file.type="file";file.accept="image/*";imageLabel.append(file);editor.append(imageLabel);
  const preview=node("img","editor-preview");preview.alt="Prévia da foto";preview.hidden=true;
  if(pet?.image_url){preview.src=pet.image_url;preview.hidden=false;}editor.append(preview);
  let croppedBlob=preCropped?initialFile:null,selectedFile=initialFile;
  const details=node("div","pet-editor-details");
- const name=addField(details,"Nome do pet","name",pet?.name||"");
- const variation=addField(details,"Variação","variation",pet?.variation==="Normal"?"":(pet?.variation||""));
- const price=addField(details,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):"");
+ const categoryLabel=node("label","","Categoria do item");
+ const category=document.createElement("select");
+ const categoryOptions=[
+  {value:"pet",label:"Pet",code:"",price:""},
+  {value:"clothing",label:"Roupa",code:"P",price:"0.09"},
+  {value:"sticker",label:"Figurinha",code:"G",price:"0.03"},
+  {value:"toy",label:"Brinquedo",code:"B",price:"0.49"},
+  {value:"vehicle",label:"Veículo",code:"V",price:"0.49"},
+  {value:"food",label:"Comida",code:"C",price:""},
+  {value:"stroller",label:"Carrinho",code:"S",price:""}
+ ];
+ const currentVariation=pet?.variation==="Normal"?"":(pet?.variation||"");
+ const currentCategory=({P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"})[currentVariation]||"pet";
+ categoryOptions.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;category.append(option);});
+ category.value=currentCategory;categoryLabel.append(category);details.append(categoryLabel);
+ const name=addField(details,"Nome do item","name",pet?.name||"");
+ const variation=addField(details,"Variação","variation",currentCategory==="pet"?currentVariation:currentVariation);
+ const price=addField(details,"Preço em reais (ex.: 38,99)","price",pet?String(pet.price).replace(".",","):(categoryOptions.find(item=>item.value===currentCategory)?.price||""));
+ function applySingleCategory(){
+  const selected=categoryOptions.find(item=>item.value===category.value)||categoryOptions[0];
+  const isPet=selected.value==="pet";
+  variation.disabled=!isPet;
+  variation.value=isPet?(currentCategory==="pet"?currentVariation:""):selected.code;
+  variation.placeholder=isPet?"Ex.: M, MR, FR, R, F, NFR (opcional)":"Código definido pela categoria";
+  if(!pet||category.value!==currentCategory){if(selected.price)price.value=selected.price;}
+  nameLabelText();
+ }
+ function nameLabelText(){}
+ category.addEventListener("change",()=>{applySingleCategory();applyElvePrice();});
+ applySingleCategory();
  const petOptions=document.createElement("datalist");petOptions.id="elvebredd-pet-options";name.setAttribute("list",petOptions.id);details.append(petOptions);
  const nameSuggestions=node("div","elve-search-suggestions","");nameSuggestions.hidden=true;nameSuggestions.style.display="grid";nameSuggestions.style.gap="6px";nameSuggestions.style.marginTop="6px";details.append(nameSuggestions);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
@@ -264,6 +291,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise o nome do pet para preencher o preço automaticamente.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const typed=name.value.trim();
+  if(category.value!=="pet"){nameSuggestions.hidden=true;elveHint.textContent="Elvebredd é usado somente para pets. Informe o preço deste item manualmente.";return;}
   const selected=elveList.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
   if(selected){
    nameSuggestions.hidden=true;
@@ -319,7 +347,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
   if(initialFile)recognizeSingleQuantity(initialFile);
  details.hidden=false;
  const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;if(!preCropped)editor.append(cropButton);
- const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Foto opcional. Preencha os dados e, se quiser, adicione uma imagem.");
+ const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Foto opcional. Cadastre pets, roupas, figurinhas, brinquedos, veículos e outros itens do Adopt Me.");
  file.addEventListener("change",()=>{
   cropButton.disabled=true;croppedBlob=null;
   const selected=file.files?.[0];if(!selected)return;selectedFile=selected;
