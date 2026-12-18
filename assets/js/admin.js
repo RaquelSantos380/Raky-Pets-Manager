@@ -279,9 +279,8 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
   variation.value=isPet?(currentCategory==="pet"?currentVariation:""):selected.code;
   variation.placeholder=isPet?"Ex.: M, MR, FR, R, F, NFR (opcional)":"Código definido pela categoria";
   if(!pet||category.value!==currentCategory){if(selected.price)price.value=selected.price;}
-  nameLabelText();
  }
- function nameLabelText(){}
+
  category.addEventListener("change",()=>{applySingleCategory();applyElvePrice();});
  applySingleCategory();
  const petOptions=document.createElement("datalist");petOptions.id="elvebredd-pet-options";name.setAttribute("list",petOptions.id);details.append(petOptions);
