@@ -261,12 +261,12 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  const nameSuggestions=node("div","elve-search-suggestions","");nameSuggestions.hidden=true;nameSuggestions.style.display="grid";nameSuggestions.style.gap="6px";nameSuggestions.style.marginTop="6px";details.append(nameSuggestions);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
  let elveList=[];
- loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise pets e outras categorias no mesmo campo.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
+ loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise o nome do pet para preencher o preço automaticamente.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const typed=name.value.trim();
   const selected=elveList.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
   if(selected){
-   nameSuggestion.hidden=true;
+   nameSuggestions.hidden=true;
    if(selected.type!=="pets"){elveHint.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
    const converted=elvebreddPrice(selected,variation.value);
    if(converted===null){elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
@@ -286,12 +286,44 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  name.addEventListener("input",applyElvePrice);
  variation.addEventListener("input",applyElvePrice);
  const quantity=addField(details,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
+  const quantityHint=node("small","muted","Com uma foto que mostre o selo xN, tento identificar a quantidade automaticamente.");
+  quantity.parentElement.append(quantityHint);
+  quantity.addEventListener("input",()=>{quantity.dataset.userEdited="true";});
+  async function recognizeSingleQuantity(imageFile){
+   if(!imageFile||!window.Tesseract?.createWorker||quantity.dataset.userEdited)return;
+   quantityHint.textContent="Identificando quantidade na foto...";
+   let worker;
+   try{
+    worker=await window.Tesseract.createWorker("eng",1);
+    await worker.setParameters({tessedit_char_whitelist:"xX×0123456789",tessedit_pageseg_mode:"11"});
+    const bitmap=await createImageBitmap(imageFile);
+    const canvas=document.createElement("canvas");canvas.width=600;canvas.height=600;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(bitmap,0,0,bitmap.width,bitmap.height,0,0,600,600);bitmap.close?.();
+    const pixels=ctx.getImageData(0,0,600,600);
+    for(let p=0;p<pixels.data.length;p+=4){
+     const gray=.299*pixels.data[p]+.587*pixels.data[p+1]+.114*pixels.data[p+2];
+     const value=gray>155?255:0;pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=value;
+    }
+    ctx.putImageData(pixels,0,0);
+    const result=await worker.recognize(canvas);
+    const recognized=(result.data?.text||"").replace(/\\s+/g,"");
+    const match=recognized.match(/[x×](\\d)/i);
+    if(match&&Number(match[1])>=1&&Number(match[1])<=9&&!quantity.dataset.userEdited){
+     quantity.value=match[1];
+     quantityHint.textContent="Quantidade identificada: "+match[1]+" (somente o primeiro dígito). Confira antes de salvar.";
+    }else quantityHint.textContent="Não encontrei um selo xN legível. Quantidade mantida em "+quantity.value+".";
+   }catch(error){quantityHint.textContent="Não consegui ler a quantidade nesta foto. Você pode informar manualmente.";}
+   finally{if(worker)await worker.terminate();}
+  }
+  if(initialFile)recognizeSingleQuantity(initialFile);
  details.hidden=false;
  const cropButton=node("button","button-secondary","Cortar foto");cropButton.type="button";cropButton.disabled=true;if(!preCropped)editor.append(cropButton);
  const hint=node("p","muted",pet?"A foto atual será mantida se você não escolher outra.":"Foto opcional. Preencha os dados e, se quiser, adicione uma imagem.");
  file.addEventListener("change",()=>{
   cropButton.disabled=true;croppedBlob=null;
   const selected=file.files?.[0];if(!selected)return;selectedFile=selected;
+   quantity.dataset.userEdited="";recognizeSingleQuantity(selected);
   if(!selected.type.startsWith("image/")){hint.textContent="Escolha um arquivo de imagem.";file.value="";return;}
   const reader=new FileReader();
   reader.onload=()=>{preview.src=reader.result;preview.hidden=false;cropButton.disabled=false;hint.textContent="Foto carregada. Se quiser, você pode cortar antes de salvar."};
