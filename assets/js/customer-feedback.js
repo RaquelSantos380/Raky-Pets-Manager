@@ -4,10 +4,13 @@ const footer=document.querySelector(".site-footer");
 if(footer&&isSupabaseConfigured){
  const area=document.createElement("section");
  area.className="raky-feedback-area";
- area.innerHTML='<div class="raky-feedback-heading"><div><p class="raky-feedback-kicker">RAKY PETS</p><h2>O que os clientes dizem</h2><p>Experiências reais de quem já recebeu seu pet. 💚</p></div></div><div class="raky-feedback-public-list" aria-live="polite"><p class="raky-feedback-empty">Carregando avaliações...</p></div><div class="raky-feedback-invite"><div><strong>Sua opinião também importa!</strong><p>Conte como foi sua experiência ou envie uma sugestão diretamente para a vendedora.</p></div><button type="button" class="raky-feedback-open">Enviar feedback</button></div>';
- footer.before(area);
+ area.innerHTML='<div class="raky-feedback-heading"><div><p class="raky-feedback-kicker">AVALIAÇÕES</p><h2>O que os clientes dizem</h2><p>Experiências reais de quem já recebeu seu pet. 💚</p></div></div><div class="raky-feedback-public-list" aria-live="polite"><p class="raky-feedback-empty">Carregando avaliações...</p></div>';
+ const contact=document.createElement("section");
+ contact.className="raky-feedback-contact-area";
+ contact.innerHTML='<div class="raky-feedback-contact-copy"><span class="raky-feedback-contact-icon" aria-hidden="true">💬</span><div><p class="raky-feedback-kicker">FALE COM A RAKY PETS</p><h2>Tem uma sugestão ou feedback?</h2><p>Envie uma mensagem privada para ajudar a melhorar a loja. Esta área é separada das avaliações públicas.</p></div></div><button type="button" class="raky-feedback-open">Enviar feedback privado</button>';
+ footer.before(area,contact);
  const list=area.querySelector(".raky-feedback-public-list");
- const openButton=area.querySelector(".raky-feedback-open");
+ const openButton=contact.querySelector(".raky-feedback-open");
  let currentUser=null;
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const stars=n=>"★".repeat(Number(n)||0)+"☆".repeat(5-(Number(n)||0));
