@@ -652,3 +652,8 @@ body{
   .raky-feedback-photo-overlay{padding:12px}
   .raky-feedback-photo-dialog{padding:8px}
 }
+
+/* CTA de venda em posição visível, inclusive em navegadores internos como o TikTok. */
+.sell-pet-entry{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:16px 0 4px;padding:12px 18px;border:1px solid #dce8d7;border-radius:14px;background:#edf5e9;color:#456b4a;font:inherit;font-size:.9rem;font-weight:800;text-align:center;white-space:normal;cursor:pointer;box-shadow:0 4px 14px rgba(56,75,52,.07)}
+.sell-pet-entry:hover,.sell-pet-entry:focus-visible{background:#e2efdc;outline:2px solid #9fbd96;outline-offset:2px}
+@media(max-width:600px){.sell-pet-entry{min-height:52px;margin:13px 0 2px;padding:13px 12px;font-size:.88rem;border-radius:15px}}
