@@ -610,3 +610,45 @@ body{
   .pet-title-line .pet-name,.pet-name{font-size:.83rem}
   .add-cart-button{font-size:.74rem}
 }
+
+
+/* Avaliações: fotos discretas, ampliáveis ao toque */
+.raky-feedback-card{align-content:start}
+.raky-feedback-photo-button{
+  display:block;width:92px;height:92px;padding:0;margin-top:3px;
+  overflow:hidden;border:1px solid #e4eadd;border-radius:13px;
+  background:#f4f7f1;cursor:zoom-in;box-shadow:0 2px 8px #344b3210
+}
+.raky-feedback-photo-button:focus-visible{
+  outline:3px solid #9ab795;outline-offset:3px
+}
+.raky-feedback-proof{
+  display:block;width:100%;height:100%;max-height:none;object-fit:cover;
+  border-radius:12px;transition:transform .18s
+}
+.raky-feedback-photo-button:hover .raky-feedback-proof{transform:scale(1.045)}
+.raky-feedback-photo-overlay{
+  position:fixed;inset:0;z-index:1200;display:grid;place-items:center;
+  padding:20px;background:#142016e8
+}
+.raky-feedback-photo-dialog{
+  position:relative;display:grid;place-items:center;
+  width:min(100%,760px);max-height:92vh;padding:12px;
+  border:1px solid #ffffff30;border-radius:18px;background:#fffefa
+}
+.raky-feedback-photo-full{
+  display:block;max-width:100%;max-height:calc(92vh - 24px);
+  width:auto;height:auto;object-fit:contain;border-radius:10px
+}
+.raky-feedback-photo-close{
+  position:absolute;z-index:1;top:18px;right:18px;width:40px;height:40px;
+  border:1px solid #ffffff80;border-radius:50%;background:#fffefaed;
+  color:#355d3a;font-size:1.15rem;font-weight:800;cursor:pointer
+}
+.raky-feedback-panel .purchase-form input[type=file]{font-size:.82rem}
+.raky-feedback-panel .raky-feedback-hint{display:block}
+@media(max-width:560px){
+  .raky-feedback-photo-button{width:76px;height:76px}
+  .raky-feedback-photo-overlay{padding:12px}
+  .raky-feedback-photo-dialog{padding:8px}
+}
