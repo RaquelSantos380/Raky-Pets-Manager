@@ -4,9 +4,11 @@ import { EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID } from "./config.js";
 const requestButton=document.querySelector(".request-pet-button");
 if(requestButton&&isSupabaseConfigured){
  const trigger=document.createElement("button");
- trigger.type="button";trigger.className="sell-pet-header-link";
- trigger.textContent="💚 Quer vender seu pet do Adopt Me?";
- requestButton.insertAdjacentElement("afterend",trigger);
+ trigger.type="button";trigger.className="sell-pet-entry";
+ trigger.textContent="💚 Quer vender seu pet? Envie para avaliação";
+ const intro=document.querySelector(".intro");
+ if(intro)intro.insertAdjacentElement("afterend",trigger);
+ else requestButton.insertAdjacentElement("afterend",trigger);
  const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  let user=null;
