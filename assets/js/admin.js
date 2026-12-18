@@ -36,7 +36,7 @@ async function loadElvebreddPets(){
  if(!elvebreddPetsPromise)elvebreddPetsPromise=(async()=>{
   let apiError=null;
   try{
-   const response=await fetch(ELVEBREDD_API+"/api/items");
+   const response=await fetch(ELVEBREDD_API+"/api/pets");
    if(!response.ok)throw new Error("API Elvebredd HTTP "+response.status);
    const data=await response.json();
    const list=Array.isArray(data)?data:data.items;
@@ -59,12 +59,15 @@ async function loadElvebreddPets(){
 function elvebreddVariant(variation){
  const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");
  let age="default",potion="nopotion";
- if(code.includes("M"))age="mega";else if(code.includes("N"))age="neon";
- if(code.includes("FR"))potion="fly_ride";else if(code.includes("R"))potion="ride";else if(code.includes("F"))potion="fly";
+ if(code==="M"||code.startsWith("M"))age="mega";
+ else if(code==="N"||code.startsWith("N"))age="neon";
+ if(code.includes("FR"))potion="fly_ride";
+ else if(code.endsWith("R"))potion="ride";
+ else if(code.endsWith("F"))potion="fly";
  return {age,potion};
 }
 function normalizeElveName(value){
- return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
 function elvebreddPrice(pet,variation){
  const {age,potion}=elvebreddVariant(variation);
@@ -75,7 +78,7 @@ function elvebreddPrice(pet,variation){
  return Number.isFinite(value)&&value>0?Math.round(value*1.45*100)/100:null;
 }
 function closestElvebreddPets(query,list){
- const q=String(query||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const q=String(query||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  if(q.length<2||!list?.length)return [];
  const distance=(a,b)=>{
   const row=Array.from({length:b.length+1},(_,i)=>i);
@@ -86,7 +89,7 @@ function closestElvebreddPets(query,list){
   return row[b.length];
  };
  return list.map(item=>{
-  const name=String(item.name||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const name=String(item.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   if(!name)return null;
   let score=0;
   if(name===q)score=1;
@@ -458,6 +461,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      suggestion.hidden=matches.length===0;
     };
     entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
+    // Se a lista carregar depois que o nome foi digitado, tenta preencher o valor também.
+    if(entry.name.value.trim())autoPrice();
    });
    // Sem correspondência, mantém o nome digitado e permite cadastro manual.
   }).catch(error=>{entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Lista Elvebredd indisponível; preencha nome e preço manualmente. "+error.message;});});
@@ -476,27 +481,29 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   try{
    entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Lendo quantidade da imagem...";});
    worker=await window.Tesseract.createWorker("eng",1);
-   await worker.setParameters({tessedit_char_whitelist:"xX×0123456789",tessedit_pageseg_mode:"7"});
+   await worker.setParameters({tessedit_char_whitelist:"xX×0123456789",tessedit_pageseg_mode:"11"});
    for(const entry of entries){
     if(entry.save.disabled)continue;
     try{
      const bitmap=await createImageBitmap(entry.file);
+     // Lê o quadradinho inteiro, pois o selo de quantidade pode aparecer em qualquer canto.
      const badge=document.createElement("canvas");
-     badge.width=550;badge.height=275;
+     badge.width=600;badge.height=600;
      const ctx=badge.getContext("2d",{willReadFrequently:true});
      ctx.imageSmoothingEnabled=false;
-     ctx.drawImage(bitmap,0,0,Math.min(110,bitmap.width),Math.min(55,bitmap.height),0,0,badge.width,badge.height);
+     ctx.drawImage(bitmap,0,0,bitmap.width,bitmap.height,0,0,badge.width,badge.height);
      bitmap.close?.();
      const pixels=ctx.getImageData(0,0,badge.width,badge.height);
      for(let p=0;p<pixels.data.length;p+=4){
       const gray=.299*pixels.data[p]+.587*pixels.data[p+1]+.114*pixels.data[p+2];
-      const value=gray>160?255:0;
+      const value=gray>155?255:0;
       pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=value;
      }
      ctx.putImageData(pixels,0,0);
      const result=await worker.recognize(badge);
-     const text=(result.data?.text||"").toLowerCase().replace(/[×]/g,"x").replace(/\s+/g,"");
-     const match=text.match(/^x(\d)/);
+     const text=(result.data?.text||"").toLowerCase().replace(/\s+/g,"");
+     // Usa somente o primeiro dígito: x12, por exemplo, vira quantidade 1.
+     const match=text.match(/[x×](\d)/i);
      if(match&&Number(match[1])>=1&&Number(match[1])<=9){
       if(!entry.quantity.dataset.userEdited)entry.quantity.value=match[1];
       entry.cardStatus.textContent="Quantidade reconhecida: "+match[1]+(entry.quantity.dataset.userEdited?" · você já editou":" · confira antes de salvar");
