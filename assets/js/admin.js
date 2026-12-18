@@ -63,11 +63,16 @@ function elvebreddVariant(variation){
  if(code.includes("FR"))potion="fly_ride";else if(code.includes("R"))potion="ride";else if(code.includes("F"))potion="fly";
  return {age,potion};
 }
+function normalizeElveName(value){
+ return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
 function elvebreddPrice(pet,variation){
  const {age,potion}=elvebreddVariant(variation);
- const raw=pet?.values?.[age]?.[potion]??(potion==="nopotion"?pet?.values?.[age]?.base:null);
+ const values=pet?.values||{};
+ const raw=values?.[age]?.[potion] ?? (potion==="nopotion" ? (values?.[age]?.base ?? pet?.value) : null);
+ if(raw===null||raw===undefined||raw==="")return null;
  const value=Number(raw);
- return Number.isFinite(value)&&value>=0?Math.round(value*1.45*100)/100:null;
+ return Number.isFinite(value)&&value>0?Math.round(value*1.45*100)/100:null;
 }
 function closestElvebreddPets(query,list){
  const q=String(query||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -255,7 +260,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise pets e outras categorias no mesmo campo.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
   const typed=name.value.trim();
-  const selected=elveList.find(item=>item.name.toLocaleLowerCase("pt-BR")===typed.toLocaleLowerCase("pt-BR"));
+  const selected=elveList.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
   if(selected){
    nameSuggestion.hidden=true;
    if(selected.type!=="pets"){elveHint.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
@@ -431,8 +436,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     entry.name.setAttribute("list",listId);entry.card.append(dl);
     const suggestion=node("button","button-secondary","");suggestion.type="button";suggestion.hidden=true;suggestion.style.width="100%";entry.name.parentElement.after(suggestion);
     const autoPrice=()=>{
+     if(category.value!=="pets"){suggestion.hidden=true;return;}
      const typed=entry.name.value.trim();
-     const selected=available.find(item=>item.name.toLocaleLowerCase("pt-BR")===typed.toLocaleLowerCase("pt-BR"));
+     const selected=available.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
      if(selected){
       suggestion.hidden=true;
       if(selected.type!=="pets"||category.value!=="pets"){entry.cardStatus.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
@@ -516,7 +522,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
   entries.forEach(entry=>{if(!entry.save.disabled){entry.price.value=value;applied++;}});
   batchPriceHint.textContent="Valor R$ "+value.replace(".",",")+" aplicado a "+applied+" item(ns) ainda não salvos.";
  });
- category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled)applyCategory(entry,category.value);}));
+ category.addEventListener("change",()=>entries.forEach(entry=>{if(!entry.save.disabled){applyCategory(entry,category.value);entry.name.dispatchEvent(new Event("input",{bubbles:true}));}}));
  const actions=node("div","editor-actions");
  const close=node("button","button-secondary","Fechar");close.type="button";close.addEventListener("click",()=>overlay.remove());
  actions.append(close);panel.append(grid,hint,actions);overlay.append(panel);
