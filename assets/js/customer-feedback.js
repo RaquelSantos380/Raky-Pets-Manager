@@ -23,10 +23,24 @@ if(footer&&isSupabaseConfigured){
    card.append(top,el("p","raky-feedback-message",item.message),el("small","raky-feedback-verified","✓ Compra verificada"));
    if(item.proof_path){
     const {data:file}=await supabase.storage.from("raky-feedback-images").createSignedUrl(item.proof_path,3600);
-    if(file?.signedUrl){const img=el("img","raky-feedback-proof");img.src=file.signedUrl;img.alt="Imagem enviada como prova pelo comprador";img.loading="lazy";card.append(img);}
+    if(file?.signedUrl){const img=el("img","raky-feedback-proof");img.src=file.signedUrl;img.alt="Foto da avaliação — toque para ampliar";img.loading="lazy";
+     const photoButton=el("button","raky-feedback-photo-button");photoButton.type="button";photoButton.setAttribute("aria-label","Ampliar foto da avaliação");
+     photoButton.append(img);photoButton.addEventListener("click",()=>showPhoto(file.signedUrl));card.append(photoButton);}
    }
    list.append(card);
   }
+ }
+ function showPhoto(src){
+  document.querySelector("#raky-feedback-photo-modal")?.remove();
+  const overlay=el("div","raky-feedback-photo-overlay");overlay.id="raky-feedback-photo-modal";
+  const dialog=el("div","raky-feedback-photo-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label","Foto da avaliação");
+  const close=el("button","raky-feedback-photo-close","✕");close.type="button";close.setAttribute("aria-label","Fechar foto");
+  const image=el("img","raky-feedback-photo-full");image.src=src;image.alt="Foto enviada na avaliação";
+  close.addEventListener("click",()=>overlay.remove());
+  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+  dialog.append(close,image);overlay.append(dialog);document.body.append(overlay);
+  close.focus();
+  overlay.addEventListener("keydown",event=>{if(event.key==="Escape")overlay.remove();});
  }
  function showForm(){
   if(!currentUser){alert("Entre com Google para enviar seu feedback. Assim podemos manter as avaliações vinculadas à sua conta.");document.querySelector(".account-login-button")?.click();return;}
@@ -35,17 +49,17 @@ if(footer&&isSupabaseConfigured){
   const panel=el("section","purchase-panel raky-feedback-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
   const close=el("button","purchase-close","✕");close.type="button";close.addEventListener("click",()=>overlay.remove());
   const title=el("h2","","Compartilhe sua experiência");
-  const intro=el("p","raky-feedback-form-intro","Você pode deixar uma sugestão privada ou enviar uma avaliação para aparecer nas proofs, depois da aprovação.");
+  const intro=el("p","raky-feedback-form-intro","Você pode enviar uma sugestão privada ou compartilhar uma avaliação da sua compra. Avaliações públicas e fotos passam por aprovação antes de aparecer na loja.");
   const form=document.createElement("form");form.className="purchase-form";
   const typeLabel=el("label","","Tipo de feedback");
   const type=document.createElement("select");type.name="visibility";
   type.add(new Option("Sugestão ou crítica privada","private"));
-  type.add(new Option("Avaliação pública (proof)","public"));
+  type.add(new Option("Avaliação pública (após aprovação)","public"));
   typeLabel.append(type);form.append(typeLabel);
   const orderLabel=el("label","","Pedido entregue");
   const order=document.createElement("select");order.name="order_id";order.add(new Option("Selecione seu pedido entregue",""));
   orderLabel.append(order);form.append(orderLabel);
-  const orderHint=el("small","raky-feedback-hint","Para publicar uma proof, selecione um pedido marcado como Pet entregue.");
+  const orderHint=el("small","raky-feedback-hint","Para publicar uma avaliação verificada, selecione um pedido marcado como Pet entregue.");
   form.append(orderHint);
   const ratingLabel=el("label","","Sua avaliação");
   const rating=document.createElement("select");for(let i=5;i>=1;i--)rating.add(new Option(stars(i)+" ("+i+"/5)",String(i)));
@@ -54,8 +68,9 @@ if(footer&&isSupabaseConfigured){
   const message=document.createElement("textarea");message.rows=4;message.maxLength=1000;message.minLength=5;message.required=true;message.placeholder="Escreva sua opinião, sugestão ou experiência...";
   messageLabel.append(message);form.append(messageLabel);
   const anonymousLabel=el("label","raky-feedback-check","");const anonymous=document.createElement("input");anonymous.type="checkbox";anonymous.checked=false;anonymousLabel.append(anonymous,document.createTextNode(" Mostrar como cliente anônimo na avaliação pública"));form.append(anonymousLabel);
-  const imageLabel=el("label","","Imagem opcional (JPG, PNG ou WEBP até 5 MB)");
+  const imageLabel=el("label","","Foto opcional (JPG, PNG ou WEBP · até 5 MB)");
   const image=document.createElement("input");image.type="file";image.accept="image/jpeg,image/png,image/webp";imageLabel.append(image);form.append(imageLabel);
+  const imageHint=el("small","raky-feedback-hint","A foto é opcional. Se enviar, ela aparecerá pequena na avaliação e poderá ser ampliada ao tocar.");form.append(imageHint);
   const notice=el("p","purchase-notice");const send=el("button","","Enviar feedback");send.type="submit";form.append(send,notice);
   const sync=()=>{const pub=type.value==="public";orderLabel.hidden=!pub;orderHint.hidden=!pub;anonymousLabel.hidden=!pub;order.required=pub;};
   type.addEventListener("change",sync);sync();
@@ -77,7 +92,7 @@ if(footer&&isSupabaseConfigured){
     const displayName=String(currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email?.split("@")[0]||"Cliente Raky Pets").slice(0,100);
     const {error}=await supabase.from("customer_feedback").insert({user_id:currentUser.id,order_id:isPublic?order.value:null,customer_name:displayName,anonymous:isPublic&&anonymous.checked,visibility:isPublic?"public":"private",rating:Number(rating.value),message:message.value.trim(),proof_path:path,approved:false});
     if(error)throw error;
-    notice.textContent=isPublic?"Avaliação enviada! Ela ficará aguardando sua aprovação antes de aparecer nas proofs. 💚":"Feedback enviado em privado! Só a vendedora poderá ler. Obrigada por ajudar a melhorar a loja. 💚";
+    notice.textContent=isPublic?"Avaliação enviada! Ela ficará aguardando aprovação antes de aparecer na loja. 💚":"Feedback enviado em privado! Só a vendedora poderá ler. Obrigada por ajudar a melhorar a loja. 💚";
     form.reset();send.textContent="Enviado!";
     window.setTimeout(()=>overlay.remove(),1800);
    }catch(error){if(path)await supabase.storage.from("raky-feedback-images").remove([path]);notice.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Tentar novamente";}
