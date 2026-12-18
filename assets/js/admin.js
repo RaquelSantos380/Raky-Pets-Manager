@@ -58,6 +58,7 @@ async function loadElvebreddPets(){
 }
 function elvebreddVariant(variation){
  const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");
+ if(!code||code==="NORMAL")return {age:"default",potion:"nopotion"};
  let age="default",potion="nopotion";
  if(code==="M"||code.startsWith("M"))age="mega";
  else if(code==="N"||code.startsWith("N"))age="neon";
