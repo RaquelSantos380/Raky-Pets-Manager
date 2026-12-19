@@ -165,7 +165,7 @@ async function generateCollage() {
   button.disabled = true; button.textContent = "Montando sua colagem...";
   try {
     const canvas = document.createElement("canvas");
-    canvas.width = 1080; canvas.height = chosen.length > 6 ? 1600 : 1350;
+    canvas.width = 1080;
     const ctx = canvas.getContext("2d");
     const bg = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
     bg.addColorStop(0,"#f5fbeF"); bg.addColorStop(1,"#dcefd8");
@@ -179,6 +179,8 @@ async function generateCollage() {
     const gap = 24, outer = 42, top = 195;
     const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
     const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
+    const rows = Math.ceil(chosen.length / cols);
+    canvas.height = top + rows * (cardH + gap) + 110;
     const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
     for (let i=0;i<chosen.length;i++) {
       const item = chosen[i], col = i%cols, row = Math.floor(i/cols);
