@@ -80,7 +80,7 @@ function elvebreddRawValue(pet,variation){
 }
 function elvebreddPrice(pet,variation){
  const value=elvebreddRawValue(pet,variation);
- return value===null?null:Math.round(value*1.60*100)/100;
+ return value===null?null:Math.round(value*1.50*100)/100;
 }
 function closestElvebreddPets(query,list){
  const q=String(query||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -304,8 +304,8 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
    if(converted===null){elveReference.hidden=true;elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
    const reference=elvebreddRawValue(selected,variation.value);
    price.value=converted.toFixed(2).replace(".",",");
-   elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · preço com +60%: "+brl(converted);
-   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + 60%). Confira e edite se desejar.";
+   elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · preço com +50%: "+brl(converted);
+   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + 50%). Confira e edite se desejar.";
    return;
   }
   elveReference.hidden=true;
@@ -516,7 +516,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
        const converted=elvebreddPrice(selected,entry.variation.value);
       if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
       entry.price.value=converted.toFixed(2).replace(".",",");
-      entry.cardStatus.textContent="Preço Elvebredd + 60%: "+brl(converted)+" · referência: "+brl(elvebreddRawValue(selected,entry.variation.value))+" · confira antes de salvar.";
+      entry.cardStatus.textContent="Preço Elvebredd + 50%: "+brl(converted)+" · referência: "+brl(elvebreddRawValue(selected,entry.variation.value))+" · confira antes de salvar.";
       return;
      }
      const matches=closestElvebreddPets(typed,available);
