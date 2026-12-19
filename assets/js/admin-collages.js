@@ -179,11 +179,6 @@ async function generateCollage() {
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#3e6346"; ctx.font = "800 58px system-ui, sans-serif"; ctx.textAlign = "center";
-    const title = ($("#collage-title").value.trim() || "Raky Pets").slice(0,55);
-    ctx.fillText(title,540,105);
-    ctx.fillStyle = "#6e8d70"; ctx.font = "600 25px system-ui, sans-serif";
-    ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
     const cols = $("#collage-layout").value === "compact" ? 4 : 3;
     const gap = 12, outer = 24, top = 175;
     const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
