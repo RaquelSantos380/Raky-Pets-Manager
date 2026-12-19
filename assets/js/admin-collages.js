@@ -134,6 +134,7 @@ tab?.addEventListener("click", showCollages);
 $("#show-inventory-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
 $("#show-orders-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
 $("#admin-history-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
+$("#show-crop-inventory-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
 category.addEventListener("change", renderItems);
 search.addEventListener("input", renderItems);
 sort.addEventListener("change", renderItems);
