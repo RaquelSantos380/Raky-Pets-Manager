@@ -179,20 +179,19 @@ async function generateCollage() {
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     const ctx = canvas.getContext("2d");
-    const bg = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
-    bg.addColorStop(0,"#f5fbeF"); bg.addColorStop(1,"#dcefd8");
-    ctx.fillStyle = bg; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle = "#3e6346"; ctx.font = "800 58px system-ui, sans-serif"; ctx.textAlign = "center";
     const title = ($("#collage-title").value.trim() || "Raky Pets").slice(0,55);
     ctx.fillText(title,540,105);
     ctx.fillStyle = "#6e8d70"; ctx.font = "600 25px system-ui, sans-serif";
     ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
     const cols = $("#collage-layout").value === "compact" ? 4 : 3;
-    const gap = 24, outer = 42, top = 195;
+    const gap = 12, outer = 24, top = 175;
     const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
     const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
     const rows = Math.ceil(chosen.length / cols);
-    canvas.height = top + rows * (cardH + gap) + 110;
+    canvas.height = top + rows * (cardH + gap) + 24;
     const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
     for (let i=0;i<chosen.length;i++) {
       const item = chosen[i], col = i%cols, row = Math.floor(i/cols);
@@ -214,16 +213,14 @@ async function generateCollage() {
         ctx.fillText(variation,x+cardW/2,y+imageSize+119);
       }
     }
-    const footerY = canvas.height-52;
-    ctx.fillStyle="#557d5c";ctx.font="700 22px system-ui, sans-serif";ctx.textAlign="center";
-    ctx.fillText("Comprar seu pet do Adopt Me nunca foi tão fácil! 💚",540,footerY);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.94));
     if (!blob) throw new Error("Não foi possível montar o arquivo da imagem.");
     const url = URL.createObjectURL(blob);
     $("#collage-preview").src = url;
     $("#collage-download").href = url;
+    $("#collage-download").download = "raky-pets-colagem.jpg";
     $("#collage-preview-wrap").hidden = false;
-    setStatus("Colagem pronta! Toque em “Salvar imagem no celular”.");
+    setStatus("Colagem JPG pronta, com fundo branco e sem rodapé. Toque para salvar no celular.");
   } catch(error) {
     setStatus("Não consegui gerar a imagem. Verifique se as fotos do estoque permitem uso na colagem. " + error.message, true);
   } finally {
