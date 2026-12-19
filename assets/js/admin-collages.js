@@ -109,8 +109,19 @@ async function loadStock() {
     $("#collage-refresh").disabled = false;
   }
 }
-function showCollages() {
-  if (!authorized) return;
+async function ensureAuthorized() {
+  if (authorized) return true;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) return false;
+  const { data, error } = await supabase.from("admin_users").select("user_id").eq("user_id", session.user.id).maybeSingle();
+  authorized = !error && Boolean(data);
+  return authorized;
+}
+async function showCollages() {
+  if (!await ensureAuthorized()) {
+    setStatus("Entre na sua conta administradora para usar o criador de colagens.", true);
+    return;
+  }
   inventory.hidden = true;
   orders.hidden = true;
   view.hidden = false;
@@ -222,11 +233,6 @@ $("#collage-generate").addEventListener("click", generateCollage);
 
 async function initialize() {
   if (!supabase) return;
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.user) return;
-  const { data, error } = await supabase.from("admin_users").select("user_id").eq("user_id", session.user.id).maybeSingle();
-  if (error || !data) return;
-  authorized = true;
-  await loadStock();
+  await ensureAuthorized();
 }
 initialize();
