@@ -78,9 +78,19 @@ function elvebreddRawValue(pet,variation){
  const value=Number(raw);
  return Number.isFinite(value)&&value>0?value:null;
 }
+function elvebreddMarkup(value){
+ if(value<40)return 0.60;
+ if(value<100)return 0.45;
+ if(value<200)return 0.35;
+ if(value<400)return 0.30;
+ if(value<600)return 0.25;
+ if(value<1000)return 0.20;
+ return 0.15;
+}
 function elvebreddPrice(pet,variation){
  const value=elvebreddRawValue(pet,variation);
- return value===null?null:Math.round(value*1.50*100)/100;
+ if(value===null)return null;
+ return Math.round(value*(1+elvebreddMarkup(value))*100)/100;
 }
 function closestElvebreddPets(query,list){
  const q=String(query||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -304,8 +314,9 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
    if(converted===null){elveReference.hidden=true;elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
    const reference=elvebreddRawValue(selected,variation.value);
    price.value=converted.toFixed(2).replace(".",",");
-   elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · preço com +50%: "+brl(converted);
-   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + 50%). Confira e edite se desejar.";
+   const markup=Math.round(elvebreddMarkup(reference)*100);
+   elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · acréscimo de "+markup+"%: "+brl(converted);
+   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + "+markup+"%). Confira e edite se desejar.";
    return;
   }
   elveReference.hidden=true;
@@ -516,7 +527,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
        const converted=elvebreddPrice(selected,entry.variation.value);
       if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
       entry.price.value=converted.toFixed(2).replace(".",",");
-      entry.cardStatus.textContent="Preço Elvebredd + 50%: "+brl(converted)+" · referência: "+brl(elvebreddRawValue(selected,entry.variation.value))+" · confira antes de salvar.";
+      const reference=elvebreddRawValue(selected,entry.variation.value);
+      const markup=Math.round(elvebreddMarkup(reference)*100);
+      entry.cardStatus.textContent="Preço Elvebredd + "+markup+"%: "+brl(converted)+" · referência: "+brl(reference)+" · confira antes de salvar.";
       return;
      }
      const matches=closestElvebreddPets(typed,available);
