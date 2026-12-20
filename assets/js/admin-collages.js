@@ -185,20 +185,21 @@ async function generateCollage() {
     const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
     const rows = Math.ceil(chosen.length / cols);
     canvas.height = top + rows * (cardH + gap) + 24;
-    ctx.fillStyle = "#ffffff";
+    // Fundo verde-menta muito suave; os cards continuam brancos para destacar os pets.
+    ctx.fillStyle = "#EAF5E8";
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle = "#3e6346";
+    ctx.fillStyle = "#365B40";
     ctx.font = "800 58px system-ui, sans-serif"; ctx.textAlign = "center";
     const title = ($("#collage-title").value.trim() || "Disponíveis").slice(0,55);
     ctx.fillText(title,540,105);
-    ctx.fillStyle = "#6e8d70"; ctx.font = "600 25px system-ui, sans-serif";
+    ctx.fillStyle = "#66836B"; ctx.font = "600 25px system-ui, sans-serif";
     ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
     const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
     for (let i=0;i<chosen.length;i++) {
       const item = chosen[i], col = i%cols, row = Math.floor(i/cols);
       const x = outer + col*(cardW+gap), y = top + row*(cardH+gap);
       ctx.fillStyle = "#ffffff"; roundedRect(ctx,x,y,cardW,cardH,26); ctx.fill();
-      ctx.strokeStyle = "#b8d6b2"; ctx.lineWidth = 4; roundedRect(ctx,x,y,cardW,cardH,26); ctx.stroke();
+      ctx.strokeStyle = "#B8D6B2"; ctx.lineWidth = 4; roundedRect(ctx,x,y,cardW,cardH,26); ctx.stroke();
       const imageSize = Math.min(cardW-34, cardH-132);
       drawCover(ctx,loaded[i],x+(cardW-imageSize)/2,y+15,imageSize);
       ctx.fillStyle = "#26352b"; ctx.textAlign = "center";
@@ -206,7 +207,7 @@ async function generateCollage() {
       let name = String(item.name || "Item");
       while(ctx.measureText(name).width>cardW-28 && name.length>8) name=name.slice(0,-2)+"…";
       ctx.fillText(name,x+cardW/2,y+imageSize+52);
-      ctx.fillStyle = "#557d5c"; ctx.font = "700 25px system-ui, sans-serif";
+      ctx.fillStyle = "#477653"; ctx.font = "700 25px system-ui, sans-serif";
       ctx.fillText(brl(item.price),x+cardW/2,y+imageSize+91);
       const variation = String(item.variation || "").trim();
       if(variation && variation.toLowerCase()!=="normal"){
@@ -221,7 +222,7 @@ async function generateCollage() {
     $("#collage-download").href = url;
     $("#collage-download").download = "raky-pets-colagem.jpg";
     $("#collage-preview-wrap").hidden = false;
-    setStatus("Colagem JPG pronta, com fundo branco e sem rodapé. Toque para salvar no celular.");
+    setStatus("Colagem JPG pronta, com fundo verde-menta suave, cards brancos e sem rodapé. Toque para salvar no celular.");
   } catch(error) {
     setStatus("Não consegui gerar a imagem. Verifique se as fotos do estoque permitem uso na colagem. " + error.message, true);
   } finally {
