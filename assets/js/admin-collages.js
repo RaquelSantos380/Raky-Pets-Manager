@@ -135,7 +135,8 @@ $("#show-inventory-button")?.addEventListener("click", () => { view.hidden = tru
 $("#show-orders-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
 $("#admin-history-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
 $("#show-crop-inventory-button")?.addEventListener("click", () => { view.hidden = true; tab.classList.add("button-secondary"); });
-category.addEventListener("change", renderItems);
+category.addEventListener("change", () => { renderItems(); $("#collage-generate-all").hidden = category.value === "all"; });
+$("#collage-generate-all").hidden = category.value === "all";
 search.addEventListener("input", renderItems);
 sort.addEventListener("change", renderItems);
 $("#collage-refresh").addEventListener("click", loadStock);
