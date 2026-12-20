@@ -175,3 +175,9 @@
 
 #collage-zip-download[hidden]{display:none!important}
 #collage-generate-all{background:#edf6eb;color:#365b40;border:1px solid #b8d6b2}
+
+.collage-batch-results{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+.collage-batch-card{background:#fff;border:1px solid #b8d6b2;border-radius:14px;padding:12px;display:grid;gap:10px}
+.collage-batch-card h3{margin:0;color:#365b40}
+.collage-batch-card img{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:10px}
+.collage-batch-card .collage-download{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 14px;border-radius:10px;background:#edf6eb;color:#365b40;text-decoration:none;font-weight:700}
