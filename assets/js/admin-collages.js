@@ -210,13 +210,17 @@ async function buildCollageBlob(chosen) {
   }
   return await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.94));
 }
-async function generateAllCollagesZip() {
+async function generateAllCollages() {
   const button = $("#collage-generate-all");
-  const candidates = filteredStock();
-  if (!candidates.length) { setStatus("Não há itens disponíveis para montar as colagens.", true); return; }
-  if (!window.JSZip) { setStatus("O compactador ZIP não carregou. Atualize a página e tente novamente.", true); return; }
+  const chosenCategory = category.value;
+  const candidates = stock.filter(item => chosenCategory === "all" || categoryOf(item) === chosenCategory);
+  if (!candidates.length) { setStatus("Não há itens disponíveis nessa categoria.", true); return; }
   button.disabled = true;
   $("#collage-generate").disabled = true;
+  button.textContent = "Montando colagens...";
+  const gallery = $("#collage-batch-results");
+  gallery.replaceChildren();
+  gallery.hidden = false;
   try {
     const shuffled = [...candidates];
     for (let i=shuffled.length-1;i>0;i--) {
@@ -224,29 +228,33 @@ async function generateAllCollagesZip() {
       [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
     }
     const total = Math.ceil(shuffled.length/12);
-    const zip = new JSZip();
     for (let i=0;i<total;i++) {
       setStatus("Criando colagem " + (i+1) + " de " + total + "...");
       const group = shuffled.slice(i*12,(i+1)*12);
       const blob = await buildCollageBlob(group);
       if (!blob) throw new Error("Não foi possível criar a colagem " + (i+1) + ".");
-      zip.file("Colagem-" + String(i+1).padStart(2,"0") + ".jpg",blob);
+      const url = URL.createObjectURL(blob);
+      const card = document.createElement("article");
+      card.className = "collage-batch-card";
+      const heading = document.createElement("h3");
+      heading.textContent = "Colagem " + (i+1) + " de " + total;
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Prévia da colagem " + (i+1);
+      const save = document.createElement("a");
+      save.className = "collage-download";
+      save.href = url;
+      save.download = "Raky-Pets-" + categoryLabel(chosenCategory) + "-" + String(i+1).padStart(2,"0") + ".jpg";
+      save.textContent = "⬇️ Salvar esta imagem";
+      card.append(heading,image,save);
+      gallery.append(card);
     }
-    setStatus("Compactando " + total + " colagens em um arquivo ZIP...");
-    const zipBlob = await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:5}});
-    const url = URL.createObjectURL(zipBlob);
-    const link = $("#collage-zip-download");
-    link.href = url;
-    link.download = "Raky-Pets-Colagens.zip";
-    link.hidden = false;
-    link.textContent = "⬇️ Baixar " + total + " colagens em ZIP";
-    $("#collage-preview-wrap").hidden = true;
-    setStatus("Prontinho! " + shuffled.length + " itens foram divididos aleatoriamente em " + total + " colagens JPG.");
+    setStatus("Prontinho! " + shuffled.length + " itens de " + categoryLabel(chosenCategory) + " foram organizados em " + total + " imagens JPG separadas. Salve cada uma pelo botão abaixo dela.");
   } catch(error) {
-    setStatus("Não consegui montar o ZIP: " + error.message, true);
+    setStatus("Não consegui montar todas as colagens: " + error.message, true);
   } finally {
     button.disabled = false;
-    button.textContent = "🎁 Montar todas em ZIP";
+    button.textContent = "🎁 Gerar todas as colagens desta categoria";
     $("#collage-generate").disabled = false;
   }
 }
@@ -311,7 +319,7 @@ async function generateCollage() {
   }
 }
 $("#collage-generate").addEventListener("click", generateCollage);
-$("#collage-generate-all").addEventListener("click", generateAllCollagesZip);
+$("#collage-generate-all").addEventListener("click", generateAllCollages);
 
 async function initialize() {
   if (!supabase) return;
