@@ -169,6 +169,87 @@ function drawCover(ctx, image, x, y, size) {
   ctx.fillStyle = "#f4f7f2"; ctx.fillRect(x, y, size, size);
   ctx.drawImage(image, x + (size-w)/2, y + (size-h)/2, w, h); ctx.restore();
 }
+async function buildCollageBlob(chosen) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  const ctx = canvas.getContext("2d");
+  const cols = $("#collage-layout").value === "compact" ? 4 : 3;
+  const gap = 12, outer = 24, top = 175;
+  const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
+  const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
+  const rows = Math.ceil(chosen.length / cols);
+  canvas.height = top + rows * (cardH + gap) + 24;
+  ctx.fillStyle = "#EAF5E8";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#365B40";
+  ctx.font = "800 58px system-ui, sans-serif"; ctx.textAlign = "center";
+  const title = ($("#collage-title").value.trim() || "Disponíveis").slice(0,55);
+  ctx.fillText(title,540,105);
+  ctx.fillStyle = "#66836B"; ctx.font = "600 25px system-ui, sans-serif";
+  ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
+  const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
+  for (let i=0;i<chosen.length;i++) {
+    const item = chosen[i], col = i%cols, row = Math.floor(i/cols);
+    const x = outer + col*(cardW+gap), y = top + row*(cardH+gap);
+    ctx.fillStyle = "#ffffff"; roundedRect(ctx,x,y,cardW,cardH,26); ctx.fill();
+    ctx.strokeStyle = "#B8D6B2"; ctx.lineWidth = 4; roundedRect(ctx,x,y,cardW,cardH,26); ctx.stroke();
+    const imageSize = Math.min(cardW-34, cardH-132);
+    drawCover(ctx,loaded[i],x+(cardW-imageSize)/2,y+15,imageSize);
+    ctx.fillStyle = "#26352b"; ctx.textAlign = "center";
+    ctx.font = "800 27px system-ui, sans-serif";
+    let name = String(item.name || "Item");
+    while(ctx.measureText(name).width>cardW-28 && name.length>8) name=name.slice(0,-2)+"…";
+    ctx.fillText(name,x+cardW/2,y+imageSize+52);
+    ctx.fillStyle = "#477653"; ctx.font = "700 25px system-ui, sans-serif";
+    ctx.fillText(brl(item.price),x+cardW/2,y+imageSize+91);
+    const variation = String(item.variation || "").trim();
+    if(variation && variation.toLowerCase()!=="normal"){
+      ctx.fillStyle="#819681";ctx.font="600 18px system-ui, sans-serif";
+      ctx.fillText(variation,x+cardW/2,y+imageSize+119);
+    }
+  }
+  return await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.94));
+}
+async function generateAllCollagesZip() {
+  const button = $("#collage-generate-all");
+  const candidates = filteredStock();
+  if (!candidates.length) { setStatus("Não há itens disponíveis para montar as colagens.", true); return; }
+  if (!window.JSZip) { setStatus("O compactador ZIP não carregou. Atualize a página e tente novamente.", true); return; }
+  button.disabled = true;
+  $("#collage-generate").disabled = true;
+  try {
+    const shuffled = [...candidates];
+    for (let i=shuffled.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+    }
+    const total = Math.ceil(shuffled.length/12);
+    const zip = new JSZip();
+    for (let i=0;i<total;i++) {
+      setStatus("Criando colagem " + (i+1) + " de " + total + "...");
+      const group = shuffled.slice(i*12,(i+1)*12);
+      const blob = await buildCollageBlob(group);
+      if (!blob) throw new Error("Não foi possível criar a colagem " + (i+1) + ".");
+      zip.file("Colagem-" + String(i+1).padStart(2,"0") + ".jpg",blob);
+    }
+    setStatus("Compactando " + total + " colagens em um arquivo ZIP...");
+    const zipBlob = await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:5}});
+    const url = URL.createObjectURL(zipBlob);
+    const link = $("#collage-zip-download");
+    link.href = url;
+    link.download = "Raky-Pets-Colagens.zip";
+    link.hidden = false;
+    link.textContent = "⬇️ Baixar " + total + " colagens em ZIP";
+    $("#collage-preview-wrap").hidden = true;
+    setStatus("Prontinho! " + shuffled.length + " itens foram divididos aleatoriamente em " + total + " colagens JPG.");
+  } catch(error) {
+    setStatus("Não consegui montar o ZIP: " + error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "🎁 Montar todas em ZIP";
+    $("#collage-generate").disabled = false;
+  }
+}
 async function generateCollage() {
   const chosen = stock.filter(item => selectedIds.has(item.id));
   if (!chosen.length) { setStatus("Selecione pelo menos um item antes de gerar a imagem.", true); return; }
@@ -230,6 +311,7 @@ async function generateCollage() {
   }
 }
 $("#collage-generate").addEventListener("click", generateCollage);
+$("#collage-generate-all").addEventListener("click", generateAllCollagesZip);
 
 async function initialize() {
   if (!supabase) return;
