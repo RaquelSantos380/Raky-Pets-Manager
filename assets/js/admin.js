@@ -240,8 +240,13 @@ function renderPets(){
    if(!confirm("Excluir "+pet.name+" do inventário? Ele deixará de aparecer no catálogo."))return;
    remove.disabled=true;remove.textContent="…";
    const {error}=await supabase.from("pets").update({archived:true,quantity:0}).eq("id",pet.id);
-   if(error){status.textContent="Não foi possível excluir: "+error.message;remove.disabled=false;remove.textContent="×";return;}
-   pets=pets.filter(item=>item.id!==pet.id);renderPets();status.textContent=pet.name+" removido do inventário. Toque em Salvar e publicar para atualizar o catálogo.";
+   if(error){status.textContent="Não foi possível remover: "+error.message;remove.disabled=false;remove.textContent="×";return;}
+   pets=pets.filter(item=>item.id!==pet.id);renderPets();
+   status.textContent=pet.name+" removido do estoque. Publicando catálogo...";
+   const {error:publishError}=await supabase.rpc("publish_changes");
+   if(publishError){status.textContent=pet.name+" foi removido do estoque, mas não consegui atualizar a loja pública: "+publishError.message+" Use Salvar e publicar para tentar novamente.";return;}
+   status.textContent=pet.name+" removido do estoque e da loja pública. 💚";
+   remove.disabled=false;
   });
   actions.append(edit,remove);info.append(actions);
   card.append(img,info);grid.append(card);
