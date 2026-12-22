@@ -13,7 +13,7 @@ function money(value) {
 function caption(item) {
   const variation = String(item.variation || "").trim();
   const title = variation && variation.toLowerCase() !== "normal" ? item.name + " " + variation : item.name;
-  return { title: "🐾 " + title, text: "🐾 Pet: " + item.name + "\n💰 Valor: " + money(item.price) + (variation && variation.toLowerCase() !== "normal" ? "\n✨ Variação: " + variation : "") };
+  return { title: "🐾 " + title, text: "💰 Valor: " + money(item.price) + "\n🐾 Pet: " + item.name + (variation && variation.toLowerCase() !== "normal" ? "\n✨ Variação: " + variation : "") };
 }
 async function getPet(id) {
   const { data, error } = await supabase.from("pets").select("id,name,variation,price,image_url,archived").eq("id", id).maybeSingle();
