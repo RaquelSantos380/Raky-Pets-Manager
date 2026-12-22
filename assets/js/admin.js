@@ -448,8 +448,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  closeEditor();
  const overlay=node("div","editor-overlay");overlay.id="pet-grid-editor";
  const panel=node("section","editor-panel");
- panel.append(node("p","eyebrow","CADASTRO DE INVENTÁRIO"),node("h2","","Preencha os dados dos itens"));
- panel.append(node("p","muted","Escolha a categoria dos recortes. Cada imagem tem seu próprio cadastro e botão Salvar."));
+ const readyUpload=event.detail?.source==="ready-upload";
+ panel.append(node("p","eyebrow","CADASTRO DE INVENTÁRIO"),node("h2","",readyUpload?"Adicionar vários pets":"Preencha os dados dos itens"));
+ panel.append(node("p","muted",readyUpload?"As imagens já estão prontas: cada arquivo vira um cadastro separado. Não precisa recortar; você pode editar os dados de cada um antes de salvar.":"Escolha a categoria dos recortes. Cada imagem tem seu próprio cadastro e botão Salvar."));
  const categoryWrap=document.createElement("label");categoryWrap.className="crop-category-select";
  categoryWrap.append(document.createTextNode("Categoria dos itens "));
  const category=document.createElement("select");
@@ -472,7 +473,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
  const batchPriceHint=node("small","muted","Digite o valor e toque em Aplicar valor a todos. Você pode ajustar cada item individualmente depois.");
  panel.append(batchPriceWrap,applyBatchPriceButton,batchPriceHint);
  const grid=node("div","crop-grid-entry-list");
- const hint=node("p","notice","Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
+ const hint=node("p","notice",readyUpload?"Cada imagem será cadastrada separadamente. Em Pets, informe a variação e o preço; o nome pode sugerir o valor Elvebredd.":"Em Pets, a variação fica livre para M, MR, FR, R, F, NFR etc. e o preço deve ser preenchido. Nas outras categorias, a variação e o preço inicial são automáticos; o preço continua editável.");
  const entries=[];
  function applyCategory(entry,value){
   const item=categories.find(c=>c.value===value)||categories[0];
