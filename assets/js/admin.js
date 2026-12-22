@@ -229,7 +229,7 @@ function renderPets(){
  grid.replaceChildren();
  if(!rows.length){grid.append(node("div","notice",pets.length?"Nenhum pet encontrado.":"Seu inventário está vazio. Toque em Adicionar pet para começar."));return;}
  for(const pet of rows){
-  const card=node("article","admin-pet-card"), info=node("div","admin-pet-info");card.dataset.petId=pet.id;
+  const card=node("article","admin-pet-card"), info=node("div","admin-pet-info");card.dataset.petId=pet.id;card.dataset.petVariation=pet.variation||"";
   const img=node("img","admin-pet-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;
   img.addEventListener("error",()=>img.hidden=true);
   info.append(node("h2","",pet.name),node("p","muted",pet.variation||"Normal"),node("p","admin-pet-details",brl(pet.price)+" · Estoque: "+pet.quantity),node("span",Number(pet.quantity)>0?"stock-ok":"stock-empty",Number(pet.quantity)>0?"Disponível":"Esgotado"));
