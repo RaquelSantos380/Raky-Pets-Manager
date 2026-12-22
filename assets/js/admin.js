@@ -7,6 +7,7 @@ const form=document.querySelector("#login-form"), message=document.querySelector
 const status=document.querySelector("#admin-status"), logoutButton=document.querySelector("#logout-button");
 const grid=document.querySelector("#admin-pet-grid"), search=document.querySelector("#admin-search");
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
+const variationFilter=document.querySelector("#admin-variation-filter");
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
@@ -220,12 +221,24 @@ async function loadPets(){
  status.textContent="Carregando inventário...";
  const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
  if(error){status.textContent="Erro ao carregar: "+error.message;return;}
- pets=data||[];renderPets();
+ pets=data||[];updateVariationFilter();renderPets();
  status.textContent=pets.length?pets.length+" pet(s) no inventário.":"Inventário vazio. Adicione seu primeiro pet.";
+}
+function updateVariationFilter(){
+ if(!variationFilter)return;
+ const selected=variationFilter.value;
+ const variations=[...new Set(pets.map(p=>String(p.variation||"").trim()||"Normal"))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ variationFilter.replaceChildren(new Option("Todas as variações",""));
+ for(const variation of variations)variationFilter.add(new Option(variation,variation));
+ variationFilter.value=variations.includes(selected)?selected:"";
 }
 function renderPets(){
  const term=search.value.trim().toLocaleLowerCase("pt-BR");
- const rows=pets.filter(p=>(p.name+" "+p.variation).toLocaleLowerCase("pt-BR").includes(term));
+ const selectedVariation=variationFilter?.value||"";
+ const rows=pets.filter(p=>{
+  const variation=String(p.variation||"").trim()||"Normal";
+  return (!selectedVariation||variation===selectedVariation)&&(p.name+" "+variation).toLocaleLowerCase("pt-BR").includes(term);
+ });
  grid.replaceChildren();
  if(!rows.length){grid.append(node("div","notice",pets.length?"Nenhum pet encontrado.":"Seu inventário está vazio. Toque em Adicionar pet para começar."));return;}
  for(const pet of rows){
@@ -778,6 +791,7 @@ awayToggle?.addEventListener("click",toggleSellerPresence);
 gameToggle?.addEventListener("click",toggleGamePresence);
 window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
 search.addEventListener("input",renderPets);
+variationFilter?.addEventListener("change",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
