@@ -102,6 +102,7 @@ function addButtons() {
   document.querySelectorAll(".admin-pet-card[data-pet-id]").forEach(card => {
     if (card.querySelector(".channel-publish-button")) return;
     const id = card.dataset.petId;
+    if (RESERVED.has(String(card.dataset.petVariation || "").trim().toUpperCase())) return;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "button-secondary channel-publish-button";
