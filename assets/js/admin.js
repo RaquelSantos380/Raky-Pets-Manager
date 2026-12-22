@@ -791,6 +791,19 @@ addButton.addEventListener("click",()=>{
  picker.addEventListener("cancel",()=>picker.remove());
  picker.click();
 });
+document.querySelector("#add-many-pets-button")?.addEventListener("click",()=>{
+ const picker=document.createElement("input");
+ picker.type="file";picker.accept="image/*";picker.multiple=true;picker.hidden=true;
+ document.body.append(picker);
+ picker.addEventListener("change",()=>{
+  const files=Array.from(picker.files||[]).filter(file=>file.type.startsWith("image/"));
+  picker.remove();
+  if(!files.length)return;
+  document.dispatchEvent(new CustomEvent("raky-open-cropped-grid",{detail:{files,source:"ready-upload"}}));
+ });
+ picker.addEventListener("cancel",()=>picker.remove());
+ picker.click();
+});
 publishButton.addEventListener("click",publish);
 awayToggle?.addEventListener("click",toggleSellerPresence);
 gameToggle?.addEventListener("click",toggleGamePresence);
