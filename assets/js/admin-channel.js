@@ -12,12 +12,12 @@ function money(value) {
   return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 function caption(item) {
-  const variation = String(item.variation || "").trim();
-  const title = variation && variation.toLowerCase() !== "normal" ? item.name + " " + variation : item.name;
-  return { title: "🐾 " + title, text: "💰 Valor: " + money(item.price) + "\n🐾 Pet: " + item.name + (variation && variation.toLowerCase() !== "normal" ? "\n✨ Variação: " + variation : "") };
+  const quantity = Math.max(1, Number(item.quantity) || 1);
+  const unitLabel = quantity === 1 ? "unidade restante" : "unidades restantes";
+  return "💐 " + Number(item.price).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " (" + quantity + " " + unitLabel + ")";
 }
 async function getPet(id) {
-  const { data, error } = await supabase.from("pets").select("id,name,variation,price,image_url,archived").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("pets").select("id,name,variation,price,image_url,quantity,archived").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data || data.archived) throw new Error("Pet não encontrado no inventário.");
   if (!isPet(data)) throw new Error("Essa ação é exclusiva para pets.");
@@ -43,7 +43,7 @@ function openPreview(item) {
   overlay.className = "editor-overlay";
   const panel = document.createElement("section");
   panel.className = "editor-panel channel-preview";
-  const { title, text } = caption(item);
+  const text = caption(item);
   const heading = document.createElement("h2");
   heading.textContent = "Prévia da publicação";
   const image = document.createElement("img");
@@ -54,8 +54,6 @@ function openPreview(item) {
   image.style.height = "auto";
   image.style.maxHeight = "280px";
   image.style.objectFit = "contain";
-  const titleLine = document.createElement("strong");
-  titleLine.textContent = title;
   const body = document.createElement("p");
   body.style.whiteSpace = "pre-line";
   body.textContent = text;
@@ -86,7 +84,7 @@ function openPreview(item) {
     }
   });
   actions.append(cancel, send);
-  panel.append(heading, image, titleLine, body, note, actions);
+  panel.append(heading, image, body, note, actions);
   overlay.append(panel);
   overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
   document.body.append(overlay);
