@@ -1,7 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 
 const PUBLISH_URL = "https://raky-bot-divulgacoess.onrender.com/api/channel/publish";
-const AUTO_PUBLISH_NEW_PETS = false; // Ativar depois do primeiro teste manual confirmado.
 const RESERVED = new Set(["P", "G", "B", "V", "C", "S"]);
 const status = document.querySelector("#admin-status");
 
@@ -116,15 +115,4 @@ if (grid) {
   new MutationObserver(addButtons).observe(grid, { childList: true, subtree: true });
   addButtons();
 }
-document.addEventListener("raky-pet-created", async event => {
-  if (!AUTO_PUBLISH_NEW_PETS) return;
-  const id = event.detail?.petId;
-  if (!id) return;
-  if (status) status.textContent = "Pet salvo. Publicando no canal do WhatsApp...";
-  try {
-    const result = await publish(id);
-    if (status) status.textContent = result.message || "Pet publicado no canal! 💚";
-  } catch (error) {
-    if (status) status.textContent = "Pet salvo no estoque, mas não foi publicado no canal: " + error.message + ". Você pode usar “Postar no canal” no cartão do pet.";
-  }
-});
+
