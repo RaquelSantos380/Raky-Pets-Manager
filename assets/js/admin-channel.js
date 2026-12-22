@@ -1,6 +1,7 @@
 import { supabase } from "./supabaseClient.js";
 
 const PUBLISH_URL = "https://raky-bot-divulgacoess.onrender.com/api/channel/publish";
+const AUTO_PUBLISH_NEW_PETS = false; // Ativar depois do primeiro teste manual confirmado.
 const RESERVED = new Set(["P", "G", "B", "V", "C", "S"]);
 const status = document.querySelector("#admin-status");
 
@@ -118,6 +119,7 @@ if (grid) {
   addButtons();
 }
 document.addEventListener("raky-pet-created", async event => {
+  if (!AUTO_PUBLISH_NEW_PETS) return;
   const id = event.detail?.petId;
   if (!id) return;
   if (status) status.textContent = "Pet salvo. Publicando no canal do WhatsApp...";
