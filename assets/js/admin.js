@@ -229,7 +229,7 @@ function renderPets(){
  grid.replaceChildren();
  if(!rows.length){grid.append(node("div","notice",pets.length?"Nenhum pet encontrado.":"Seu inventário está vazio. Toque em Adicionar pet para começar."));return;}
  for(const pet of rows){
-  const card=node("article","admin-pet-card"), info=node("div","admin-pet-info");
+  const card=node("article","admin-pet-card"), info=node("div","admin-pet-info");card.dataset.petId=pet.id;
   const img=node("img","admin-pet-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;
   img.addEventListener("error",()=>img.hidden=true);
   info.append(node("h2","",pet.name),node("p","muted",pet.variation||"Normal"),node("p","admin-pet-details",brl(pet.price)+" · Estoque: "+pet.quantity),node("span",Number(pet.quantity)>0?"stock-ok":"stock-empty",Number(pet.quantity)>0?"Disponível":"Esgotado"));
@@ -415,8 +415,9 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
     image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
    }
    const record={name:nm,variation:vr||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false};
-   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id});
+   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id}).select("id").single();
    if(result.error)throw result.error;
+   if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
    closeEditor();await loadPets();status.textContent="Rascunho salvo! O catálogo público ainda não mudou.";
   }catch(err){hint.textContent="Erro ao salvar: "+err.message;save.disabled=false;cancel.disabled=false;}
  });
