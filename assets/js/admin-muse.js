@@ -85,17 +85,9 @@ saveAll.addEventListener("click",async()=>{
    const variation=d.category==="pet"?(d.variation||"Normal"):categoryCodes[d.category];
    const {error}=await supabase.from("pets").update({name:d.name,variation,price,quantity,image_path,image_url}).eq("id",item.id);
    if(error)throw error;
+   Object.assign(item,{name:d.name,variation,price,quantity,image_path,image_url});
    saved++;drafts.delete(String(item.id));
   }catch(error){failed.push(item.name+": "+error.message);}
- }
- for(const item of pending){
-  if(!drafts.has(String(item.id)))continue;
-  const d=drafts.get(String(item.id));
-  if(!failed.some(message=>message.startsWith((item.name||"")+":"))){
-   item.name=d.name;item.variation=d.category==="pet"?(d.variation||"Normal"):categoryCodes[d.category];item.price=Number(String(d.price).replace(",", "."));item.quantity=Number(d.quantity);
-   if(d.file){const {data:{user}}=await supabase.auth.getUser();const ext=(d.file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";item.image_path=user.id+"/"+item.id+"-"+Date.now()+"."+ext;item.image_url=supabase.storage.from("pet-images").getPublicUrl(item.image_path).data.publicUrl;}
-   drafts.delete(String(item.id));
-  }
  }
  render();
  status.textContent=saved+" alteração(ões) salva(s) como rascunho. "+(failed.length?"Confira e tente novamente: "+failed.join(" · "):"Use “Salvar e publicar” no inventário quando quiser atualizar a loja pública.");
