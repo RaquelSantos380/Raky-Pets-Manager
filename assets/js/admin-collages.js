@@ -124,6 +124,8 @@ async function showCollages() {
   }
   inventory.hidden = true;
   orders.hidden = true;
+  document.querySelector("#preapproval-view")?.setAttribute("hidden", "");
+  document.querySelector("#varieties-view")?.setAttribute("hidden", "");
   view.hidden = false;
   document.querySelector("#admin-history-button")?.classList.remove("active");
   document.querySelector("#admin-history-button")?.setAttribute("aria-pressed", "false");
