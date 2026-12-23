@@ -93,7 +93,7 @@ async function loadStock() {
   $("#collage-refresh").disabled = true;
   try {
     const { data, error } = await supabase.from("pets")
-      .select("id,name,variation,price,quantity,image_url,archived")
+      .select("id,name,variation,price,quantity,image_url,archived,approval_pending,approval_excluded")
       .eq("archived", false)
       .gt("quantity", 0)
       .order("name");
