@@ -675,7 +675,8 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 });
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
-function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;}\nfunction showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;renderVarieties();}
+function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true}
+function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;renderVarieties();}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
