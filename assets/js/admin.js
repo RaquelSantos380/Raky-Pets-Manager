@@ -231,7 +231,7 @@ function inventoryCategory(item){
  return ({P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"})[code]||"pet";
 }
 function petVariety(item){
- const code=String(item?.variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+ const code=String(item?.variation||"").trim().toUpperCase().replace(/\s+/g,"");
  return {neon:code.startsWith("N"),mega:code.startsWith("M"),potion:/[FR]/.test(code)};
 }
 function renderVarieties(){
