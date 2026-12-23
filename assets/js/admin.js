@@ -279,7 +279,7 @@ async function loadPets(){
  status.textContent=pets.length?pets.length+" item(ns) no inventário.":"Inventário vazio. Adicione seu primeiro item.";
 }
 function inventoryCategory(item){
- const code=String(item?.variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+ const code=String(item?.variation||"").trim().toUpperCase().replace(/\s+/g,"");
  const categories={P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"};
  if(categories[code])return categories[code];
  // Códigos de variação de pets: M, MR, NR, NFR, N, FR, R e F.
