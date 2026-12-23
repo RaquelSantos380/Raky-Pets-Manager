@@ -341,3 +341,8 @@
 .preapproval-photo-actions{display:flex;justify-content:center;margin-top:7px}
 .preapproval-photo-actions button{width:100%;min-height:38px;font-size:.8rem}
 #preapproval-crop-editor .crop-image{max-height:58vh;max-width:100%;margin:auto}
+
+.preapproval-bulk-price-label{display:grid!important;gap:4px!important;font-size:.75rem!important;font-weight:750!important;color:var(--dark)!important}
+.preapproval-bulk-price-label input{width:125px;min-height:38px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit}
+.preapproval-bulkbar button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:580px){.preapproval-bulk-price-label,.preapproval-bulk-price-label input{width:100%}}
