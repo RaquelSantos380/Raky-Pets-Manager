@@ -147,8 +147,18 @@ async function loadSuggestions(){
   const data=suggestion.proposed_data||{},old=suggestion.original_data||{};
   const comparison=el("div","muse-comparison");
   [["Nome",old.name,data.name],["Categoria/variação",old.variation,data.variation],["Preço",money(old.price),money(data.price)],["Quantidade",old.quantity,data.quantity],["Foto",old.image_url?"Foto atual":"Sem foto",data.image_url?"Nova foto":"Mantida"]].forEach(([label,before,after])=>{const row=el("div","muse-diff-row");row.append(el("span","",label),el("span","",String(before??"—")),el("strong","",String(after??"—")));comparison.append(row);});
-  if(data.image_url){const img=el("img","muse-review-image");img.src=data.image_url;img.alt="Foto sugerida";card.append(img);}
-  card.append(comparison);
+  const photoBox=el("div","muse-photo-comparison");
+  const currentPhoto=old.image_url||suggestion.pets?.image_url||"";
+  const proposedPhoto=data.image_url||currentPhoto;
+  const addPhoto=(labelText,url,altText)=>{
+   const wrap=el("div","muse-photo-option");wrap.append(el("strong","",labelText));
+   if(url){const img=el("img","muse-review-image");img.src=url;img.alt=altText;img.loading="lazy";wrap.append(img);}
+   else wrap.append(el("div","muse-no-photo","Sem foto disponível"));
+   photoBox.append(wrap);
+  };
+  addPhoto("Foto atual",currentPhoto,"Foto atual de "+(suggestion.pets?.name||old.name||"item"));
+  addPhoto(data.image_url?"Foto proposta":"Foto mantida",proposedPhoto,"Foto proposta de "+(data.name||old.name||"item"));
+  card.append(photoBox,comparison);
   if(suggestion.status==="pending"){
    const actions=el("div","muse-review-actions");
    const approve=el("button","","Aprovar alteração");approve.type="button";approve.addEventListener("click",()=>reviewSuggestion(suggestion,true,approve));
