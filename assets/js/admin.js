@@ -1033,8 +1033,10 @@ document.querySelector("#preapproval-apply-bulk-price")?.addEventListener("click
 document.querySelector("#preapproval-approve-selected")?.addEventListener("click",approveSelectedPreapproval);
 document.querySelector("#preapproval-variety")?.addEventListener("focus",()=>{
  const select=document.querySelector("#preapproval-variety");if(!select||select.dataset.loaded==="true")return;
- const current=select.value;const values=[...new Set(preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).map(p=>String(p.variation||"Normal").trim().toUpperCase()||"NORMAL"))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
- select.replaceChildren(new Option("Todas as variedades",""),...values.map(value=>new Option(value==="NORMAL"?"Normal":value,value)));
+ // Este filtro mostra apenas variações de pets. V, P, G, B etc. ficam no filtro Categoria.
+ const petVarietyOptions=["M","MR","NR","NFR","N","FR","R","F"];
+ const current=petVarietyOptions.includes(select.value)?select.value:"";
+ select.replaceChildren(new Option("Todas as variedades",""),...petVarietyOptions.map(value=>new Option(value,value)));
  select.value=current;select.dataset.loaded="true";
 });
 
