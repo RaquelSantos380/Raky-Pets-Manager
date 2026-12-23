@@ -181,3 +181,18 @@
 .collage-batch-card h3{margin:0;color:#365b40}
 .collage-batch-card img{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:10px}
 .collage-batch-card .collage-download{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 14px;border-radius:10px;background:#edf6eb;color:#365b40;text-decoration:none;font-weight:700}
+
+/* Prévia da alteração de preços em massa */
+.bulk-price-panel{width:min(680px,100%)}
+.bulk-price-body{display:grid;gap:12px}
+.bulk-price-body>p{margin:0}
+.bulk-price-section{padding:12px;border:1px solid var(--line);border-radius:13px;background:#fbfdfb}
+.bulk-price-section h3{margin:0 0 9px;font-size:.92rem}
+.bulk-price-list{display:grid;gap:7px;max-height:210px;overflow:auto}
+.bulk-price-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.bulk-price-row-details{display:grid;gap:3px;min-width:0}
+.bulk-price-row-details strong{font-size:.84rem;overflow-wrap:anywhere}
+.bulk-price-row-details small{color:var(--muted);font-size:.76rem}
+.bulk-price-remove{flex:0 0 34px;width:34px;min-height:34px;padding:0;border-radius:50%;background:#f8ecea;color:#9b4b43;font-size:1.2rem}
+.bulk-price-remove:hover{background:#f1d9d5}
+@media(max-width:520px){.bulk-price-panel{padding:16px}.bulk-price-section{padding:9px}.bulk-price-row{padding:7px}}
