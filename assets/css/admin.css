@@ -306,3 +306,12 @@
 .muse-review-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .muse-review-actions button{cursor:pointer}
 @media(max-width:560px){.muse-diff-row{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);font-size:12px}.muse-review-actions button{flex:1}}
+
+.muse-reference{border:1px solid #dce8da;background:#f8fbf7;border-radius:14px;padding:12px;margin:12px 0 18px}
+.muse-reference summary{font-weight:750;color:#315b3c;cursor:pointer;padding:4px}
+.muse-reference>input{width:100%;max-width:460px;margin:8px 0;padding:10px;border:1px solid #d5e1d3;border-radius:10px}
+.muse-reference-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:12px}
+.muse-reference-card{display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #e3ebe1;border-radius:11px;padding:8px;min-width:0}
+.muse-reference-card strong{font-size:13px;overflow-wrap:anywhere}
+.muse-reference-card small{font-size:11px;color:#718174}
+.muse-reference-image{width:100%;height:105px;object-fit:contain;background:#f5f8f3;border-radius:8px}
