@@ -36,7 +36,7 @@ function render(){
   const photo=el("label","muse-field","Nova foto (opcional)");const file=document.createElement("input");file.type="file";file.accept="image/*";photo.append(file);
   const fields=el("div","muse-fields");[name.label,variation.label,price.label,quantity.label,photo].forEach(n=>fields.append(n));card.append(fields);
   const approve=el("label","muse-approve");const check=document.createElement("input");check.type="checkbox";check.checked=Boolean(d.approved);approve.append(check,el("span","","Aprovar esta alteração"));card.append(approve);
-  const update=()=>{const next={name:name.input.value.trim(),variation:select.value==="pet"?variation.input.value.trim():"",price:price.input.value,quantity:quantity.input.value,category:select.value,file:file.files?.[0]||d.file,approved:check.checked};if(next.category!=="pet")next.variation=categoryCodes[next.category];drafts.set(id,next);};
+  const update=()=>{const next={name:name.input.value.trim(),variation:select.value==="pet"?variation.input.value.trim():"",price:price.input.value,quantity:quantity.input.value,category:select.value,file:file.files?.[0]||d.file,approved:check.checked};if(next.category!=="pet")next.variation=categoryCodes[next.category];drafts.set(id,next);const count=[...drafts.values()].filter(item=>item.approved).length;saveAll.textContent="Salvar "+count+" alteração(ões) aprovadas";saveAll.disabled=count===0;};
   [name.input,variation.input,price.input,quantity.input,select,check,file].forEach(n=>n.addEventListener("change",update));
   [name.input,variation.input,price.input,quantity.input].forEach(n=>n.addEventListener("input",update));
   select.addEventListener("change",()=>{variation.input.disabled=select.value!=="pet";update();});
@@ -59,6 +59,7 @@ async function load(){
  if(error){status.textContent="Não consegui carregar os itens: "+error.message;return;}
  rows=data||[];drafts.clear();rejected.clear();render();status.textContent=rows.length+" item(ns) disponíveis para revisão. Nada foi alterado ainda.";
 }
+document.querySelector(".admin-tabs")?.addEventListener("click",event=>{if(event.target!==button&&!button.contains(event.target))section.hidden=true;});
 button.addEventListener("click",async()=>{section.hidden=false;document.querySelector("#inventory-view").hidden=true;document.querySelector("#preapproval-view").hidden=true;document.querySelector("#varieties-view").hidden=true;document.querySelector("#bulk-photos-view").hidden=true;document.querySelector("#orders-view").hidden=true;document.querySelector("#collages-view").hidden=true;await load();section.scrollIntoView({behavior:"smooth",block:"start"});});
 refresh.addEventListener("click",load);
 search.addEventListener("input",render);
