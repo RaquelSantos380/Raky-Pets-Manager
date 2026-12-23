@@ -315,3 +315,6 @@
 .muse-reference-card strong{font-size:13px;overflow-wrap:anywhere}
 .muse-reference-card small{font-size:11px;color:#718174}
 .muse-reference-image{width:100%;height:105px;object-fit:contain;background:#f5f8f3;border-radius:8px}
+
+/* Garante área clicável do atalho Muse em telas touch */
+.admin-tabs .muse-launch-button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;cursor:pointer}
