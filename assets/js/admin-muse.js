@@ -177,7 +177,7 @@ async function reviewSuggestion(suggestion,approve,buttonEl){
  }catch(error){buttonEl.disabled=false;reviewStatus.textContent="Não consegui concluir: "+error.message;}
 }
 document.querySelector(".admin-tabs")?.addEventListener("click",event=>{if(event.target!==button&&!button.contains(event.target))section.hidden=true;});
-let museLoading=false;async function openMuseWorkspace(){section.hidden=false;const ids=["#inventory-view","#preapproval-view","#varieties-view","#bulk-photos-view","#orders-view","#collages-view"];ids.forEach(id=>{const node=document.querySelector(id);if(node)node.hidden=true;});showWork();section.scrollIntoView({behavior:"smooth",block:"start"});if(museLoading)return;museLoading=true;try{await load();}catch(error){status.textContent="Erro ao carregar a área da Muse: "+(error?.message||String(error));}finally{museLoading=false;}}button.addEventListener("click",openMuseWorkspace);section.addEventListener("raky-muse-open",openMuseWorkspace);
+let museLoading=false;async function openMuseWorkspace(){section.hidden=false;const ids=["#inventory-view","#preapproval-view","#varieties-view","#bulk-photos-view","#orders-view","#collages-view"];ids.forEach(id=>{const node=document.querySelector(id);if(node)node.hidden=true;});showWork();section.scrollIntoView({behavior:"smooth",block:"start"});if(museLoading)return;museLoading=true;try{await load();}catch(error){status.textContent="Erro ao carregar a área da Muse: "+(error?.message||String(error));}finally{museLoading=false;}}section.addEventListener("raky-muse-open",openMuseWorkspace);
 refresh.addEventListener("click",load);
 search.addEventListener("input",render);
 referenceSearch?.addEventListener("input",renderReferenceCatalog);
