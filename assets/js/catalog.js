@@ -153,6 +153,7 @@ function updateCartBar() {
   cartBar.textContent = "🛒 Carrinho · " + quantity + (quantity === 1 ? " pet" : " pets") + " · " + money(total);
 }
 function addToCart(pet) {
+  if(purchasesBlocked){showPurchasesBlockedNotice();return;}
   if (guestOrderBar) guestOrderBar.hidden = true;
   const existing = cart.find(item => item.id === pet.id);
   if (existing) {
@@ -176,6 +177,7 @@ function toggleCartItem(pet) {
   updateCartBar(); render();
 }
 function openCart() {
+  if(purchasesBlocked){showPurchasesBlockedNotice();return;}
   if (signedInUser && !getSavedRobloxNick()) { openRobloxNickEditor(true); return; }
   document.querySelector("#purchase-modal")?.remove();
   const overlay = document.createElement("div");
@@ -460,7 +462,7 @@ function render() {
     const selectedItem = cart.find(item => item.id === pet.id);
     const selectedQuantity = Number(selectedItem?.cartQuantity || 0);
     addButton.textContent = selectedQuantity ? "＋ Adicionar mais (" + selectedQuantity + ")" : "+ Adicionar";
-    addButton.disabled = selectedQuantity >= Number(pet.quantity || 1);
+    addButton.disabled = purchasesBlocked || selectedQuantity >= Number(pet.quantity || 1);
     addButton.setAttribute("aria-pressed", String(selectedQuantity > 0));
     addButton.addEventListener("click", event => { event.stopPropagation(); addToCart(pet); });
     info.append(addButton);
@@ -471,6 +473,7 @@ function render() {
 
 
 function openPetPurchase(pet){
+ if(purchasesBlocked){showPurchasesBlockedNotice();return;}
  if(signedInUser && !getSavedRobloxNick()){openRobloxNickEditor(true);return;}
  document.querySelector("#purchase-modal")?.remove();
  const overlay=document.createElement("div");overlay.id="purchase-modal";overlay.className="purchase-overlay";
@@ -498,12 +501,27 @@ function openPetPurchase(pet){
 }
 
 let sellerAwayBanner=null,sellerGameBanner=null;
+let purchasesBlocked=false,purchasesBlockedBanner=null;
+function showPurchasesBlockedNotice(){
+ if(!purchasesBlockedBanner){
+  purchasesBlockedBanner=document.createElement("aside");
+  purchasesBlockedBanner.className="catalog-purchases-blocked";
+  purchasesBlockedBanner.setAttribute("role","alert");
+  purchasesBlockedBanner.innerHTML='<span class="catalog-purchases-blocked-icon" aria-hidden="true">🔧</span><div><strong>Compras temporariamente suspensas</strong><p>Estamos atualizando o site e organizando nossa loja para oferecer uma experiência melhor. Durante esse período, não será possível finalizar pedidos. Assim que a atualização terminar, as compras serão liberadas novamente. Agradecemos a compreensão! 💚</p><a href="https://wa.me/5562992900737" target="_blank" rel="noopener noreferrer">Falar com a Raky pelo WhatsApp ↗</a></div>';
+  const header=document.querySelector(".site-header");
+  if(header)header.insertAdjacentElement("afterend",purchasesBlockedBanner);
+ }
+}
+
 
 let catalogMaintenanceBanner=null;
 async function loadCatalogMaintenanceNotice(){
  try{
-  const {data,error}=await supabase.from("shop_settings").select("catalog_maintenance,catalog_maintenance_message").eq("id",1).maybeSingle();
+  const {data,error}=await supabase.from("shop_settings").select("catalog_maintenance,catalog_maintenance_message,purchases_blocked").eq("id",1).maybeSingle();
   if(error)throw error;
+  purchasesBlocked=Boolean(data?.purchases_blocked);
+  if(purchasesBlocked)showPurchasesBlockedNotice();
+  else{purchasesBlockedBanner?.remove();purchasesBlockedBanner=null;}
   if(!data?.catalog_maintenance){catalogMaintenanceBanner?.remove();catalogMaintenanceBanner=null;return;}
   if(!catalogMaintenanceBanner){
    catalogMaintenanceBanner=document.createElement("aside");
