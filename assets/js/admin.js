@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 import { EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID } from "./config.js";
 let cropperInstance=null;
+let catalogMaintenance=false;
 
 const loginView=document.querySelector("#login-view"), dashboardView=document.querySelector("#dashboard-view");
 const form=document.querySelector("#login-form"), message=document.querySelector("#login-message");
@@ -15,6 +16,7 @@ const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
+const maintenanceToggle=document.querySelector("#maintenance-toggle");
 let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
@@ -124,11 +126,13 @@ function closestElvebreddPets(query,list){
 }
 
 async function loadSellerPresence(){
- const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game").eq("id",1).maybeSingle();
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game,catalog_maintenance").eq("id",1).maybeSingle();
  if(error){status.textContent="Não foi possível carregar o horário de retorno: "+error.message;return;}
  sellerAbsent=Boolean(data?.seller_absent);
  sellerReturnAt=data?.seller_return_at||null;
  sellerInGame=Boolean(data?.seller_in_game);
+ catalogMaintenance=Boolean(data?.catalog_maintenance);
+ updateMaintenanceButton();
  if(sellerAbsent&&sellerReturnAt&&Date.parse(sellerReturnAt)<=Date.now()){
   const {error:resetError}=await supabase.from("shop_settings").update({seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()}).eq("id",1);
   if(resetError){status.textContent="O horário de retorno chegou, mas não foi possível atualizar o status: "+resetError.message;return;}
@@ -136,6 +140,26 @@ async function loadSellerPresence(){
  }
  updateAwayButton();updateGameButton();
 }
+
+function updateMaintenanceButton(){
+ if(!maintenanceToggle)return;
+ maintenanceToggle.textContent=catalogMaintenance?"🛠️ Aviso de manutenção: ligado":"🛠️ Aviso de manutenção: desligado";
+ maintenanceToggle.setAttribute("aria-pressed",String(catalogMaintenance));
+ maintenanceToggle.classList.toggle("is-active",catalogMaintenance);
+}
+async function toggleCatalogMaintenance(){
+ if(!currentUser||!maintenanceToggle)return;
+ const next=!catalogMaintenance;
+ maintenanceToggle.disabled=true;
+ try{
+  const {error}=await supabase.from("shop_settings").upsert({id:1,catalog_maintenance:next,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  catalogMaintenance=next;updateMaintenanceButton();
+  status.textContent=next?"Aviso de manutenção ativado no catálogo público.":"Aviso de manutenção desativado; o catálogo voltou ao aviso normal.";
+ }catch(error){status.textContent="Não foi possível alterar o aviso de manutenção: "+error.message;}
+ finally{maintenanceToggle.disabled=false;}
+}
+
 function updateAwayButton(){
  if(!awayToggle)return;
  awayToggle.classList.toggle("is-away",sellerAbsent);
@@ -1006,6 +1030,7 @@ document.querySelector("#show-varieties-button")?.addEventListener("click",showV
 categoryFilter?.addEventListener("change",renderPets);
 priceSort?.addEventListener("change",renderPets);
 
+maintenanceToggle?.addEventListener("click",toggleCatalogMaintenance);
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
 document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
