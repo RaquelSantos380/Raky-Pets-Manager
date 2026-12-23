@@ -17,6 +17,8 @@ const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=docu
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
 const maintenanceToggle=document.querySelector("#maintenance-toggle");
+const purchasesBlockToggle=document.querySelector("#purchases-block-toggle");
+let purchasesBlocked=false;
 let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
 
@@ -126,13 +128,14 @@ function closestElvebreddPets(query,list){
 }
 
 async function loadSellerPresence(){
- const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game,catalog_maintenance").eq("id",1).maybeSingle();
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game,catalog_maintenance,purchases_blocked").eq("id",1).maybeSingle();
  if(error){status.textContent="Não foi possível carregar o horário de retorno: "+error.message;return;}
  sellerAbsent=Boolean(data?.seller_absent);
  sellerReturnAt=data?.seller_return_at||null;
  sellerInGame=Boolean(data?.seller_in_game);
  catalogMaintenance=Boolean(data?.catalog_maintenance);
- updateMaintenanceButton();
+ purchasesBlocked=Boolean(data?.purchases_blocked);
+ updateMaintenanceButton();updatePurchasesBlockButton();
  if(sellerAbsent&&sellerReturnAt&&Date.parse(sellerReturnAt)<=Date.now()){
   const {error:resetError}=await supabase.from("shop_settings").update({seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()}).eq("id",1);
   if(resetError){status.textContent="O horário de retorno chegou, mas não foi possível atualizar o status: "+resetError.message;return;}
@@ -147,6 +150,26 @@ function updateMaintenanceButton(){
  maintenanceToggle.setAttribute("aria-pressed",String(catalogMaintenance));
  maintenanceToggle.classList.toggle("is-active",catalogMaintenance);
 }
+function updatePurchasesBlockButton(){
+ if(!purchasesBlockToggle)return;
+ purchasesBlockToggle.textContent=purchasesBlocked?"🔒 Bloqueio de compras: ATIVADO":"🔒 Bloqueio de compras: desligado";
+ purchasesBlockToggle.setAttribute("aria-pressed",String(purchasesBlocked));
+ purchasesBlockToggle.classList.toggle("is-active",purchasesBlocked);
+}
+async function togglePurchasesBlocked(){
+ if(!currentUser||!purchasesBlockToggle)return;
+ const next=!purchasesBlocked;
+ if(next&&!confirm("Bloquear todas as novas compras da loja? As clientes verão um aviso de atualização e não conseguirão finalizar pedidos."))return;
+ purchasesBlockToggle.disabled=true;
+ try{
+  const {error}=await supabase.from("shop_settings").upsert({id:1,purchases_blocked:next,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  purchasesBlocked=next;updatePurchasesBlockButton();
+  status.textContent=next?"Bloqueio ativado: nenhuma nova compra poderá ser registrada até você liberar novamente.":"Bloqueio desativado: as compras foram liberadas novamente.";
+ }catch(error){status.textContent="Não foi possível alterar o bloqueio de compras: "+error.message;}
+ finally{purchasesBlockToggle.disabled=false;}
+}
+
 async function toggleCatalogMaintenance(){
  if(!currentUser||!maintenanceToggle)return;
  const next=!catalogMaintenance;
@@ -1031,6 +1054,7 @@ categoryFilter?.addEventListener("change",renderPets);
 priceSort?.addEventListener("change",renderPets);
 
 maintenanceToggle?.addEventListener("click",toggleCatalogMaintenance);
+purchasesBlockToggle?.addEventListener("click",togglePurchasesBlocked);
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
 document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
