@@ -233,3 +233,10 @@
 .bulk-photo-replace.is-uploading{opacity:.65;pointer-events:none}
 @media(max-width:850px){.bulk-photos-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.bulk-photos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bulk-photo-card{padding:8px}.bulk-photo-card-top{flex-wrap:wrap}.bulk-photos-toolbar>*{max-width:100%}}
+
+
+.advanced-shop-options{display:inline-flex;flex-direction:column;gap:8px;align-items:flex-start;margin:5px 0}
+.advanced-shop-options summary{cursor:pointer;color:#778276;font-size:.76rem;font-weight:700;list-style:none;padding:7px 9px;border:1px solid #e3e9df;border-radius:9px;background:#fafcf9}
+.advanced-shop-options summary::-webkit-details-marker{display:none}
+.advanced-shop-options[open]{padding:8px;border:1px solid #e3e9df;border-radius:11px;background:#fbfdf9}
+.purchases-block-toggle.is-active{background:#fff0e8;border-color:#e8c5b7;color:#914e3b}
