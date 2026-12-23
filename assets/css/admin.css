@@ -318,3 +318,5 @@
 
 /* Garante área clicável do atalho Muse em telas touch */
 .admin-tabs .muse-launch-button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+
+.dashboard-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.dashboard-actions .muse-launch-button{min-height:42px;padding:10px 14px;border-radius:12px;font-weight:750;cursor:pointer;touch-action:manipulation}.dashboard-actions .muse-launch-button[aria-pressed="true"]{background:#426d49!important;color:#fff!important;border-color:#426d49!important}
