@@ -271,7 +271,7 @@ async function toggleSellerPresence(){
 }
 async function loadPets(){
  status.textContent="Carregando inventário...";
- const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
+ const {data,error}=await supabase.from("pets").select("*").eq("archived",false).eq("approval_pending",false).eq("approval_excluded",false).order("name");
  if(error){status.textContent="Erro ao carregar: "+error.message;return;}
  pets=data||[];renderPets();renderVarieties();updatePreapprovalTab();
  status.textContent=pets.length?pets.length+" item(ns) no inventário.":"Inventário vazio. Adicione seu primeiro item.";
