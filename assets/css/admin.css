@@ -202,3 +202,11 @@
 .varieties-controls label{display:grid;gap:7px;font-size:.82rem;font-weight:750}
 .varieties-controls select,.varieties-controls input{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit}
 @media(max-width:600px){.varieties-controls{grid-template-columns:1fr}}
+
+.varieties-bulk-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.varieties-bulk-tools>label:not(.varieties-select-all){display:grid;gap:6px;min-width:145px;font-size:.8rem;font-weight:750;flex:1}
+.varieties-bulk-tools input:not([type=checkbox]){width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}
+.varieties-select-all{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:750;min-height:40px}
+.variety-select-label{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:.8rem;font-weight:750;color:var(--muted)}
+.variety-select-label input,.varieties-select-all input{width:18px;height:18px;accent-color:#4b9b73}
+@media(max-width:600px){.varieties-bulk-tools{align-items:stretch}.varieties-bulk-tools>*{width:100%}}
