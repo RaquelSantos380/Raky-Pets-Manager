@@ -329,3 +329,11 @@
 .muse-photo-option .muse-review-image{margin:0;width:100%;height:150px;max-height:150px}
 .muse-no-photo{height:150px;display:grid;place-items:center;background:#f2f5f1;border-radius:10px;color:#829082;font-size:12px}
 @media(max-width:420px){.muse-photo-comparison{gap:7px}.muse-photo-option{padding:6px}.muse-photo-option .muse-review-image,.muse-no-photo{height:115px}}
+
+.muse-review-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:12px 0;background:#f1f7ef;border:1px solid #d9e8d5;border-radius:14px}
+.muse-review-toolbar label,.muse-review-select{display:flex;align-items:center;gap:8px;font-weight:600}
+.muse-review-select{margin-bottom:8px}
+.muse-review-select input,.muse-review-toolbar input{width:19px;height:19px;accent-color:#4b9360}
+.muse-review-toolbar strong{margin-right:auto}
+.muse-review-toolbar button{border:0;border-radius:10px;padding:10px 14px;background:#438b59;color:white;font-weight:700}
+.muse-review-toolbar button:disabled{opacity:.45;cursor:not-allowed}
