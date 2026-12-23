@@ -14,7 +14,11 @@ const workView=section.querySelector("#muse-work-view");
 const reviewView=section.querySelector("#muse-review-view");
 const reviewGrid=section.querySelector("#muse-review-items");
 const reviewStatus=section.querySelector("#muse-review-status");
+const referenceSearch=section.querySelector("#muse-reference-search");
+const referenceGrid=section.querySelector("#muse-reference-items");
+const referenceStatus=section.querySelector("#muse-reference-status");
 let rows=[];
+let referenceRows=[];
 const drafts=new Map();
 const rejected=new Set();
 const categoryCodes={pet:"",clothing:"P",sticker:"G",toy:"B",vehicle:"V",food:"C",stroller:"S"};
@@ -66,8 +70,31 @@ async function load(){
  const {data,error}=await supabase.from("pets").select("*").eq("archived",false).eq("approval_pending",true).eq("approval_excluded",false).order("name");
  if(error){status.textContent="Não consegui carregar a pré-aprovação: "+error.message;return;}
  rows=data||[];drafts.clear();rejected.clear();render();
- status.textContent=rows.length+" item(ns) da pré-aprovação disponíveis para a Muse. Itens já publicados ficam fora desta área.";
+ status.textContent=rows.length+" item(ns) da pré-aprovação disponíveis para a Muse. Itens já publicados ficam fora da edição.";
+ await loadReferenceCatalog();
  await loadSuggestionsCount();
+}
+async function loadReferenceCatalog(){
+ if(!referenceGrid)return;
+ referenceStatus.textContent="Carregando catálogo publicado para consulta...";
+ const {data,error}=await supabase.from("pets").select("id,name,variation,price,quantity,image_url").eq("archived",false).eq("approval_pending",false).eq("approval_excluded",false).order("name");
+ if(error){referenceStatus.textContent="Não consegui carregar o catálogo de referência: "+error.message;return;}
+ referenceRows=data||[];renderReferenceCatalog();
+ referenceStatus.textContent=referenceRows.length+" item(ns) publicados disponíveis somente para consulta. Nenhum deles pode ser editado pela Muse.";
+}
+function renderReferenceCatalog(){
+ if(!referenceGrid)return;
+ const term=(referenceSearch?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const visible=referenceRows.filter(item=>(String(item.name||"")+" "+String(item.variation||"")).toLocaleLowerCase("pt-BR").includes(term));
+ referenceGrid.replaceChildren();
+ if(!visible.length){referenceGrid.append(el("p","notice","Nenhum item encontrado no catálogo publicado."));return;}
+ visible.forEach(item=>{
+  const card=el("article","muse-reference-card");
+  if(item.image_url){const img=el("img","muse-reference-image");img.src=item.image_url;img.alt=item.name||"Item publicado";card.append(img);}
+  const title=el("strong","",item.name||"Sem nome");
+  card.append(title,el("small","",String(item.variation||"Normal")+" · "+money(item.price)+" · Qtd. "+Number(item.quantity||0)));
+  referenceGrid.append(card);
+ });
 }
 async function loadSuggestionsCount(){
  const {count,error}=await supabase.from("muse_change_suggestions").select("id",{count:"exact",head:true}).eq("status","pending");
@@ -153,5 +180,6 @@ document.querySelector(".admin-tabs")?.addEventListener("click",event=>{if(event
 button.addEventListener("click",async()=>{section.hidden=false;document.querySelector("#inventory-view").hidden=true;document.querySelector("#preapproval-view").hidden=true;document.querySelector("#varieties-view").hidden=true;document.querySelector("#bulk-photos-view").hidden=true;document.querySelector("#orders-view").hidden=true;document.querySelector("#collages-view").hidden=true;showWork();await load();section.scrollIntoView({behavior:"smooth",block:"start"});});
 refresh.addEventListener("click",load);
 search.addEventListener("input",render);
+referenceSearch?.addEventListener("input",renderReferenceCatalog);
 workTab.addEventListener("click",showWork);
 reviewTab.addEventListener("click",showReview);
