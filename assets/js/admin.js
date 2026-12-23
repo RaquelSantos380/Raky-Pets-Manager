@@ -11,6 +11,7 @@ const categoryFilter=document.querySelector("#admin-category-filter");
 const priceSort=document.querySelector("#admin-price-sort");
 const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view"), varietiesView=document.querySelector("#varieties-view");
 const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
+const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
@@ -234,6 +235,34 @@ function petVariety(item){
  const code=String(item?.variation||"").trim().toUpperCase().replace(/\s+/g,"");
  return {neon:code.startsWith("N"),mega:code.startsWith("M"),potion:/[FR]/.test(code)};
 }
+async function applyBulkVarietyChange(kind){
+ const ids=[...selectedVarietyPetIds];if(!ids.length){status.textContent="Marque pelo menos um pet.";return;}
+ let changes={};
+ if(kind==="price"){
+  const raw=document.querySelector("#varieties-bulk-price")?.value?.trim().replace(",",".");
+  const value=Number(raw);if(!raw||!Number.isFinite(value)||value<0){status.textContent="Informe um preço válido.";return;}changes.price=value;
+ }else{
+  const value=document.querySelector("#varieties-bulk-variation")?.value?.trim().toUpperCase()||"";
+  if(value.length>20){status.textContent="A variação deve ter até 20 caracteres.";return;}changes.variation=value;
+ }
+ if(!confirm("Aplicar "+(kind==="price"?"o novo preço":"a nova variação")+" em "+ids.length+" pet(s)?"))return;
+ const buttons=[...document.querySelectorAll("[data-variety-bulk-action]")];buttons.forEach(button=>button.disabled=true);
+ try{
+  for(let i=0;i<ids.length;i+=100){const {error}=await supabase.from("pets").update(changes).in("id",ids.slice(i,i+100));if(error)throw error;}
+  selectedVarietyPetIds.clear();await loadPets();status.textContent=(kind==="price"?"Preço":"Variação")+" atualizado em "+ids.length+" pet(s). Lembre-se de usar Salvar e publicar para refletir na loja.";
+ }catch(error){status.textContent="Não foi possível concluir toda a alteração: "+error.message+" Confira os itens antes de tentar novamente.";}
+ finally{buttons.forEach(button=>button.disabled=false);renderVarieties();}
+}
+async function deleteBulkVarietyPets(){
+ const ids=[...selectedVarietyPetIds];if(!ids.length){status.textContent="Marque pelo menos um pet.";return;}
+ if(!confirm("Arquivar "+ids.length+" pet(s) selecionado(s)? Eles sairão do estoque e da loja quando você publicar. Esta ação não apaga o histórico de pedidos."))return;
+ const button=document.querySelector("#varieties-bulk-delete");if(button)button.disabled=true;
+ try{
+  for(let i=0;i<ids.length;i+=100){const {error}=await supabase.from("pets").update({archived:true,quantity:0}).in("id",ids.slice(i,i+100));if(error)throw error;}
+  selectedVarietyPetIds.clear();await loadPets();status.textContent=ids.length+" pet(s) arquivado(s). Use Salvar e publicar para atualizar a loja pública.";
+ }catch(error){status.textContent="Não foi possível concluir toda a exclusão: "+error.message+" Confira o inventário antes de repetir.";}
+ finally{if(button)button.disabled=false;renderVarieties();}
+}
 function renderVarieties(){
  if(!varietiesGrid)return;
  const filter=varietiesFilter?.value||"all";
@@ -249,9 +278,12 @@ function renderVarieties(){
  const potionCount=petItems.filter(item=>petVariety(item).potion).length;
  varietiesSummary.textContent=petItems.length+" pets · "+neonCount+" Neon · "+megaCount+" Mega Neon · "+potionCount+" com poção. Os grupos podem se sobrepor.";
  varietiesGrid.replaceChildren();
+ const selectAll=document.querySelector("#varieties-select-all");if(selectAll){selectAll.checked=rows.length>0&&rows.every(item=>selectedVarietyPetIds.has(String(item.id)));selectAll.indeterminate=rows.some(item=>selectedVarietyPetIds.has(String(item.id)))&&!selectAll.checked;}
+ const selectedCount=document.querySelector("#varieties-selected-count");if(selectedCount)selectedCount.textContent=selectedVarietyPetIds.size+" selecionado(s)";
  if(!rows.length){varietiesGrid.append(node("div","notice","Nenhum pet encontrado nesta variedade."));return;}
  for(const pet of rows){
   const card=node("article","admin-pet-card"),info=node("div","admin-pet-info");
+  const selectLabel=node("label","variety-select-label"),selectBox=document.createElement("input");selectBox.type="checkbox";selectBox.checked=selectedVarietyPetIds.has(String(pet.id));selectBox.setAttribute("aria-label","Selecionar "+pet.name);selectBox.addEventListener("change",()=>{if(selectBox.checked)selectedVarietyPetIds.add(String(pet.id));else selectedVarietyPetIds.delete(String(pet.id));renderVarieties();});selectLabel.append(selectBox,node("span","","Selecionar"));info.append(selectLabel);
   const img=node("img","admin-pet-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);
   const code=String(pet.variation||"").trim().toUpperCase();
   const labels=[];if(petVariety(pet).neon)labels.push("Neon");if(petVariety(pet).mega)labels.push("Mega Neon");
@@ -964,6 +996,10 @@ gameToggle?.addEventListener("click",toggleGamePresence);
 window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
 search.addEventListener("input",renderPets);
 varietiesFilter?.addEventListener("change",renderVarieties);
+document.querySelector("#varieties-select-all")?.addEventListener("change",event=>{const term=(varietiesSearch?.value||"").trim().toLocaleLowerCase("pt-BR"),filter=varietiesFilter?.value||"all";const visible=pets.filter(item=>{if(inventoryCategory(item)!=="pet"||!String(item.name||"").toLocaleLowerCase("pt-BR").includes(term))return false;const v=petVariety(item);return filter==="neon"?v.neon:filter==="mega"?v.mega:filter==="potion"?v.potion:true;});visible.forEach(item=>event.target.checked?selectedVarietyPetIds.add(String(item.id)):selectedVarietyPetIds.delete(String(item.id)));renderVarieties();});
+document.querySelector("#varieties-bulk-price-button")?.addEventListener("click",()=>applyBulkVarietyChange("price"));
+document.querySelector("#varieties-bulk-variation-button")?.addEventListener("click",()=>applyBulkVarietyChange("variation"));
+document.querySelector("#varieties-bulk-delete")?.addEventListener("click",deleteBulkVarietyPets);
 varietiesSearch?.addEventListener("input",renderVarieties);
 document.querySelector("#refresh-varieties-button")?.addEventListener("click",loadPets);
 document.querySelector("#show-varieties-button")?.addEventListener("click",showVarieties);
