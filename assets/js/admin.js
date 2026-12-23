@@ -847,6 +847,46 @@ function renderPreapproval(){
   select.addEventListener("change",()=>{if(select.checked)selectedPreapprovalIds.add(String(pet.id));else selectedPreapprovalIds.delete(String(pet.id));updatePreapprovalSelection(preapprovalVisibleRows());});
   selectLabel.append(select,node("span","","Selecionar"));
   const img=node("img","preapproval-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);
+  const photoActions=node("div","preapproval-photo-actions");
+  const photoButton=node("button","button-secondary","✂️ Alterar / cortar foto");photoButton.type="button";
+  const photoInput=document.createElement("input");photoInput.type="file";photoInput.accept="image/*";photoInput.hidden=true;photoInput.setAttribute("aria-label","Escolher nova foto para "+pet.name);
+  photoButton.addEventListener("click",()=>photoInput.click());
+  photoInput.addEventListener("change",()=>{
+   const file=photoInput.files?.[0];if(!file)return;
+   if(!file.type.startsWith("image/")){preapprovalStatus.textContent="Escolha um arquivo de imagem.";photoInput.value="";return;}
+   document.querySelector("#preapproval-crop-editor")?.remove();
+   const overlay=node("div","editor-overlay");overlay.id="preapproval-crop-editor";
+   const panel=node("section","editor-panel crop-panel");panel.append(node("h2","","Cortar foto de "+pet.name),node("p","muted","Ajuste o enquadramento e confirme para salvar a nova foto."));
+   const cropImage=node("img","crop-image");cropImage.alt="Prévia para recorte";panel.append(cropImage);
+   const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),confirmCrop=node("button","","Cortar e salvar foto");cancel.type=confirmCrop.type="button";actions.append(cancel,confirmCrop);panel.append(actions);overlay.append(panel);document.body.append(overlay);
+   const reader=new FileReader();
+   let cropper=null;
+   const cleanup=()=>{if(cropper){cropper.destroy();cropper=null;}overlay.remove();photoInput.value="";};
+   cancel.addEventListener("click",cleanup);
+   reader.onload=()=>{cropImage.src=reader.result;cropper=new window.Cropper(cropImage,{viewMode:1,dragMode:"move",aspectRatio:1,autoCropArea:.9,responsive:true,background:false});};
+   reader.onerror=()=>{preapprovalStatus.textContent="Não consegui abrir essa imagem.";cleanup();};
+   reader.readAsDataURL(file);
+   confirmCrop.addEventListener("click",()=>{
+    if(!cropper)return;confirmCrop.disabled=true;cancel.disabled=true;
+    cropper.getCroppedCanvas({width:700,height:700,imageSmoothingQuality:"high"}).toBlob(async blob=>{
+     if(!blob){preapprovalStatus.textContent="Não foi possível cortar a foto.";confirmCrop.disabled=false;cancel.disabled=false;return;}
+     photoButton.disabled=true;photoButton.textContent="Salvando foto...";
+     try{
+      const user=currentUser||(await supabase.auth.getUser()).data.user;if(!user)throw new Error("Entre novamente no painel.");
+      const path=user.id+"/"+crypto.randomUUID()+".jpg";
+      const up=await supabase.storage.from("pet-images").upload(path,blob,{upsert:false,contentType:"image/jpeg"});if(up.error)throw up.error;
+      const url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
+      const saved=await supabase.from("pets").update({image_path:path,image_url:url,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+      if(saved.error)throw saved.error;if(!saved.data)throw new Error("Este item não está mais disponível na pré-aprovação.");
+      pet.image_path=path;pet.image_url=url;img.src=url;img.hidden=false;
+      preapprovalStatus.textContent="Foto de "+pet.name+" atualizada e salva. O item continua aguardando aprovação.";
+      cleanup();
+     }catch(error){preapprovalStatus.textContent="Não consegui salvar a foto: "+error.message;confirmCrop.disabled=false;cancel.disabled=false;}
+     finally{photoButton.disabled=false;photoButton.textContent="✂️ Alterar / cortar foto";}
+    },"image/jpeg",.9);
+   });
+  });
+  photoActions.append(photoButton,photoInput);
   const info=node("div","preapproval-info");info.append(node("strong","",pet.name),node("span","muted",(pet.variation||"Normal")+" · "+pet.quantity+" unidade(s)"));
   const priceLabel=node("label","preapproval-price-label","Preço de venda (R$)");
   const price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.inputMode="decimal";price.value=Number(pet.price||0).toFixed(2);priceLabel.append(price);
@@ -907,7 +947,7 @@ function renderPreapproval(){
     preapprovalStatus.textContent=pet.name+" removido do estoque e da pré-aprovação.";
    }catch(error){preapprovalStatus.textContent="Não consegui remover/publicar a alteração: "+error.message;remove.disabled=false;}
   });
-  actions.append(save,approve,remove);card.append(selectLabel,img,info,priceLabel,actions,proposal);preapprovalGrid.append(card);
+  actions.append(save,approve,remove);card.append(selectLabel,img,photoActions,info,priceLabel,actions,proposal);preapprovalGrid.append(card);
  }
 }
 async function approveSelectedPreapproval(){
