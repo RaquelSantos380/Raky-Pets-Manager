@@ -707,9 +707,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 });
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
-function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true}
-function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;renderVarieties();}
-async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true}
+function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;renderVarieties();}
+async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
  try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{
@@ -1008,5 +1008,120 @@ priceSort?.addEventListener("change",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
+
+
+/* Gerenciador de fotos em massa — painel privado */
+const bulkPhotosView=document.querySelector("#bulk-photos-view");
+const bulkPhotosGrid=document.querySelector("#bulk-photos-grid");
+const bulkPhotosStatus=document.querySelector("#bulk-photos-status");
+const bulkPhotoSelection=new Set();
+let bulkPhotoItems=[];
+function bulkPhotoNorm(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();}
+function showBulkPhotos(){
+ inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;bulkPhotosView.hidden=false;
+ const collageView=document.querySelector("#collages-view");if(collageView)collageView.hidden=true;
+ renderBulkPhotos();
+}
+function updateBulkPhotoCount(){
+ const count=document.querySelector("#bulk-photos-selected-count");if(count)count.textContent=bulkPhotoSelection.size+" selecionado(s)";
+}
+function bulkPhotoCard(pet){
+ const card=node("article","bulk-photo-card");card.dataset.petId=String(pet.id);
+ const top=node("div","bulk-photo-card-top");
+ const check=document.createElement("input");check.type="checkbox";check.checked=bulkPhotoSelection.has(String(pet.id));check.setAttribute("aria-label","Selecionar "+pet.name);
+ check.addEventListener("change",()=>{if(check.checked)bulkPhotoSelection.add(String(pet.id));else bulkPhotoSelection.delete(String(pet.id));updateBulkPhotoCount();});
+ top.append(check,node("strong","",pet.name),node("small","",pet.variation||"Normal"));card.append(top);
+ const img=node("img","bulk-photo-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);card.append(img);
+ const drop=node("label","bulk-photo-replace","Trocar foto deste pet");const input=document.createElement("input");input.type="file";input.accept="image/*";input.hidden=true;
+ input.addEventListener("change",()=>{const file=input.files?.[0];if(file)replaceBulkPetPhoto(pet,file,card);input.value="";});
+ drop.append(input);card.append(drop);
+ card.addEventListener("dragover",event=>{event.preventDefault();card.classList.add("is-drop-target");});
+ card.addEventListener("dragleave",()=>card.classList.remove("is-drop-target"));
+ card.addEventListener("drop",event=>{event.preventDefault();card.classList.remove("is-drop-target");const files=[...(event.dataTransfer?.files||[])].filter(file=>file.type.startsWith("image/"));if(files.length)replaceBulkPetPhoto(pet,files[0],card);});
+ return card;
+}
+function renderBulkPhotos(){
+ if(!bulkPhotosGrid)return;
+ const term=bulkPhotoNorm(document.querySelector("#bulk-photos-search")?.value||"");
+ const showDuplicates=document.querySelector("#bulk-photos-show-duplicates")?.checked;
+ let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&(!term||bulkPhotoNorm(p.name).includes(term)));
+ if(showDuplicates){
+  const groups=new Map();
+  rows.forEach(p=>{const key=bulkPhotoNorm(p.name)+"|"+String(p.image_url||"").trim();if(!p.image_url)return;groups.set(key,[...(groups.get(key)||[]),p]);});
+  const repeatedIds=new Set([...groups.values()].filter(group=>group.length>1).flat().map(p=>String(p.id)));
+  rows=rows.filter(p=>repeatedIds.has(String(p.id)));
+ }
+ bulkPhotosGrid.replaceChildren();
+ const selectAll=document.querySelector("#bulk-photos-select-visible");
+ if(selectAll){selectAll.checked=rows.length>0&&rows.every(p=>bulkPhotoSelection.has(String(p.id)));selectAll.indeterminate=rows.some(p=>bulkPhotoSelection.has(String(p.id)))&&!selectAll.checked;}
+ updateBulkPhotoCount();
+ if(!rows.length){bulkPhotosGrid.append(node("p","notice",showDuplicates?"Não encontrei grupos com mesmo nome e mesma foto.":"Nenhum pet encontrado."));return;}
+ rows.forEach(p=>bulkPhotosGrid.append(bulkPhotoCard(p)));
+}
+async function loadBulkPhotoItems(){
+ if(!bulkPhotosStatus)return;
+ bulkPhotosStatus.textContent="Atualizando lista de pets...";
+ const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
+ if(error){bulkPhotosStatus.textContent="Erro ao carregar pets: "+error.message;return;}
+ bulkPhotoItems=data||[];renderBulkPhotos();bulkPhotosStatus.textContent=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet").length+" pets disponíveis para revisão. As trocas ficam como rascunho até você publicar.";
+}
+async function replaceBulkPetPhoto(pet,file,card){
+ if(!currentUser||!file?.type?.startsWith("image/"))return;
+ const button=card.querySelector(".bulk-photo-replace");button.textContent="Enviando foto...";button.classList.add("is-uploading");
+ try{
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const image_path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("pet-images").upload(image_path,file,{upsert:false,contentType:file.type});
+  if(uploadError)throw uploadError;
+  const image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
+  const {error:updateError}=await supabase.from("pets").update({image_path,image_url}).eq("id",pet.id);
+  if(updateError)throw updateError;
+  pet.image_path=image_path;pet.image_url=image_url;
+  const img=card.querySelector(".bulk-photo-image");img.src=image_url;img.hidden=false;
+  bulkPhotosStatus.textContent="Foto atualizada para "+pet.name+". Rascunho salvo; publique quando terminar a revisão.";
+ }catch(error){bulkPhotosStatus.textContent="Não consegui trocar a foto de "+pet.name+": "+error.message;}
+ finally{button.textContent="Trocar foto deste pet";button.classList.remove("is-uploading");}
+}
+async function mapBulkPhotoFiles(fileList){
+ const files=[...fileList].filter(f=>f.type.startsWith("image/"));
+ if(!files.length)return;
+ const selected=bulkPhotoItems.filter(p=>bulkPhotoSelection.has(String(p.id)));
+ if(!selected.length){bulkPhotosStatus.textContent="Marque os pets que deseja atualizar antes de importar várias fotos.";return;}
+ const byName=new Map();
+ selected.forEach(p=>{const key=bulkPhotoNorm(p.name);byName.set(key,[...(byName.get(key)||[]),p]);});
+ const assignments=[],unmatched=[],ambiguous=[];
+ files.forEach(file=>{
+  const stem=file.name.replace(/\.[^.]+$/,""),key=bulkPhotoNorm(stem),matches=byName.get(key)||[];
+  if(matches.length===1)assignments.push({file,pet:matches[0]});
+  else if(matches.length>1)ambiguous.push(file.name);
+  else unmatched.push(file.name);
+ });
+ if(!assignments.length){bulkPhotosStatus.textContent="Nenhuma foto pôde ser associada com segurança. Renomeie os arquivos com o nome exato de cada pet; não alterei nenhuma foto.";return;}
+ const preview=assignments.map(a=>a.file.name+" → "+a.pet.name);
+ const extra=[ambiguous.length?"Arquivos com nome de pet repetido (não aplicados): "+ambiguous.join(", "):"",unmatched.length?"Sem correspondência (não aplicados): "+unmatched.join(", "):""].filter(Boolean).join("\n\n");
+ if(!confirm("Confira o encaixe das fotos antes de continuar:\n\n"+preview.join("\n")+(extra?"\n\n"+extra:"")+"\n\nSó as correspondências únicas serão atualizadas. Continuar?"))return;
+ let done=0;
+ for(const assignment of assignments){
+  const card=[...bulkPhotosGrid.querySelectorAll(".bulk-photo-card")].find(el=>el.dataset.petId===String(assignment.pet.id));
+  if(card){await replaceBulkPetPhoto(assignment.pet,assignment.file,card);done++;}
+ }
+ bulkPhotosStatus.textContent=done+" foto(s) processada(s). Confira a grade e use Salvar e publicar quando estiver tudo certo.";
+}
+document.querySelector("#show-photos-button")?.addEventListener("click",()=>{showBulkPhotos();loadBulkPhotoItems();});
+document.querySelector("#bulk-photos-refresh")?.addEventListener("click",loadBulkPhotoItems);
+document.querySelector("#bulk-photos-search")?.addEventListener("input",renderBulkPhotos);
+document.querySelector("#bulk-photos-show-duplicates")?.addEventListener("change",renderBulkPhotos);
+document.querySelector("#bulk-photos-select-visible")?.addEventListener("change",event=>{
+ const term=bulkPhotoNorm(document.querySelector("#bulk-photos-search")?.value||"");
+ const showDuplicates=document.querySelector("#bulk-photos-show-duplicates")?.checked;
+ let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&(!term||bulkPhotoNorm(p.name).includes(term)));
+ if(showDuplicates){const groups=new Map();rows.forEach(p=>{if(!p.image_url)return;const key=bulkPhotoNorm(p.name)+"|"+String(p.image_url).trim();groups.set(key,[...(groups.get(key)||[]),p]);});const ids=new Set([...groups.values()].filter(g=>g.length>1).flat().map(p=>String(p.id)));rows=rows.filter(p=>ids.has(String(p.id)));}
+ rows.forEach(p=>event.target.checked?bulkPhotoSelection.add(String(p.id)):bulkPhotoSelection.delete(String(p.id)));renderBulkPhotos();
+});
+const bulkPhotoDrop=document.querySelector("#bulk-photos-drop");
+bulkPhotoDrop?.addEventListener("dragover",event=>{event.preventDefault();bulkPhotoDrop.classList.add("is-drop-target");});
+bulkPhotoDrop?.addEventListener("dragleave",()=>bulkPhotoDrop.classList.remove("is-drop-target"));
+bulkPhotoDrop?.addEventListener("drop",event=>{event.preventDefault();bulkPhotoDrop.classList.remove("is-drop-target");mapBulkPhotoFiles(event.dataTransfer?.files||[]);});
+document.querySelector("#bulk-photos-files")?.addEventListener("change",event=>{mapBulkPhotoFiles(event.target.files||[]);event.target.value="";});
