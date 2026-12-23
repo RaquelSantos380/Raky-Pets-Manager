@@ -498,6 +498,25 @@ function openPetPurchase(pet){
 }
 
 let sellerAwayBanner=null,sellerGameBanner=null;
+
+let catalogMaintenanceBanner=null;
+async function loadCatalogMaintenanceNotice(){
+ try{
+  const {data,error}=await supabase.from("shop_settings").select("catalog_maintenance,catalog_maintenance_message").eq("id",1).maybeSingle();
+  if(error)throw error;
+  if(!data?.catalog_maintenance){catalogMaintenanceBanner?.remove();catalogMaintenanceBanner=null;return;}
+  if(!catalogMaintenanceBanner){
+   catalogMaintenanceBanner=document.createElement("aside");
+   catalogMaintenanceBanner.className="catalog-maintenance-notice";
+   catalogMaintenanceBanner.setAttribute("role","status");
+   catalogMaintenanceBanner.innerHTML='<span class="catalog-maintenance-icon" aria-hidden="true">🛠️</span><div class="catalog-maintenance-copy"><strong>Estamos atualizando nossa loja</strong><p></p><a href="https://wa.me/5562992900737" target="_blank" rel="noopener noreferrer">Confirmar preço pelo WhatsApp ↗</a></div>';
+   const header=document.querySelector(".site-header");
+   if(header)header.insertAdjacentElement("afterend",catalogMaintenanceBanner);
+  }
+  catalogMaintenanceBanner.querySelector("p").textContent=data.catalog_maintenance_message||"Estamos revisando nosso catálogo e os valores. Durante esse período, alguns preços podem aparecer incorretos ou desatualizados. Antes de confirmar sua compra, consulte o valor atualizado pelo nosso WhatsApp.";
+ }catch(error){console.warn("Não foi possível carregar o aviso de manutenção:",error);}
+}
+
 async function loadSellerPresence(){
  try{
   const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game").eq("id",1).maybeSingle();
@@ -807,5 +826,6 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
 loadCustomerOrders();
 loadCatalog();
 loadSellerPresence();
+loadCatalogMaintenanceNotice();
 window.setInterval(loadSellerPresence,30000);
 window.setInterval(()=>{if(signedInUser&&accountArea&&!accountArea.hidden)loadCustomerOrders();},15000);
