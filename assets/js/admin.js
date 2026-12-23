@@ -677,7 +677,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
 function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true}
 function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;renderVarieties();}
-async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
  try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{
@@ -972,5 +972,5 @@ priceSort?.addEventListener("change",renderPets);
 
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
