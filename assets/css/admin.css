@@ -256,3 +256,7 @@
 .preapproval-actions .preapproval-remove{margin-left:auto;min-width:37px;padding:4px;border:1px solid #efd6d1;border-radius:10px;background:#fff2ef;color:#a54d43;font-size:1.25rem}
 @media(max-width:850px){.preapproval-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.preapproval-grid{grid-template-columns:1fr}.preapproval-toolbar{grid-template-columns:1fr}.preapproval-card{grid-template-columns:72px minmax(0,1fr)}.preapproval-image{width:72px;height:72px}}
+
+/* Filtros e aprovação rápida */
+.preapproval-toolbar{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.preapproval-bulkbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0 14px;padding:11px 13px;border:1px solid #dce8d7;border-radius:12px;background:#f7faf4}.preapproval-bulkbar label,.preapproval-card-select{display:flex;align-items:center;gap:7px;font-size:.85rem;font-weight:700;color:var(--dark)}.preapproval-bulkbar input,.preapproval-card-select input{width:18px;height:18px;accent-color:#648c58}.preapproval-bulkbar #preapproval-approve-selected{margin-left:auto;min-height:39px}.preapproval-card-select{grid-column:1/-1;justify-self:start}.preapproval-card-select span{font-size:.76rem;color:var(--muted)}
+@media(max-width:580px){.preapproval-bulkbar{align-items:flex-start}.preapproval-bulkbar #preapproval-approve-selected{width:100%;margin-left:0}.preapproval-toolbar{grid-template-columns:1fr}}
