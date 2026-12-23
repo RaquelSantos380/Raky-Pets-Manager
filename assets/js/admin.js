@@ -804,7 +804,7 @@ function renderPreapproval(){
    if(!confirm("Aprovar "+pet.name+" por "+brl(value)+" e publicar este item na loja?"))return;
    approve.disabled=true;save.disabled=true;remove.disabled=true;
    try{
-    const {error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0);
+    const {error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
     if(priceError)throw priceError;
     const {error:publishError}=await supabase.rpc("publish_changes");
     if(publishError){
