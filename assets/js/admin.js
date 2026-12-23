@@ -707,9 +707,9 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 });
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
-function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true}
-function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;renderVarieties();}
-async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true}
+function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;renderVarieties();}
+async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
  try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{
@@ -1087,6 +1087,7 @@ async function replaceBulkPetPhoto(pet,file,card){
 async function mapBulkPhotoFiles(fileList){
  const files=[...fileList].filter(f=>f.type.startsWith("image/"));
  if(!files.length)return;
+ const searchBox=document.querySelector("#bulk-photos-search");if(searchBox)searchBox.value="";const duplicateToggle=document.querySelector("#bulk-photos-show-duplicates");if(duplicateToggle)duplicateToggle.checked=false;renderBulkPhotos();
  const selected=bulkPhotoItems.filter(p=>bulkPhotoSelection.has(String(p.id)));
  if(!selected.length){bulkPhotosStatus.textContent="Marque os pets que deseja atualizar antes de importar várias fotos.";return;}
  const byName=new Map();
@@ -1125,3 +1126,5 @@ bulkPhotoDrop?.addEventListener("dragover",event=>{event.preventDefault();bulkPh
 bulkPhotoDrop?.addEventListener("dragleave",()=>bulkPhotoDrop.classList.remove("is-drop-target"));
 bulkPhotoDrop?.addEventListener("drop",event=>{event.preventDefault();bulkPhotoDrop.classList.remove("is-drop-target");mapBulkPhotoFiles(event.dataTransfer?.files||[]);});
 document.querySelector("#bulk-photos-files")?.addEventListener("change",event=>{mapBulkPhotoFiles(event.target.files||[]);event.target.value="";});
+document.querySelector("#show-collages-button")?.addEventListener("click",()=>{if(bulkPhotosView)bulkPhotosView.hidden=true;});
+document.querySelector("#show-crop-inventory-button")?.addEventListener("click",()=>{if(bulkPhotosView)bulkPhotosView.hidden=true;});
