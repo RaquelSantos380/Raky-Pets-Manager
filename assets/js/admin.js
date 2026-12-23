@@ -759,6 +759,7 @@ const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em ve
 
 /* Fila de pré-aprovação: itens novos só entram no catálogo após aprovação individual. */
 function updatePreapprovalTab(){
+ const varietySelect=document.querySelector("#preapproval-variety");if(varietySelect)varietySelect.dataset.loaded="";
  const button=document.querySelector("#show-preapproval-button");
  if(button)button.textContent="🟡 Pré-aprovação ("+preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).length+")";
 }
@@ -769,16 +770,42 @@ async function loadPreapproval(){
  if(error){preapprovalStatus.textContent="Não foi possível carregar a pré-aprovação: "+error.message;return;}
  preapprovalItems=data||[];updatePreapprovalTab();renderPreapproval();
 }
-function renderPreapproval(){
- if(!preapprovalGrid)return;
+const selectedPreapprovalIds=new Set();
+function preapprovalVisibleRows(){
  const term=(document.querySelector("#preapproval-search")?.value||"").trim().toLocaleLowerCase("pt-BR");
  const category=document.querySelector("#preapproval-category")?.value||"";
- const rows=preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0&&(!term||String(p.name||"").toLocaleLowerCase("pt-BR").includes(term))&&(!category||inventoryCategory(p)===category));
+ const variety=document.querySelector("#preapproval-variety")?.value||"";
+ const priceRaw=document.querySelector("#preapproval-price-filter")?.value?.trim()||"";
+ const exactPrice=priceRaw===""?null:Number(priceRaw);
+ const sort=document.querySelector("#preapproval-sort")?.value||"oldest";
+ const rows=preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0&&(!term||String(p.name||"").toLocaleLowerCase("pt-BR").includes(term))&&(!category||inventoryCategory(p)===category)&&(!variety||String(p.variation||"Normal").trim().toUpperCase()===(variety==="Normal"?"NORMAL":variety))&&(exactPrice===null||Number(p.price)===exactPrice));
+ rows.sort((a,b)=>sort==="price-asc"?Number(a.price||0)-Number(b.price||0):sort==="price-desc"?Number(b.price||0)-Number(a.price||0):sort==="name"?String(a.name||"").localeCompare(String(b.name||""),"pt-BR"):new Date(a.created_at||0)-new Date(b.created_at||0));
+ return rows;
+}
+function updatePreapprovalSelection(rows){
+ const visibleIds=new Set(rows.map(p=>String(p.id)));
+ const selectedVisible=rows.filter(p=>selectedPreapprovalIds.has(String(p.id))).length;
+ const count=document.querySelector("#preapproval-selected-count");
+ const selectAll=document.querySelector("#preapproval-select-all");
+ const approveSelected=document.querySelector("#preapproval-approve-selected");
+ if(count)count.textContent=selectedVisible+" selecionado(s)";
+ if(selectAll){selectAll.checked=rows.length>0&&selectedVisible===rows.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<rows.length;}
+ if(approveSelected){approveSelected.disabled=selectedVisible===0;approveSelected.textContent=selectedVisible?"Aprovar selecionados ("+selectedVisible+")":"Aprovar selecionados";}
+ for(const id of [...selectedPreapprovalIds])if(!preapprovalItems.some(p=>String(p.id)===id))selectedPreapprovalIds.delete(id);
+}
+function renderPreapproval(){
+ if(!preapprovalGrid)return;
+ const rows=preapprovalVisibleRows();
  preapprovalGrid.replaceChildren();
- preapprovalStatus.textContent=rows.length+" item(ns) aguardando sua aprovação. Os itens vendidos, removidos ou sem estoque não aparecem aqui.";
- if(!rows.length){preapprovalGrid.append(node("div","notice","Nenhum item aguardando aprovação. 💚"));return;}
+ preapprovalStatus.textContent=rows.length+" item(ns) encontrados. Selecione vários ou aprove com um clique. Itens vendidos, removidos ou sem estoque não aparecem.";
+ updatePreapprovalSelection(rows);
+ if(!rows.length){preapprovalGrid.append(node("div","notice","Nenhum item encontrado com esses filtros. 💚"));return;}
  for(const pet of rows){
   const card=node("article","preapproval-card");card.dataset.petId=pet.id;
+  const selectLabel=node("label","preapproval-card-select");
+  const select=document.createElement("input");select.type="checkbox";select.checked=selectedPreapprovalIds.has(String(pet.id));select.setAttribute("aria-label","Selecionar "+pet.name);
+  select.addEventListener("change",()=>{if(select.checked)selectedPreapprovalIds.add(String(pet.id));else selectedPreapprovalIds.delete(String(pet.id));updatePreapprovalSelection(preapprovalVisibleRows());});
+  selectLabel.append(select,node("span","","Selecionar"));
   const img=node("img","preapproval-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);
   const info=node("div","preapproval-info");info.append(node("strong","",pet.name),node("span","muted",(pet.variation||"Normal")+" · "+pet.quantity+" unidade(s)"));
   const priceLabel=node("label","preapproval-price-label","Preço de venda (R$)");
@@ -800,19 +827,19 @@ function renderPreapproval(){
   });
   approve.addEventListener("click",async()=>{
    const value=Number(price.value);
-   if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido antes de aprovar.";return;}
-   if(!confirm("Aprovar "+pet.name+" por "+brl(value)+" e publicar este item na loja?"))return;
+   if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido antes de aprovar.";price.focus();return;}
    approve.disabled=true;save.disabled=true;remove.disabled=true;
    try{
-    const {error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+    const {data,error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
     if(priceError)throw priceError;
+    if(!data)throw new Error("Este item não está mais disponível para aprovação. Atualize a lista.");
     const {error:publishError}=await supabase.rpc("publish_changes");
     if(publishError){
      const {error:rollbackError}=await supabase.from("pets").update({approval_pending:true}).eq("id",pet.id).eq("approval_excluded",false);
-     throw new Error("Não foi possível publicar. "+publishError.message+(rollbackError?" · Também não consegui devolver o item à fila: "+rollbackError.message:" · O item voltou para a pré-aprovação."));
+     throw new Error("Não foi possível publicar. "+publishError.message+(rollbackError?" · Não consegui devolver o item à fila: "+rollbackError.message:" · O item voltou para a pré-aprovação."));
     }
-    preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
-    preapprovalStatus.textContent=pet.name+" aprovado e publicado individualmente! 💚";
+    selectedPreapprovalIds.delete(String(pet.id));preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
+    preapprovalStatus.textContent=pet.name+" aprovado e publicado! 💚";
    }catch(error){preapprovalStatus.textContent=error.message;approve.disabled=false;save.disabled=false;remove.disabled=false;await loadPreapproval();}
   });
   remove.addEventListener("click",async()=>{
@@ -822,12 +849,47 @@ function renderPreapproval(){
     const {error}=await supabase.from("pets").update({archived:true,quantity:0,approval_pending:true,updated_at:new Date().toISOString()}).eq("id",pet.id);
     if(error)throw error;
     const {error:publishError}=await supabase.rpc("publish_changes");if(publishError)throw publishError;
-    preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
+    selectedPreapprovalIds.delete(String(pet.id));preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
     preapprovalStatus.textContent=pet.name+" removido do estoque e da pré-aprovação.";
    }catch(error){preapprovalStatus.textContent="Não consegui remover/publicar a alteração: "+error.message;remove.disabled=false;}
   });
-  actions.append(save,approve,remove);card.append(img,info,priceLabel,actions);preapprovalGrid.append(card);
+  actions.append(save,approve,remove);card.append(selectLabel,img,info,priceLabel,actions);preapprovalGrid.append(card);
  }
+}
+async function approveSelectedPreapproval(){
+ const rows=preapprovalVisibleRows().filter(p=>selectedPreapprovalIds.has(String(p.id)));
+ if(!rows.length)return;
+ const entries=rows.map(p=>({pet:p,card:preapprovalGrid.querySelector('[data-pet-id="'+String(p.id).replace(/"/g,'\\"')+'"]'),}));
+ const updates=[];
+ for(const entry of entries){
+  const priceInput=entry.card?.querySelector(".preapproval-price-label input");
+  const value=Number(priceInput?.value);
+  if(!priceInput||priceInput.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Confira o preço de "+entry.pet.name+" antes de aprovar.";priceInput?.focus();return;}
+  updates.push({id:entry.pet.id,price:value});
+ }
+ const button=document.querySelector("#preapproval-approve-selected");
+ const selectAll=document.querySelector("#preapproval-select-all");
+ if(button)button.disabled=true;if(selectAll)selectAll.disabled=true;
+ preapprovalStatus.textContent="Aprovando "+updates.length+" item(ns)...";
+ const changed=[];
+ try{
+  for(const item of updates){
+   const {data,error}=await supabase.from("pets").update({price:item.price,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",item.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error("Um dos itens selecionados não está mais disponível. A lista será atualizada.");
+   changed.push(item.id);
+  }
+  const {error:publishError}=await supabase.rpc("publish_changes");
+  if(publishError)throw publishError;
+  const approved=new Set(changed.map(String));
+  selectedPreapprovalIds.clear();preapprovalItems=preapprovalItems.filter(p=>!approved.has(String(p.id)));
+  await loadPreapproval();await loadPets();
+  preapprovalStatus.textContent=changed.length+" item(ns) aprovado(s) e publicado(s)! 💚";
+ }catch(error){
+  if(changed.length)await supabase.from("pets").update({approval_pending:true}).in("id",changed).eq("approval_excluded",false);
+  preapprovalStatus.textContent="Não consegui concluir a aprovação em lote: "+error.message+" Os itens foram mantidos na fila sempre que possível.";
+  await loadPreapproval();
+ }finally{if(selectAll)selectAll.disabled=false;updatePreapprovalSelection(preapprovalVisibleRows());}
 }
 function showPreapproval(){
  inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;
@@ -837,8 +899,19 @@ function showPreapproval(){
 }
 document.querySelector("#show-preapproval-button")?.addEventListener("click",showPreapproval);
 document.querySelector("#refresh-preapproval-button")?.addEventListener("click",loadPreapproval);
-document.querySelector("#preapproval-search")?.addEventListener("input",renderPreapproval);
-document.querySelector("#preapproval-category")?.addEventListener("change",renderPreapproval);
+["#preapproval-search","#preapproval-category","#preapproval-variety","#preapproval-price-filter","#preapproval-sort"].forEach(selector=>document.querySelector(selector)?.addEventListener(selector==="#preapproval-search"||selector==="#preapproval-price-filter"?"input":"change",renderPreapproval));
+document.querySelector("#preapproval-select-all")?.addEventListener("change",event=>{
+ const rows=preapprovalVisibleRows();
+ rows.forEach(p=>{if(event.target.checked)selectedPreapprovalIds.add(String(p.id));else selectedPreapprovalIds.delete(String(p.id));});
+ renderPreapproval();
+});
+document.querySelector("#preapproval-approve-selected")?.addEventListener("click",approveSelectedPreapproval);
+document.querySelector("#preapproval-variety")?.addEventListener("focus",()=>{
+ const select=document.querySelector("#preapproval-variety");if(!select||select.dataset.loaded==="true")return;
+ const current=select.value;const values=[...new Set(preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).map(p=>String(p.variation||"Normal").trim().toUpperCase()||"NORMAL"))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ select.replaceChildren(new Option("Todas as variedades",""),...values.map(value=>new Option(value==="NORMAL"?"Normal":value,value)));
+ select.value=current;select.dataset.loaded="true";
+});
 
 function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true}
 function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;renderVarieties();}
