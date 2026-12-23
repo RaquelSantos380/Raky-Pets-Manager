@@ -63,7 +63,7 @@ async function isAdmin(){
  return error||!admin?null:user;
 }
 async function load(){
- status.textContent="Verificando acesso administrativo...";
+ status.textContent="Iniciando carregamento dos itens pré-aprovados...";
  const user=await isAdmin();
  if(!user){status.textContent="Acesso não autorizado. Entre no painel administrativo.";return;}
  status.textContent="Carregando somente os itens da pré-aprovação...";
@@ -177,7 +177,7 @@ async function reviewSuggestion(suggestion,approve,buttonEl){
  }catch(error){buttonEl.disabled=false;reviewStatus.textContent="Não consegui concluir: "+error.message;}
 }
 document.querySelector(".admin-tabs")?.addEventListener("click",event=>{if(event.target!==button&&!button.contains(event.target))section.hidden=true;});
-button.addEventListener("click",async()=>{section.hidden=false;document.querySelector("#inventory-view").hidden=true;document.querySelector("#preapproval-view").hidden=true;document.querySelector("#varieties-view").hidden=true;document.querySelector("#bulk-photos-view").hidden=true;document.querySelector("#orders-view").hidden=true;document.querySelector("#collages-view").hidden=true;showWork();await load();section.scrollIntoView({behavior:"smooth",block:"start"});});
+let museLoading=false;async function openMuseWorkspace(){section.hidden=false;const ids=["#inventory-view","#preapproval-view","#varieties-view","#bulk-photos-view","#orders-view","#collages-view"];ids.forEach(id=>{const node=document.querySelector(id);if(node)node.hidden=true;});showWork();section.scrollIntoView({behavior:"smooth",block:"start"});if(museLoading)return;museLoading=true;try{await load();}catch(error){status.textContent="Erro ao carregar a área da Muse: "+(error?.message||String(error));}finally{museLoading=false;}}button.addEventListener("click",openMuseWorkspace);section.addEventListener("raky-muse-open",openMuseWorkspace);
 refresh.addEventListener("click",load);
 search.addEventListener("input",render);
 referenceSearch?.addEventListener("input",renderReferenceCatalog);
