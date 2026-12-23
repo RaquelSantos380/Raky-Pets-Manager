@@ -962,7 +962,11 @@ publishButton.addEventListener("click",publish);
 awayToggle?.addEventListener("click",toggleSellerPresence);
 gameToggle?.addEventListener("click",toggleGamePresence);
 window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
-search.addEventListener("input",renderPets);\nvarietiesFilter?.addEventListener("change",renderVarieties);\nvarietiesSearch?.addEventListener("input",renderVarieties);\ndocument.querySelector("#refresh-varieties-button")?.addEventListener("click",loadPets);\ndocument.querySelector("#show-varieties-button")?.addEventListener("click",showVarieties);
+search.addEventListener("input",renderPets);
+varietiesFilter?.addEventListener("change",renderVarieties);
+varietiesSearch?.addEventListener("input",renderVarieties);
+document.querySelector("#refresh-varieties-button")?.addEventListener("click",loadPets);
+document.querySelector("#show-varieties-button")?.addEventListener("click",showVarieties);
 categoryFilter?.addEventListener("change",renderPets);
 priceSort?.addEventListener("change",renderPets);
 
