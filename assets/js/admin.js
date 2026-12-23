@@ -10,7 +10,9 @@ const grid=document.querySelector("#admin-pet-grid"), search=document.querySelec
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
 const categoryFilter=document.querySelector("#admin-category-filter");
 const priceSort=document.querySelector("#admin-price-sort");
-const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view"), varietiesView=document.querySelector("#varieties-view");
+const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view"), varietiesView=document.querySelector("#varieties-view"), preapprovalView=document.querySelector("#preapproval-view");
+const preapprovalGrid=document.querySelector("#preapproval-grid"), preapprovalStatus=document.querySelector("#preapproval-status");
+let preapprovalItems=[];
 const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
 const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
@@ -33,7 +35,7 @@ async function verifyAdmin(user){
 }
 async function enterIfAdmin(user){
  if(!await verifyAdmin(user)){await supabase.auth.signOut();showLogin("Sua conta não está autorizada como administradora.");return false;}
- currentUser=user;showDashboard();await loadPets();await loadSellerPresence();return true;
+ currentUser=user;showDashboard();await loadPets();await loadSellerPresence();updatePreapprovalTab();return true;
 }
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
@@ -271,7 +273,7 @@ async function loadPets(){
  status.textContent="Carregando inventário...";
  const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
  if(error){status.textContent="Erro ao carregar: "+error.message;return;}
- pets=data||[];renderPets();renderVarieties();
+ pets=data||[];renderPets();renderVarieties();updatePreapprovalTab();
  status.textContent=pets.length?pets.length+" item(ns) no inventário.":"Inventário vazio. Adicione seu primeiro item.";
 }
 function inventoryCategory(item){
@@ -314,7 +316,7 @@ function renderVarieties(){
  if(!varietiesGrid)return;
  const filter=varietiesFilter?.value||"all";
  const term=(varietiesSearch?.value||"").trim().toLocaleLowerCase("pt-BR");
- const petItems=pets.filter(item=>inventoryCategory(item)==="pet");
+ const petItems=pets.filter(item=>inventoryCategory(item)==="pet"&&!item.approval_pending&&!item.approval_excluded);
  const rows=petItems.filter(item=>{
   const variety=petVariety(item);
   const matches=filter==="neon"?variety.neon:filter==="mega"?variety.mega:filter==="potion"?variety.potion:true;
@@ -754,9 +756,93 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 });
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
-function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true}
-function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;renderVarieties();}
-async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
+
+/* Fila de pré-aprovação: itens novos só entram no catálogo após aprovação individual. */
+function updatePreapprovalTab(){
+ const button=document.querySelector("#show-preapproval-button");
+ if(button)button.textContent="🟡 Pré-aprovação ("+preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).length+")";
+}
+async function loadPreapproval(){
+ if(!preapprovalGrid||!preapprovalStatus)return;
+ preapprovalStatus.textContent="Buscando itens aguardando aprovação...";
+ const {data,error}=await supabase.from("pets").select("*").eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).order("created_at",{ascending:true});
+ if(error){preapprovalStatus.textContent="Não foi possível carregar a pré-aprovação: "+error.message;return;}
+ preapprovalItems=data||[];updatePreapprovalTab();renderPreapproval();
+}
+function renderPreapproval(){
+ if(!preapprovalGrid)return;
+ const term=(document.querySelector("#preapproval-search")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const category=document.querySelector("#preapproval-category")?.value||"";
+ const rows=preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0&&(!term||String(p.name||"").toLocaleLowerCase("pt-BR").includes(term))&&(!category||inventoryCategory(p)===category));
+ preapprovalGrid.replaceChildren();
+ preapprovalStatus.textContent=rows.length+" item(ns) aguardando sua aprovação. Os itens vendidos, removidos ou sem estoque não aparecem aqui.";
+ if(!rows.length){preapprovalGrid.append(node("div","notice","Nenhum item aguardando aprovação. 💚"));return;}
+ for(const pet of rows){
+  const card=node("article","preapproval-card");card.dataset.petId=pet.id;
+  const img=node("img","preapproval-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);
+  const info=node("div","preapproval-info");info.append(node("strong","",pet.name),node("span","muted",(pet.variation||"Normal")+" · "+pet.quantity+" unidade(s)"));
+  const priceLabel=node("label","preapproval-price-label","Preço de venda (R$)");
+  const price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.inputMode="decimal";price.value=Number(pet.price||0).toFixed(2);priceLabel.append(price);
+  const actions=node("div","preapproval-actions");
+  const save=node("button","button-secondary","Salvar preço");save.type="button";
+  const approve=node("button","","Aprovar e publicar");approve.type="button";
+  const remove=node("button","preapproval-remove","×");remove.type="button";remove.title="Remover do estoque e da fila";remove.setAttribute("aria-label","Remover "+pet.name);
+  save.addEventListener("click",async()=>{
+   const value=Number(price.value);
+   if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido para "+pet.name+".";return;}
+   save.disabled=true;
+   try{
+    const {error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false);
+    if(error)throw error;
+    pet.price=value;preapprovalStatus.textContent="Preço de "+pet.name+" salvo. O item continua aguardando sua aprovação.";
+   }catch(error){preapprovalStatus.textContent="Não foi possível salvar o preço: "+error.message;}
+   finally{save.disabled=false;}
+  });
+  approve.addEventListener("click",async()=>{
+   const value=Number(price.value);
+   if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido antes de aprovar.";return;}
+   if(!confirm("Aprovar "+pet.name+" por "+brl(value)+" e publicar este item na loja?"))return;
+   approve.disabled=true;save.disabled=true;remove.disabled=true;
+   try{
+    const {error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0);
+    if(priceError)throw priceError;
+    const {error:publishError}=await supabase.rpc("publish_changes");
+    if(publishError){
+     const {error:rollbackError}=await supabase.from("pets").update({approval_pending:true}).eq("id",pet.id).eq("approval_excluded",false);
+     throw new Error("Não foi possível publicar. "+publishError.message+(rollbackError?" · Também não consegui devolver o item à fila: "+rollbackError.message:" · O item voltou para a pré-aprovação."));
+    }
+    preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
+    preapprovalStatus.textContent=pet.name+" aprovado e publicado individualmente! 💚";
+   }catch(error){preapprovalStatus.textContent=error.message;approve.disabled=false;save.disabled=false;remove.disabled=false;await loadPreapproval();}
+  });
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Remover "+pet.name+" do estoque? Ele não será publicado nem voltará para a fila."))return;
+   remove.disabled=true;
+   try{
+    const {error}=await supabase.from("pets").update({archived:true,quantity:0,approval_pending:true,updated_at:new Date().toISOString()}).eq("id",pet.id);
+    if(error)throw error;
+    const {error:publishError}=await supabase.rpc("publish_changes");if(publishError)throw publishError;
+    preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
+    preapprovalStatus.textContent=pet.name+" removido do estoque e da pré-aprovação.";
+   }catch(error){preapprovalStatus.textContent="Não consegui remover/publicar a alteração: "+error.message;remove.disabled=false;}
+  });
+  actions.append(save,approve,remove);card.append(img,info,priceLabel,actions);preapprovalGrid.append(card);
+ }
+}
+function showPreapproval(){
+ inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;
+ const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;
+ if(preapprovalView)preapprovalView.hidden=false;
+ loadPreapproval();
+}
+document.querySelector("#show-preapproval-button")?.addEventListener("click",showPreapproval);
+document.querySelector("#refresh-preapproval-button")?.addEventListener("click",loadPreapproval);
+document.querySelector("#preapproval-search")?.addEventListener("input",renderPreapproval);
+document.querySelector("#preapproval-category")?.addEventListener("change",renderPreapproval);
+
+function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true}
+function showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;renderVarieties();}
+async function showOrders(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
  try{await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{
@@ -1057,7 +1143,7 @@ maintenanceToggle?.addEventListener("click",toggleCatalogMaintenance);
 purchasesBlockToggle?.addEventListener("click",togglePurchasesBlocked);
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
 
 
@@ -1069,7 +1155,7 @@ const bulkPhotoSelection=new Set();
 let bulkPhotoItems=[];
 function bulkPhotoNorm(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();}
 function showBulkPhotos(){
- inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;bulkPhotosView.hidden=false;
+ inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;bulkPhotosView.hidden=false;
  const collageView=document.querySelector("#collages-view");if(collageView)collageView.hidden=true;
  renderBulkPhotos();
 }
@@ -1095,7 +1181,7 @@ function renderBulkPhotos(){
  if(!bulkPhotosGrid)return;
  const term=bulkPhotoNorm(document.querySelector("#bulk-photos-search")?.value||"");
  const showDuplicates=document.querySelector("#bulk-photos-show-duplicates")?.checked;
- let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&(!term||bulkPhotoNorm(p.name).includes(term)));
+ let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&!p.approval_pending&&!p.approval_excluded&&(!term||bulkPhotoNorm(p.name).includes(term)));
  if(showDuplicates){
   const groups=new Map();
   rows.forEach(p=>{const key=bulkPhotoNorm(p.name)+"|"+String(p.image_url||"").trim();if(!p.image_url)return;groups.set(key,[...(groups.get(key)||[]),p]);});
@@ -1166,7 +1252,7 @@ document.querySelector("#bulk-photos-show-duplicates")?.addEventListener("change
 document.querySelector("#bulk-photos-select-visible")?.addEventListener("change",event=>{
  const term=bulkPhotoNorm(document.querySelector("#bulk-photos-search")?.value||"");
  const showDuplicates=document.querySelector("#bulk-photos-show-duplicates")?.checked;
- let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&(!term||bulkPhotoNorm(p.name).includes(term)));
+ let rows=bulkPhotoItems.filter(p=>inventoryCategory(p)==="pet"&&!p.approval_pending&&!p.approval_excluded&&(!term||bulkPhotoNorm(p.name).includes(term)));
  if(showDuplicates){const groups=new Map();rows.forEach(p=>{if(!p.image_url)return;const key=bulkPhotoNorm(p.name)+"|"+String(p.image_url).trim();groups.set(key,[...(groups.get(key)||[]),p]);});const ids=new Set([...groups.values()].filter(g=>g.length>1).flat().map(p=>String(p.id)));rows=rows.filter(p=>ids.has(String(p.id)));}
  rows.forEach(p=>event.target.checked?bulkPhotoSelection.add(String(p.id)):bulkPhotoSelection.delete(String(p.id)));renderBulkPhotos();
 });
