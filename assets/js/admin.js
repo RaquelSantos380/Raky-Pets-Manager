@@ -279,8 +279,13 @@ async function loadPets(){
  status.textContent=pets.length?pets.length+" item(ns) no inventário.":"Inventário vazio. Adicione seu primeiro item.";
 }
 function inventoryCategory(item){
- const code=String(item?.variation||"").trim().toUpperCase();
- return ({P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"})[code]||"pet";
+ const code=String(item?.variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+ const categories={P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"};
+ if(categories[code])return categories[code];
+ // Códigos de variação de pets: M, MR, NR, NFR, N, FR, R e F.
+ if(new Set(["M","MR","NR","NFR","N","FR","R","F"]).has(code))return "pet";
+ // Qualquer outra variação não reservada continua sendo um pet.
+ return "pet";
 }
 function petVariety(item){
  const code=String(item?.variation||"").trim().toUpperCase().replace(/\s+/g,"");
@@ -793,6 +798,8 @@ function updatePreapprovalSelection(rows){
  if(count)count.textContent=selectedVisible+" selecionado(s)";
  if(selectAll){selectAll.checked=rows.length>0&&selectedVisible===rows.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<rows.length;}
  if(approveSelected){approveSelected.disabled=selectedVisible===0;approveSelected.textContent=selectedVisible?"Aprovar selecionados ("+selectedVisible+")":"Aprovar selecionados";}
+ const bulkPriceButton=document.querySelector("#preapproval-apply-bulk-price");
+ if(bulkPriceButton)bulkPriceButton.disabled=selectedVisible===0;
  for(const id of [...selectedPreapprovalIds])if(!preapprovalItems.some(p=>String(p.id)===id))selectedPreapprovalIds.delete(id);
 }
 async function updateMuseReviewTab(){const b=document.querySelector("#show-muse-review-button");if(!b)return;const r=await supabase.from("muse_change_suggestions").select("id",{count:"exact",head:true}).eq("status","pending");if(!r.error)b.textContent="📝 Revisar alterações ("+(r.count||0)+")";}
@@ -950,6 +957,29 @@ function renderPreapproval(){
   actions.append(save,approve,remove);card.append(selectLabel,img,photoActions,info,priceLabel,actions,proposal);preapprovalGrid.append(card);
  }
 }
+async function applyPreapprovalBulkPrice(){
+ const rows=preapprovalVisibleRows().filter(p=>selectedPreapprovalIds.has(String(p.id)));
+ if(!rows.length){preapprovalStatus.textContent="Selecione pelo menos um item para alterar o preço em lote.";return;}
+ const input=document.querySelector("#preapproval-bulk-price");
+ const raw=String(input?.value||"").trim().replace(",",".");
+ const value=Number(raw);
+ if(!raw||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um valor válido para aplicar aos itens selecionados.";input?.focus();return;}
+ const ids=rows.map(p=>p.id);
+ const button=document.querySelector("#preapproval-apply-bulk-price");
+ if(button)button.disabled=true;
+ try{
+  const {data,error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).in("id",ids).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id");
+  if(error)throw error;
+  const updated=new Set((data||[]).map(item=>String(item.id)));
+  if(updated.size!==ids.length){
+   await loadPreapproval();
+   throw new Error("Nem todos os itens selecionados continuam disponíveis. Atualizei a lista; confira a seleção antes de tentar novamente.");
+  }
+  rows.forEach(p=>{p.price=value;const card=preapprovalGrid.querySelector('[data-pet-id="'+String(p.id).replace(/"/g,'\\"')+'"]');const priceInput=card?.querySelector(".preapproval-price-label input");if(priceInput)priceInput.value=value.toFixed(2);});
+  preapprovalStatus.textContent="Valor de "+brl(value)+" aplicado e salvo em "+rows.length+" item(ns). Eles continuam na pré-aprovação; agora você pode aprovar os selecionados.";
+ }catch(error){preapprovalStatus.textContent="Não foi possível alterar os preços em lote: "+error.message;}
+ finally{if(button)button.disabled=false;updatePreapprovalSelection(preapprovalVisibleRows());}
+}
 async function approveSelectedPreapproval(){
  const rows=preapprovalVisibleRows().filter(p=>selectedPreapprovalIds.has(String(p.id)));
  if(!rows.length)return;
@@ -999,6 +1029,7 @@ document.querySelector("#preapproval-select-all")?.addEventListener("change",eve
  rows.forEach(p=>{if(event.target.checked)selectedPreapprovalIds.add(String(p.id));else selectedPreapprovalIds.delete(String(p.id));});
  renderPreapproval();
 });
+document.querySelector("#preapproval-apply-bulk-price")?.addEventListener("click",applyPreapprovalBulkPrice);
 document.querySelector("#preapproval-approve-selected")?.addEventListener("click",approveSelectedPreapproval);
 document.querySelector("#preapproval-variety")?.addEventListener("focus",()=>{
  const select=document.querySelector("#preapproval-variety");if(!select||select.dataset.loaded==="true")return;
