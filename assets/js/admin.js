@@ -9,7 +9,8 @@ const grid=document.querySelector("#admin-pet-grid"), search=document.querySelec
 const addButton=document.querySelector("#add-pet-button"), publishButton=document.querySelector("#publish-button");
 const categoryFilter=document.querySelector("#admin-category-filter");
 const priceSort=document.querySelector("#admin-price-sort");
-const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view");
+const inventoryView=document.querySelector("#inventory-view"), ordersView=document.querySelector("#orders-view"), varietiesView=document.querySelector("#varieties-view");
+const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
@@ -222,12 +223,43 @@ async function loadPets(){
  status.textContent="Carregando inventário...";
  const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
  if(error){status.textContent="Erro ao carregar: "+error.message;return;}
- pets=data||[];renderPets();
+ pets=data||[];renderPets();renderVarieties();
  status.textContent=pets.length?pets.length+" item(ns) no inventário.":"Inventário vazio. Adicione seu primeiro item.";
 }
 function inventoryCategory(item){
  const code=String(item?.variation||"").trim().toUpperCase();
  return ({P:"clothing",G:"sticker",B:"toy",V:"vehicle",C:"food",S:"stroller"})[code]||"pet";
+}
+function petVariety(item){
+ const code=String(item?.variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+ return {neon:code.startsWith("N"),mega:code.startsWith("M"),potion:/[FR]/.test(code)};
+}
+function renderVarieties(){
+ if(!varietiesGrid)return;
+ const filter=varietiesFilter?.value||"all";
+ const term=(varietiesSearch?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const petItems=pets.filter(item=>inventoryCategory(item)==="pet");
+ const rows=petItems.filter(item=>{
+  const variety=petVariety(item);
+  const matches=filter==="neon"?variety.neon:filter==="mega"?variety.mega:filter==="potion"?variety.potion:true;
+  return matches&&String(item.name||"").toLocaleLowerCase("pt-BR").includes(term);
+ }).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"pt-BR"));
+ const neonCount=petItems.filter(item=>petVariety(item).neon).length;
+ const megaCount=petItems.filter(item=>petVariety(item).mega).length;
+ const potionCount=petItems.filter(item=>petVariety(item).potion).length;
+ varietiesSummary.textContent=petItems.length+" pets · "+neonCount+" Neon · "+megaCount+" Mega Neon · "+potionCount+" com poção. Os grupos podem se sobrepor.";
+ varietiesGrid.replaceChildren();
+ if(!rows.length){varietiesGrid.append(node("div","notice","Nenhum pet encontrado nesta variedade."));return;}
+ for(const pet of rows){
+  const card=node("article","admin-pet-card"),info=node("div","admin-pet-info");
+  const img=node("img","admin-pet-image");img.alt=pet.name;img.src=pet.image_url||"";if(!pet.image_url)img.hidden=true;img.addEventListener("error",()=>img.hidden=true);
+  const code=String(pet.variation||"").trim().toUpperCase();
+  const labels=[];if(petVariety(pet).neon)labels.push("Neon");if(petVariety(pet).mega)labels.push("Mega Neon");
+  if(code.includes("FR"))labels.push("Fly + Ride");else if(code.endsWith("F"))labels.push("Fly");else if(code.endsWith("R"))labels.push("Ride");
+  info.append(node("h2","",pet.name),node("p","muted",pet.variation||"Normal"),node("p","admin-pet-details",labels.length?labels.join(" · "):"Sem poção"),node("p","admin-pet-details",brl(pet.price)+" · Estoque: "+pet.quantity));
+  const actions=node("div","admin-pet-actions"),edit=node("button","button-secondary","Editar");edit.type="button";edit.addEventListener("click",()=>openEditor(pet));actions.append(edit);info.append(actions);
+  card.append(img,info);varietiesGrid.append(card);
+ }
 }
 function renderPets(){
  const term=search.value.trim().toLocaleLowerCase("pt-BR");
@@ -643,7 +675,7 @@ document.addEventListener("raky-open-cropped-grid",event=>{
 });
 
 const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em verificação",paid:"Pagamento confirmado",preparing:"Troca no jogo em preparação",delivered:"Pet entregue",cancelled:"Pedido cancelado"};
-function showInventory(){inventoryView.hidden=false;ordersView.hidden=true;}
+function showInventory(){inventoryView.hidden=false;varietiesView.hidden=true;ordersView.hidden=true;}\nfunction showVarieties(){inventoryView.hidden=true;varietiesView.hidden=false;ordersView.hidden=true;renderVarieties();}
 async function showOrders(){inventoryView.hidden=true;ordersView.hidden=false;showingOrderHistory=false;const b=document.querySelector('#admin-history-button');b.classList.remove('active');b.setAttribute('aria-pressed','false');await loadOrders();}
 async function notifyBuyerByEmail(order,messageText){
  if(!order?.customer_email||!window.emailjs)return;
@@ -929,7 +961,7 @@ publishButton.addEventListener("click",publish);
 awayToggle?.addEventListener("click",toggleSellerPresence);
 gameToggle?.addEventListener("click",toggleGamePresence);
 window.setInterval(()=>{if(currentUser)loadSellerPresence();},30000);
-search.addEventListener("input",renderPets);
+search.addEventListener("input",renderPets);\nvarietiesFilter?.addEventListener("change",renderVarieties);\nvarietiesSearch?.addEventListener("input",renderVarieties);\ndocument.querySelector("#refresh-varieties-button")?.addEventListener("click",loadPets);\ndocument.querySelector("#show-varieties-button")?.addEventListener("click",showVarieties);
 categoryFilter?.addEventListener("change",renderPets);
 priceSort?.addEventListener("change",renderPets);
 
