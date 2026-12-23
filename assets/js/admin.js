@@ -780,14 +780,14 @@ function bulkPricePlan(items,legendaryNames){
   const code=String(item?.variation||"").trim().toUpperCase().replace(/\s+/g,"");
   const isNormal=!code||code==="NORMAL";
   const entry={item,from:cents/100};
+  const normalizedName=normalizeElveName(item?.name);
+  if(cents===49&&excludedNames.has(normalizedName)){plan.excludedKept.push(entry);continue;}
   if(!isNormal&&code.includes("R")&&(cents===49||cents===99)){
    plan.ride.push({...entry,to:1.79});continue;
   }
   if(code==="N"&&cents===99){
    plan.neon.push({...entry,to:0.24});continue;
   }
-  const normalizedName=normalizeElveName(item?.name);
-  if(cents===49&&excludedNames.has(normalizedName)){plan.excludedKept.push(entry);continue;}
   if(cents===49&&(isNormal||["B","G","P","V"].includes(code))){
    if(isNormal&&legendaryNames.has(normalizedName)){plan.legendaryKept.push(entry);continue;}
    plan.common.push({...entry,to:0.09});
