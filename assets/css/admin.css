@@ -346,3 +346,13 @@
 .preapproval-bulk-price-label input{width:125px;min-height:38px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit}
 .preapproval-bulkbar button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:580px){.preapproval-bulk-price-label,.preapproval-bulk-price-label input{width:100%}}
+
+/* Detector de pets repetidos */
+.duplicate-pet-group{border:1px solid var(--border-color,#dce7df);border-radius:14px;padding:14px;margin:12px 0;background:var(--surface,#fff)}
+.duplicate-pet-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.duplicate-pet-heading span{font-size:.82rem;color:var(--muted,#66736a)}
+.duplicate-pet-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.duplicate-pet-item{display:flex;gap:10px;align-items:center;min-width:0;padding:8px;border-radius:10px;background:var(--background,#f6faf7)}
+.duplicate-pet-image{width:58px;height:58px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
+.duplicate-pet-info{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.duplicate-pet-info small{font-size:.75rem;color:var(--muted,#66736a)}
