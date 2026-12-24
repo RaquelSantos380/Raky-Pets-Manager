@@ -553,10 +553,10 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
     image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
    }
    const record={name:nm,variation:vr||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false};
-   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id}).select("id").single();
+   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:category.value==="pet",approval_excluded:false}).select("id").single();
    if(result.error)throw result.error;
    if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
-   closeEditor();await loadPets();status.textContent="Rascunho salvo! O catálogo público ainda não mudou.";
+   closeEditor();await loadPets();await loadPreapproval();status.textContent=pet?"Rascunho atualizado! O catálogo público ainda não mudou.":(category.value==="pet"?"Pet salvo e enviado para Pré-aprovação. Revise e aprove para entrar no inventário.":"Item salvo como rascunho! O catálogo público ainda não mudou.");
   }catch(err){hint.textContent="Erro ao salvar: "+err.message;save.disabled=false;cancel.disabled=false;}
  });
  panel.append(editor);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)closeEditor();});
