@@ -356,3 +356,7 @@
 .duplicate-pet-image{width:58px;height:58px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
 .duplicate-pet-info{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
 .duplicate-pet-info small{font-size:.75rem;color:var(--muted,#66736a)}
+
+
+/* Pesquisa unificada no histórico de compras */
+.history-search-wrap{display:grid;gap:7px;margin:14px 0 18px;max-width:560px}.history-search-wrap label{font-size:.9rem;font-weight:700;color:var(--ink,#314536)}.history-search-wrap input{width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--line,#dce6dc);border-radius:14px;background:#fff;color:var(--ink,#243b2a);font:inherit;box-sizing:border-box}.history-search-wrap input:focus{outline:2px solid #9ac9a2;outline-offset:2px}
