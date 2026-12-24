@@ -66,8 +66,8 @@ async function load(){
  status.textContent="Iniciando carregamento dos itens pré-aprovados...";
  const user=await isAdmin();
  if(!user){status.textContent="Acesso não autorizado. Entre no painel administrativo.";return;}
- status.textContent="Carregando somente os itens da pré-aprovação...";
- const {data,error}=await supabase.from("pets").select("*").eq("archived",false).eq("approval_pending",true).eq("approval_excluded",false).order("name");
+ status.textContent="Carregando itens ativos do inventário...";
+ const {data,error}=await supabase.from("pets").select("*").eq("archived",false).order("name");
  if(error){status.textContent="Não consegui carregar a pré-aprovação: "+error.message;return;}
  rows=data||[];drafts.clear();rejected.clear();render();
  status.textContent=rows.length+" item(ns) da pré-aprovação disponíveis para a Muse. Itens já publicados ficam fora da edição.";
@@ -77,7 +77,7 @@ async function load(){
 async function loadReferenceCatalog(){
  if(!referenceGrid)return;
  referenceStatus.textContent="Carregando catálogo publicado para consulta...";
- const {data,error}=await supabase.from("pets").select("id,name,variation,price,quantity,image_url").eq("archived",false).eq("approval_pending",false).eq("approval_excluded",false).order("name");
+ const {data,error}=await supabase.from("pets").select("id,name,variation,price,quantity,image_url").eq("archived",false).order("name");
  if(error){referenceStatus.textContent="Não consegui carregar o catálogo de referência: "+error.message;return;}
  referenceRows=data||[];renderReferenceCatalog();
  referenceStatus.textContent=referenceRows.length+" item(ns) publicados disponíveis somente para consulta. Nenhum deles pode ser editado pela Muse.";
@@ -176,7 +176,7 @@ async function reviewSuggestion(suggestion,approve,buttonEl){
  try{
   if(approve){
    const p=suggestion.proposed_data||{};
-   const {data:updated,error}=await supabase.from("pets").update({name:p.name,variation:p.variation,price:p.price,quantity:p.quantity,...(p.image_path?{image_path:p.image_path,image_url:p.image_url}:{})}).eq("id",suggestion.pet_id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).select("id").maybeSingle();
+   const {data:updated,error}=await supabase.from("pets").update({name:p.name,variation:p.variation,price:p.price,quantity:p.quantity,...(p.image_path?{image_path:p.image_path,image_url:p.image_url}:{})}).eq("id",suggestion.pet_id).eq("archived",false).select("id").maybeSingle();
    if(error)throw error;
    if(!updated)throw new Error("Este item não está mais na pré-aprovação. A sugestão não foi aplicada.");
   }
