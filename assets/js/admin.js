@@ -1094,7 +1094,7 @@ async function loadOrders(){
   const searchable=[order.order_code,order.id,order.customer_name,order.customer_email,order.roblox_nick,order.customer_message].map(value=>String(value||"").toLocaleLowerCase("pt-BR"));
   return searchable.some(value=>value.includes(searchTerm));
  });
- if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
+ if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const orderIds=visibleOrders.map(order=>order.id);
  const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
