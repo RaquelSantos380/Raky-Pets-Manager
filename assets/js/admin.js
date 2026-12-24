@@ -25,6 +25,7 @@ const purchasesBlockToggle=document.querySelector("#purchases-block-toggle");
 let purchasesBlocked=false;
 let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
+const historySearch=document.querySelector("#history-search"), historySearchWrap=document.querySelector("#history-search-wrap");
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
 function showDashboard(){loginView.hidden=true;dashboardView.hidden=false;status.textContent="Conectado. Verificação da função de administrador: "+(adminFunctionResult===null?"não disponível":String(adminFunctionResult))+". Alterações salvas como rascunho só aparecem no catálogo depois da publicação.";}
@@ -1086,7 +1087,13 @@ async function loadOrders(){
  const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
  const completedStatuses=["delivered","cancelled"];
- const visibleOrders=(data||[]).filter(order=>showingOrderHistory?completedStatuses.includes(order.status):!completedStatuses.includes(order.status));
+ const searchTerm=showingOrderHistory?String(historySearch?.value||"").trim().toLocaleLowerCase("pt-BR"):"";
+ const visibleOrders=(data||[]).filter(order=>{
+  if(showingOrderHistory?!completedStatuses.includes(order.status):completedStatuses.includes(order.status))return false;
+  if(!searchTerm)return true;
+  const searchable=[order.order_code,order.id,order.customer_name,order.customer_email,order.roblox_nick,order.customer_message].map(value=>String(value||"").toLocaleLowerCase("pt-BR"));
+  return searchable.some(value=>value.includes(searchTerm));
+ });
  if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?"Seu histórico está vazio por enquanto.":(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const orderIds=visibleOrders.map(order=>order.id);
  const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
@@ -1232,8 +1239,9 @@ document.querySelector("#show-inventory-button").addEventListener("click",showIn
 // Fallback de navegação da área Muse: mantém o botão funcional mesmo se o módulo secundário demorar a iniciar.
 document.querySelector("#show-muse-review-button")?.addEventListener("click",showMuseReview);document.querySelector("#refresh-muse-review")?.addEventListener("click",loadMuseReview);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
+historySearch?.addEventListener("input",loadOrders);
 
 
 /* Detector de pets repetidos no inventário */
