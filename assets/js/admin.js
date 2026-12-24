@@ -944,7 +944,6 @@ function renderPreapproval(){
    }catch(error){preapprovalStatus.textContent=error.message;approve.disabled=false;save.disabled=false;remove.disabled=false;await loadPreapproval();}
   });
   remove.addEventListener("click",async()=>{
-   if(!confirm("Remover "+pet.name+" do estoque? Ele não será publicado nem voltará para a fila."))return;
    remove.disabled=true;
    try{
     const {error}=await supabase.from("pets").update({archived:true,quantity:0,approval_pending:true,updated_at:new Date().toISOString()}).eq("id",pet.id);
