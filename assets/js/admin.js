@@ -1124,7 +1124,8 @@ async function loadOrders(){
   ?ordersQuery.in("status",["delivered","cancelled"]).range(0,pageEnd)
   :ordersQuery.not("status","in","(delivered,cancelled)").limit(pageEnd));
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
- const completedStatuses=["delivered","cancelled"];\n const hasMoreHistory=showingOrderHistory&&(data||[]).length>pageEnd;\n const pageOrders=showingOrderHistory?(data||[]).slice(0,pageEnd):(data||[]);
+ const completedStatuses=["delivered","cancelled"];
+ const hasMoreHistory=showingOrderHistory&&(data||[]).length>pageEnd;\n const pageOrders=showingOrderHistory?(data||[]).slice(0,pageEnd):(data||[]);
  const searchTerm=showingOrderHistory?String(historySearch?.value||"").trim().toLocaleLowerCase("pt-BR"):"";
  const candidates=pageOrders.filter(order=>{
   if(showingOrderHistory?!completedStatuses.includes(order.status):completedStatuses.includes(order.status))return false;
