@@ -332,6 +332,8 @@ async function generateCollage() {
     const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.94));
     if (!blob) throw new Error("Não foi possível montar o arquivo da imagem.");
     const url = URL.createObjectURL(blob);
+    lastCollageBlob = blob;
+    $("#collage-publish-channel").hidden = false;
     $("#collage-preview").src = url;
     $("#collage-download").href = url;
     $("#collage-download").download = "raky-pets-colagem.jpg";
