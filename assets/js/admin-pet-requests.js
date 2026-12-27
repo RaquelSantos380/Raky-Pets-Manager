@@ -6,7 +6,7 @@ const dashboard=document.querySelector("#dashboard-view");
 const ordersView=document.querySelector("#orders-view");
 const inventory=document.querySelector("#inventory-view");
 if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
- const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.textContent="✧ Encomendas";
+ const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.id="show-pet-requests-button";tab.textContent="✧ Encomendas";
  const view=document.createElement("section");view.id="pet-requests-view";view.hidden=true;
  view.innerHTML='<div class="orders-heading"><div><p class="eyebrow">PEDIDOS PERSONALIZADOS</p><h2>✧ Propostas de encomenda</h2></div><button type="button" class="button-secondary pet-requests-refresh">Atualizar</button></div><div class="notice pet-requests-status">Carregando propostas...</div><section class="admin-orders-list pet-requests-list"></section>';
  dashboard.append(view);nav.append(tab);
