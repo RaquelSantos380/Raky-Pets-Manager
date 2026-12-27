@@ -14,6 +14,7 @@ const status = $("#collage-status");
 const selectedIds = new Set();
 let stock = [];
 let authorized = false;
+let lastCollageBlob = null;
 
 function brl(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
@@ -190,6 +191,12 @@ async function buildCollageBlob(chosen) {
   ctx.fillText(title,540,105);
   ctx.fillStyle = "#778278"; ctx.font = "600 25px system-ui, sans-serif";
   ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
+  const comboTotal = chosen.reduce((sum,item) => sum + Math.max(0, Number(item.price) || 0), 0);
+  const isComboCategory = ["clothing","sticker"].includes(category.value) && chosen.length > 1;
+  if (isComboCategory) {
+    ctx.fillStyle = "#477653"; ctx.font = "800 30px system-ui, sans-serif";
+    ctx.fillText("COMBINHO • " + brl(comboTotal),540,205);
+  }
   const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
   for (let i=0;i<chosen.length;i++) {
     const item = chosen[i], col = i%cols, row = Math.floor(i/cols);
@@ -323,6 +330,42 @@ async function generateCollage() {
 }
 $("#collage-generate").addEventListener("click", generateCollage);
 $("#collage-generate-all").addEventListener("click", generateAllCollages);
+
+async function publishCollageToChannel() {
+  if (!lastCollageBlob) { setStatus("Gere uma colagem antes de publicar.", true); return; }
+  const button = $("#collage-publish-channel");
+  button.disabled = true; button.textContent = "Enviando para o canal...";
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Sua sessão expirou. Entre novamente no painel.");
+    const base64 = await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(new Error("Não consegui preparar a imagem."));
+      reader.readAsDataURL(lastCollageBlob);
+    });
+    const title = ($("#collage-title").value.trim() || "Disponíveis");
+    const chosen = stock.filter(item => selectedIds.has(item.id));
+    const total = chosen.reduce((sum,item) => sum + Math.max(0,Number(item.price)||0),0);
+    const combo = ["clothing","sticker"].includes(category.value) && chosen.length > 1;
+    const caption = "🐾 " + title + " • Raky Pets" + (combo ? "\\n💚 Combinho: " + brl(total) : "");
+    const response = await fetch("https://raky-bot-divulgacoess.onrender.com/api/channel/publish-collage", {
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:JSON.stringify({imageBase64:base64,caption})
+    });
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(result.error || "Não foi possível publicar no canal.");
+    setStatus(result.message || "Colagem publicada no canal da Raky Pets! 💚");
+  } catch(error) {
+    setStatus("Falha ao publicar: " + error.message,true);
+  } finally {
+    button.disabled = false; button.textContent = "📣 Postar no canal";
+  }
+}
+$("#collage-publish-channel")?.addEventListener("click",publishCollageToChannel);
 
 async function initialize() {
   if (!supabase) return;
