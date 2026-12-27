@@ -371,3 +371,10 @@
 .nav-count{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#e4eee2;color:#3e6346;font-size:.72rem;font-weight:800;line-height:1}
 .nav-count.is-zero{background:#f0f2ef;color:#879087}
 @media(max-width:650px){.notification-settings-row{align-items:flex-start;flex-direction:column;gap:10px}.notification-settings-button{width:100%}.admin-tabs{gap:7px}.admin-tabs button{padding:0 11px;font-size:.82rem}}
+
+.order-category-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 9px}
+.order-category-chip{appearance:none;border:1px solid #dce9dc;border-radius:999px;background:#f0f6f0;color:#54735a;padding:3px 9px;font:inherit;font-size:.68rem;font-weight:700;line-height:1.35;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.order-category-chip:hover{background:#e4f0e4;border-color:#a9c9ad}
+.order-category-chip.active{background:#527f5e;border-color:#527f5e;color:#fff}
+.order-category-chip:focus-visible{outline:2px solid #79a984;outline-offset:2px}
+.orders-toolbar-actions select{display:none}
