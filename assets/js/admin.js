@@ -25,7 +25,8 @@ const maintenanceToggle=document.querySelector("#maintenance-toggle");
 const purchasesBlockToggle=document.querySelector("#purchases-block-toggle");
 let purchasesBlocked=false;
 let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
-let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false;
+let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false, historyPage=1;
+const HISTORY_PAGE_SIZE=20;
 const historySearch=document.querySelector("#history-search"), historySearchWrap=document.querySelector("#history-search-wrap");
 
 function showLogin(text=""){dashboardView.hidden=true;loginView.hidden=false;message.textContent=text;}
@@ -1116,11 +1117,16 @@ async function selectInBatches(table, columns, field, values, configure){
 }
 async function loadOrders(){
  ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
- const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
+ const orderColumns="id,status,created_at,order_code,customer_name,customer_email,roblox_nick,customer_message,pet_id,pet_name,pet_variation,pet_price";
+ const ordersQuery=supabase.from("orders").select(orderColumns).order("created_at",{ascending:false});
+ const pageEnd=showingOrderHistory?historyPage*HISTORY_PAGE_SIZE:HISTORY_PAGE_SIZE*5;
+ const {data,error}=await (showingOrderHistory
+  ?ordersQuery.in("status",["delivered","cancelled"]).range(0,pageEnd)
+  :ordersQuery.not("status","in","(delivered,cancelled)").limit(pageEnd));
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
- const completedStatuses=["delivered","cancelled"];
+ const completedStatuses=["delivered","cancelled"];\n const hasMoreHistory=showingOrderHistory&&(data||[]).length>pageEnd;\n const pageOrders=showingOrderHistory?(data||[]).slice(0,pageEnd):(data||[]);
  const searchTerm=showingOrderHistory?String(historySearch?.value||"").trim().toLocaleLowerCase("pt-BR"):"";
- const candidates=(data||[]).filter(order=>{
+ const candidates=pageOrders.filter(order=>{
   if(showingOrderHistory?!completedStatuses.includes(order.status):completedStatuses.includes(order.status))return false;
   if(!searchTerm)return true;
   const searchable=[order.order_code,order.id,order.customer_name,order.customer_email,order.roblox_nick,order.customer_message].map(value=>String(value||"").toLocaleLowerCase("pt-BR"));
@@ -1128,12 +1134,12 @@ async function loadOrders(){
  });
  if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const candidateIds=candidates.map(order=>order.id);
- const {data:allItemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",candidateIds);
+ let allItemRows=[];let itemError=null;try{allItemRows=await selectInBatches("order_items","id,order_id,pet_id,pet_name,pet_variation,unit_price,quantity","order_id",candidateIds);}catch(error){itemError=error;}
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
  const petIds=[...new Set((allItemRows||[]).map(item=>item.pet_id).concat(candidates.map(order=>order.pet_id)).filter(Boolean))];
  const petImages={},petCategories={};
  if(petIds.length){
-  const {data:petRows,error:petError}=await supabase.from("pets").select("id,image_url,variation").in("id",petIds);
+  let petRows=[];let petError=null;try{petRows=await selectInBatches("pets","id,image_url,variation","id",petIds);}catch(error){petError=error;}
   if(petError){ordersStatus.textContent="Não foi possível identificar as categorias dos pedidos: "+petError.message;return;}
   for(const pet of petRows||[]){petImages[pet.id]=pet.image_url;petCategories[pet.id]=inventoryCategory(pet);}
  }
@@ -1143,7 +1149,7 @@ async function loadOrders(){
  const visibleOrders=candidates.filter(order=>!selectedOrdersCategory||itemsForOrder(order).some(item=>categoryForItem(item)===selectedOrdersCategory));
  if(!visibleOrders.length){ordersStatus.textContent="Nenhum pedido encontrado nesta categoria.";return;}
  const orderIds=visibleOrders.map(order=>order.id);
- const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
+ let messageRows=[],messageError=null;if(!showingOrderHistory){const result=await selectInBatches("order_messages","id,order_id,sender_role,sender_id,message,created_at,delivery_start,delivery_end","order_id",orderIds,q=>q.order("created_at",{ascending:true})).then(data=>({data})).catch(error=>({error}));messageRows=result.data||[];messageError=result.error||null;}
  if(messageError){ordersStatus.textContent="Não foi possível carregar as conversas: "+messageError.message;return;}
  const messagesByOrder={};
  for(const item of messageRows)(messagesByOrder[item.order_id] ||= []).push(item);
@@ -1210,7 +1216,18 @@ async function loadOrders(){
    if(deleteError){ordersStatus.textContent="Não foi possível excluir o pedido: "+deleteError.message;deleteButton.disabled=false;deleteButton.textContent="Tentar novamente";return;}
    ordersStatus.textContent="Pedido "+order.order_code+" excluído do histórico.";await loadOrders();
   });
+  if(showingOrderHistory){
+   card.classList.add("compact-history-card");
+   card.querySelector(".admin-order-items")?.classList.add("compact-history-items");
+   const conversation=card.querySelector(".order-conversation");if(conversation)conversation.remove();
+   if(statusLabel)statusLabel.hidden=true;
+   deleteButton.textContent="Excluir";
+  }
   card.append(deleteButton);ordersList.append(card);
+ }
+ if(hasMoreHistory){
+  const more=node("button","history-load-more","Carregar mais 20 registros");more.type="button";
+  more.addEventListener("click",()=>{historyPage++;loadOrders();});ordersList.append(more);
  }
 }
 async function broadcastAvailabilityToCustomers(){
@@ -1306,11 +1323,11 @@ document.querySelector("#show-inventory-button").addEventListener("click",showIn
 // Fallback de navegação da área Muse: mantém o botão funcional mesmo se o módulo secundário demorar a iniciar.
 document.querySelector("#show-muse-review-button")?.addEventListener("click",showMuseReview);document.querySelector("#refresh-muse-review")?.addEventListener("click",loadMuseReview);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
-document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
+document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;historyPage=1;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
 
 broadcastAvailabilityButton?.addEventListener("click",broadcastAvailabilityToCustomers);
-historySearch?.addEventListener("input",loadOrders);
+historySearch?.addEventListener("input",()=>{historyPage=1;loadOrders();});
 
 
 /* Detector de pets repetidos no inventário */
