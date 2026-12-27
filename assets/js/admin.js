@@ -352,6 +352,19 @@ function renderVarieties(){
   card.append(img,info);varietiesGrid.append(card);
  }
 }
+async function publishInventoryItem(item,button){
+ if(!currentUser||!item?.id)return;
+ if(!item.image_url){status.textContent="Adicione uma foto antes de publicar no canal.";return;}
+ button.disabled=true;const old=button.textContent;button.textContent="Enviando...";
+ try{
+  const {data,error}=await supabase.auth.getSession();if(error)throw error;
+  const token=data.session?.access_token;if(!token)throw new Error("Sua sessão expirou. Entre novamente.");
+  const response=await fetch("https://raky-bot-divulgacoess.onrender.com/api/channel/publish",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({petId:item.id})});
+  const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Não foi possível publicar.");
+  status.textContent=result.message||"Item publicado no canal! 💚";
+ }catch(error){status.textContent="Falha ao publicar: "+error.message;}
+ finally{button.disabled=false;button.textContent=old;}
+}
 function renderPets(){
  const term=search.value.trim().toLocaleLowerCase("pt-BR");
  const selectedCategory=categoryFilter?.value||"";
@@ -375,6 +388,12 @@ function renderPets(){
   info.append(node("h2","",pet.name),node("p","muted",pet.variation||"Normal"),node("p","admin-pet-details",brl(pet.price)+" · Estoque: "+pet.quantity),node("span",Number(pet.quantity)>0?"stock-ok":"stock-empty",Number(pet.quantity)>0?"Disponível":"Esgotado"));
   const actions=node("div","admin-pet-actions");
   const edit=node("button","button-secondary","Editar");edit.type="button";edit.addEventListener("click",()=>openEditor(pet));
+  const itemCategory=inventoryCategory(pet);
+  if(["pet","toy","vehicle"].includes(itemCategory)){
+   const post=node("button","button-secondary","📣 Postar no canal");post.type="button";post.disabled=Number(pet.quantity||0)<=0;
+   post.title=post.disabled?"Item sem estoque":"Publicar este item no canal do WhatsApp";
+   post.addEventListener("click",()=>publishInventoryItem(pet,post));actions.append(post);
+  }
   const remove=node("button","delete-pet-button","×");remove.type="button";remove.title="Excluir pet vendido";remove.setAttribute("aria-label","Excluir "+pet.name);
   remove.addEventListener("click",async()=>{
    if(!confirm("Excluir "+pet.name+" do inventário? Ele deixará de aparecer no catálogo."))return;
