@@ -178,7 +178,7 @@ async function buildCollageBlob(chosen) {
   canvas.width = 1080;
   const ctx = canvas.getContext("2d");
   const cols = $("#collage-layout").value === "compact" ? 4 : 3;
-  const gap = 12, outer = 24, top = (["clothing","sticker"].includes(category.value) && chosen.length > 1) ? 230 : 175;
+  const gap = 12, outer = 24, top = (["clothing","sticker"].includes(category.value) && chosen.length > 1) ? (hasPromo ? 315 : 255) : 175;
   const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
   const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
   const rows = Math.ceil(chosen.length / cols);
@@ -192,10 +192,25 @@ async function buildCollageBlob(chosen) {
   ctx.fillStyle = "#778278"; ctx.font = "600 25px system-ui, sans-serif";
   ctx.fillText(category.value === "all" ? "SELEÇÃO ESPECIAL • RAKY PETS" : categoryLabel(category.value).toUpperCase() + " • RAKY PETS",540,151);
   const comboTotal = chosen.reduce((sum,item) => sum + Math.max(0, Number(item.price) || 0), 0);
+  const promoRaw = Number($("#collage-promo-price")?.value || 0);
+  const hasPromo = isFinite(promoRaw) && promoRaw > 0 && promoRaw < comboTotal;
+  const comboPromo = hasPromo ? promoRaw : null;
   const isComboCategory = ["clothing","sticker"].includes(category.value) && chosen.length > 1;
   if (isComboCategory) {
-    ctx.fillStyle = "#477653"; ctx.font = "800 30px system-ui, sans-serif";
-    ctx.fillText("COMBINHO • " + brl(comboTotal),540,205);
+    ctx.fillStyle = "#477653"; ctx.font = "800 28px system-ui, sans-serif";
+    ctx.fillText("COMBINHO",540,195);
+    if (hasPromo) {
+      ctx.fillStyle = "#D96B36"; ctx.font = "800 25px system-ui, sans-serif";
+      ctx.fillText("PROMOÇÃO",540,229);
+      ctx.fillStyle = "#778278"; ctx.font = "600 22px system-ui, sans-serif";
+      ctx.fillText("De " + brl(comboTotal),540,258);
+      ctx.strokeStyle = "#778278"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(420,250); ctx.lineTo(660,250); ctx.stroke();
+      ctx.fillStyle = "#D96B36"; ctx.font = "900 34px system-ui, sans-serif";
+      ctx.fillText("Por " + brl(comboPromo),540,294);
+    } else {
+      ctx.fillStyle = "#477653"; ctx.font = "800 30px system-ui, sans-serif";
+      ctx.fillText(brl(comboTotal),540,235);
+    }
   }
   const loaded = await Promise.all(chosen.map(item => loadCanvasImage(item.image_url)));
   for (let i=0;i<chosen.length;i++) {
@@ -350,7 +365,7 @@ async function publishCollageToChannel() {
     const chosen = stock.filter(item => selectedIds.has(item.id));
     const total = chosen.reduce((sum,item) => sum + Math.max(0,Number(item.price)||0),0);
     const combo = ["clothing","sticker"].includes(category.value) && chosen.length > 1;
-    const caption = "🐾 " + title + " • Raky Pets" + (combo ? "\\n💚 Combinho: " + brl(total) : "");
+    const promo = Number($("#collage-promo-price")?.value || 0);\n    const hasPromo = combo && promo > 0 && promo < total;\n    const caption = "🐾 " + title + " • Raky Pets" + (combo ? (hasPromo ? "\\n🔥 PROMOÇÃO! De " + brl(total) + " por " + brl(promo) : "\\n💚 Combinho: " + brl(total)) : "");
     const response = await fetch("https://raky-bot-divulgacoess.onrender.com/api/channel/publish-collage", {
       method:"POST",
       headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
