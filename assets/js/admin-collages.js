@@ -178,7 +178,7 @@ async function buildCollageBlob(chosen) {
   canvas.width = 1080;
   const ctx = canvas.getContext("2d");
   const cols = $("#collage-layout").value === "compact" ? 4 : 3;
-  const gap = 12, outer = 24, top = 175;
+  const gap = 12, outer = 24, top = (["clothing","sticker"].includes(category.value) && chosen.length > 1) ? 230 : 175;
   const cardW = (1080 - outer*2 - gap*(cols-1))/cols;
   const cardH = cols === 4 ? 300 : ($("#collage-layout").value === "showcase" ? 440 : 390);
   const rows = Math.ceil(chosen.length / cols);
