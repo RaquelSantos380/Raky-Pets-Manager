@@ -360,3 +360,5 @@
 
 /* Pesquisa unificada no histórico de compras */
 .history-search-wrap{display:grid;gap:7px;margin:14px 0 18px;max-width:560px}.history-search-wrap label{font-size:.9rem;font-weight:700;color:var(--ink,#314536)}.history-search-wrap input{width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--line,#dce6dc);border-radius:14px;background:#fff;color:var(--ink,#243b2a);font:inherit;box-sizing:border-box}.history-search-wrap input:focus{outline:2px solid #9ac9a2;outline-offset:2px}
+
+.orders-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.orders-toolbar-actions select{min-height:42px;min-width:145px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}.orders-toolbar-actions button{min-height:42px;padding:8px 12px;font-size:.82rem}@media(max-width:650px){.orders-toolbar-actions{width:100%}.orders-toolbar-actions select,.orders-toolbar-actions button{width:100%}}
