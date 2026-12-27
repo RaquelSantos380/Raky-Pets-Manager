@@ -6,7 +6,7 @@ const dashboard=document.querySelector("#dashboard-view");
 const ordersView=document.querySelector("#orders-view");
 const inventory=document.querySelector("#inventory-view");
 if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
- const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.textContent="🤝 Compra de pets";
+ const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.id="show-seller-pet-offers-button";tab.textContent="🤝 Compra de pets";
  const view=document.createElement("section");view.id="seller-pet-offers-view";view.hidden=true;
  view.innerHTML='<div class="orders-heading"><div><p class="eyebrow">ESTOQUE DA LOJA</p><h2>🤝 Pets oferecidos para compra</h2></div><button type="button" class="button-secondary seller-offers-refresh">Atualizar</button></div><div class="notice seller-offers-status">Carregando ofertas...</div><section class="admin-orders-list seller-offers-list"></section>';
  dashboard.append(view);nav.append(tab);
