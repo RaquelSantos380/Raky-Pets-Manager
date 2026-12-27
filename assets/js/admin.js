@@ -1125,7 +1125,8 @@ async function loadOrders(){
   :ordersQuery.not("status","in","(delivered,cancelled)").limit(pageEnd));
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
  const completedStatuses=["delivered","cancelled"];
- const hasMoreHistory=showingOrderHistory&&(data||[]).length>pageEnd;\n const pageOrders=showingOrderHistory?(data||[]).slice(0,pageEnd):(data||[]);
+ const hasMoreHistory=showingOrderHistory&&(data||[]).length>pageEnd;
+ const pageOrders=showingOrderHistory?(data||[]).slice(0,pageEnd):(data||[]);
  const searchTerm=showingOrderHistory?String(historySearch?.value||"").trim().toLocaleLowerCase("pt-BR"):"";
  const candidates=pageOrders.filter(order=>{
   if(showingOrderHistory?!completedStatuses.includes(order.status):completedStatuses.includes(order.status))return false;
@@ -1146,9 +1147,7 @@ async function loadOrders(){
  }
  const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1}];
  const categoryForItem=item=>item.pet_id&&petCategories[item.pet_id]?petCategories[item.pet_id]:inventoryCategory({variation:item.pet_variation||""});
- const categoriesPresent=[...new Set(candidates.flatMap(order=>itemsForOrder(order).map(categoryForItem)))];
- const visibleOrders=candidates.filter(order=>!selectedOrdersCategory||itemsForOrder(order).some(item=>categoryForItem(item)===selectedOrdersCategory));
- if(!visibleOrders.length){ordersStatus.textContent="Nenhum pedido encontrado nesta categoria.";return;}
+ const visibleOrders=candidates;
  const orderIds=visibleOrders.map(order=>order.id);
  let messageRows=[],messageError=null;if(!showingOrderHistory){const result=await selectInBatches("order_messages","id,order_id,sender_role,sender_id,message,created_at,delivery_start,delivery_end","order_id",orderIds,q=>q.order("created_at",{ascending:true})).then(data=>({data})).catch(error=>({error}));messageRows=result.data||[];messageError=result.error||null;}
  if(messageError){ordersStatus.textContent="Não foi possível carregar as conversas: "+messageError.message;return;}
