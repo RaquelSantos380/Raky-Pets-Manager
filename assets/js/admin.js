@@ -1198,7 +1198,7 @@ async function loadOrders(){
    if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;select.disabled=false;}
    else{ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";await loadPets();await loadOrders();}
   });
-  statusLabel.append(select);card.append(top,buyer,categoryChips,itemList,total,buildAdminConversation(order,messagesByOrder[order.id]||[]));
+  statusLabel.append(select);card.append(categoryChips,top,buyer,itemList,total,buildAdminConversation(order,messagesByOrder[order.id]||[]));
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
