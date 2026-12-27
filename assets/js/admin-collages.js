@@ -368,7 +368,9 @@ async function publishCollageToChannel() {
     const total = chosen.reduce((sum,item) => sum + Math.max(0,Number(item.price)||0),0);
     const combo = ["clothing","sticker"].includes(category.value) && chosen.length > 1;
     const promo = Number($("#collage-promo-price")?.value || 0);
-    const hasPromo = combo && promo > 0 && promo < total;\n    const caption = "🐾 " + title + " • Raky Pets" + (combo ? (hasPromo ? "\\n🔥 PROMOÇÃO! De " + brl(total) + " por " + brl(promo) : "\\n💚 Combinho: " + brl(total)) : "");
+    const hasPromo = combo && promo > 0 && promo < total;
+    const kind = categoryLabel(category.value);
+    const caption = "🐾 " + title + " • " + kind + " • Raky Pets" + (combo ? (hasPromo ? "\\n🔥 PROMOÇÃO! De " + brl(total) + " por " + brl(promo) : "\\n💚 Combinho: " + brl(total)) : "");
     const response = await fetch("https://raky-bot-divulgacoess.onrender.com/api/channel/publish-collage", {
       method:"POST",
       headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
