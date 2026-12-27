@@ -1174,23 +1174,22 @@ function updateOrdersCategoryFilter(categories){
 }
 async function broadcastAvailabilityToCustomers(){
  if(!currentUser||showingOrderHistory)return;
- const body=window.prompt("Escreva o aviso que será enviado pelo chat a todos os clientes com pedidos em andamento:","Estou disponível agora no Adopt Me! 💚 Pode me chamar para combinarmos a entrega. O Join está aberto!");
- if(!body||!body.trim())return;
- const message=body.trim();
- if(!confirm("Enviar este aviso para todos os pedidos em andamento?\n\n"+message))return;
+ const message="Estou disponível agora para realizar a entrega do seu pedido! O Join está aberto. 💚";
+ if(!confirm("Enviar a mesma mensagem padrão “Estou disponível agora” para todos os pedidos em andamento?"))return;
  broadcastAvailabilityButton.disabled=true;broadcastAvailabilityButton.textContent="Enviando...";
  try{
   const {data:orders,error}=await supabase.from("orders").select("*").not("status","in","(delivered,cancelled)");
   if(error)throw error;
   if(!orders?.length){ordersStatus.textContent="Não há pedidos em andamento para avisar.";return;}
-  let sent=0,failed=0;
+  const deliveryStart=new Date(),deliveryEnd=new Date(deliveryStart.getTime()+60*60*1000);
+  let sent=0,failed=0,emailSent=0;
   for(const order of orders){
-   const {error:sendError}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message});
+   const {error:sendError}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message,delivery_start:deliveryStart.toISOString(),delivery_end:deliveryEnd.toISOString()});
    if(sendError){failed++;continue;}
    sent++;
-   await notifyBuyerByEmail(order,"Você recebeu um aviso da Raky Pets: "+message+" Entre no site para abrir a conversa da sua encomenda.");
+   if(order.customer_email&&window.emailjs){await notifyBuyerByEmail(order,"A vendedora enviou uma mensagem sobre sua encomenda: "+message+" Entre no site Raky Pets para abrir a conversa.");emailSent++;}
   }
-  ordersStatus.textContent="Aviso enviado pelo chat para "+sent+" pedido(s)."+(failed?" "+failed+" não puderam receber a mensagem.":"")+" Os clientes com e-mail cadastrado também receberam um aviso por e-mail.";
+  ordersStatus.textContent="Mensagem padrão enviada pelo chat para "+sent+" pedido(s)."+(failed?" "+failed+" pedido(s) não receberam a mensagem.":"")+(emailSent?" Aviso por e-mail solicitado para "+emailSent+" cliente(s).":"");
   await loadOrders();
  }catch(error){ordersStatus.textContent="Não foi possível enviar o aviso em massa: "+error.message;}
  finally{broadcastAvailabilityButton.disabled=false;broadcastAvailabilityButton.textContent="📣 Avisar clientes que estou disponível";}
