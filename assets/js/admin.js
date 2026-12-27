@@ -1121,13 +1121,13 @@ async function loadOrders(){
  ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
  for(const order of visibleOrders){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"" )),top=node("div","order-top");
-  const orderCategories=[...new Set(items.map(categoryForItem))];
-  const categoryChips=node("div","order-category-chips");
-  for(const category of orderCategories){const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};const chip=node("button","order-category-chip"+(selectedOrdersCategory===category?" active":""),labels[category]||"Item");chip.type="button";chip.title="Mostrar somente pedidos desta categoria. Toque novamente para mostrar todos.";chip.setAttribute("aria-pressed",String(selectedOrdersCategory===category));chip.addEventListener("click",()=>{selectedOrdersCategory=selectedOrdersCategory===category?"":category;loadOrders();});categoryChips.append(chip);}
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
   card.append(categoryChips);
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
   const items=itemsForOrder(order);
+  const orderCategories=[...new Set(items.map(categoryForItem))];
+  const categoryChips=node("div","order-category-chips");
+  for(const category of orderCategories){const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};const chip=node("button","order-category-chip"+(selectedOrdersCategory===category?" active":""),labels[category]||"Item");chip.type="button";chip.title="Mostrar somente pedidos desta categoria. Toque novamente para mostrar todos.";chip.setAttribute("aria-pressed",String(selectedOrdersCategory===category));chip.addEventListener("click",()=>{selectedOrdersCategory=selectedOrdersCategory===category?"":category;loadOrders();});categoryChips.append(chip);}
   const itemList=node("div","admin-order-items");
   for(const item of items){
    const petHeading=node("div","admin-order-pet-heading");
