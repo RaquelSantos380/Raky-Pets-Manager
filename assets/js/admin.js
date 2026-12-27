@@ -18,6 +18,8 @@ const selectedMuseSuggestionIds=new Set();
 const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
 const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
+const ordersCategoryFilter=document.querySelector("#orders-category-filter");
+const broadcastAvailabilityButton=document.querySelector("#broadcast-availability-button");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
 const maintenanceToggle=document.querySelector("#maintenance-toggle");
@@ -1088,87 +1090,112 @@ async function loadOrders(){
  if(error){ordersStatus.textContent="Não foi possível carregar: "+error.message;return;}
  const completedStatuses=["delivered","cancelled"];
  const searchTerm=showingOrderHistory?String(historySearch?.value||"").trim().toLocaleLowerCase("pt-BR"):"";
- const visibleOrders=(data||[]).filter(order=>{
+ const candidates=(data||[]).filter(order=>{
   if(showingOrderHistory?!completedStatuses.includes(order.status):completedStatuses.includes(order.status))return false;
   if(!searchTerm)return true;
   const searchable=[order.order_code,order.id,order.customer_name,order.customer_email,order.roblox_nick,order.customer_message].map(value=>String(value||"").toLocaleLowerCase("pt-BR"));
   return searchable.some(value=>value.includes(searchTerm));
  });
- if(!visibleOrders.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
- const orderIds=visibleOrders.map(order=>order.id);
- const {data:itemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",orderIds);
+ if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");updateOrdersCategoryFilter([]);return;}
+ const candidateIds=candidates.map(order=>order.id);
+ const {data:allItemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",candidateIds);
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
- const itemsByOrder={};
- for(const item of itemRows||[])(itemsByOrder[item.order_id] ||= []).push(item);
+ const petIds=[...new Set((allItemRows||[]).map(item=>item.pet_id).concat(candidates.map(order=>order.pet_id)).filter(Boolean))];
+ const petImages={},petCategories={};
+ if(petIds.length){
+  const {data:petRows,error:petError}=await supabase.from("pets").select("id,image_url,variation").in("id",petIds);
+  if(petError){ordersStatus.textContent="Não foi possível identificar as categorias dos pedidos: "+petError.message;return;}
+  for(const pet of petRows||[]){petImages[pet.id]=pet.image_url;petCategories[pet.id]=inventoryCategory(pet);}
+ }
+ const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1}];
+ const categoryForItem=item=>item.pet_id&&petCategories[item.pet_id]?petCategories[item.pet_id]:inventoryCategory({variation:item.pet_variation||""});
+ const categoriesPresent=[...new Set(candidates.flatMap(order=>itemsForOrder(order).map(categoryForItem)))];
+ updateOrdersCategoryFilter(categoriesPresent);
+ const selectedCategory=ordersCategoryFilter?.value||"";
+ const visibleOrders=candidates.filter(order=>!selectedCategory||itemsForOrder(order).some(item=>categoryForItem(item)===selectedCategory));
+ if(!visibleOrders.length){ordersStatus.textContent="Nenhum pedido encontrado nesta categoria.";return;}
+ const orderIds=visibleOrders.map(order=>order.id);
  const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
  if(messageError){ordersStatus.textContent="Não foi possível carregar as conversas: "+messageError.message;return;}
  const messagesByOrder={};
  for(const item of messageRows||[])(messagesByOrder[item.order_id] ||= []).push(item);
- const petIds=[...new Set((itemRows||[]).map(item=>item.pet_id).concat(visibleOrders.map(order=>order.pet_id)).filter(Boolean))];
- const petImages={};
- if(petIds.length){
-  const {data:petRows}=await supabase.from("pets").select("id,image_url").in("id",petIds);
-  for(const pet of petRows||[])petImages[pet.id]=pet.image_url;
- }
+ const itemsByOrder={};for(const item of allItemRows||[])if(orderIds.includes(item.order_id))(itemsByOrder[item.order_id] ||= []).push(item);
  ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
  for(const order of visibleOrders){
-  const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"")),top=node("div","order-top");
+  const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"" )),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
-  const items=itemsByOrder[order.id]?.length?itemsByOrder[order.id]:[{
-   pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,
-   unit_price:order.pet_price,quantity:1
-  }];
+  const items=itemsForOrder(order);
   const itemList=node("div","admin-order-items");
   for(const item of items){
    const petHeading=node("div","admin-order-pet-heading");
    const petImage=node("img","admin-order-pet-image");petImage.alt="";petImage.loading="lazy";petImage.src=petImages[item.pet_id]||"";
    if(!petImages[item.pet_id])petImage.hidden=true;
    petImage.addEventListener("error",()=>{petImage.hidden=true;});
-   const quantity=Number(item.quantity||1);
-   const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+quantity);
+   const categoryLabels={pet:"Pet",toy:"Brinquedo",vehicle:"Veículo",clothing:"Roupa",sticker:"Figurinha",food:"Comida",stroller:"Carrinho"};
+   const categoryLabel=categoryLabels[categoryForItem(item)]||"Item";
+   const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+Number(item.quantity||1)+" · "+categoryLabel);
    petHeading.append(petImage,title);
-   const lineTotal=Number(item.unit_price)*quantity;
-   const details=node("p","", "Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal));
-   itemList.append(petHeading,details);
+   const quantity=Number(item.quantity||1),lineTotal=Number(item.unit_price)*quantity;
+   itemList.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
   }
   const totalQuantity=items.reduce((sum,item)=>sum+Number(item.quantity||1),0);
   const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Total do pedido: "+brl(order.pet_price));
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
-  select.value=order.status;
-  select.title="Você pode corrigir o status mesmo depois de marcar como entregue ou cancelado.";
+  select.value=order.status;select.title="Você pode corrigir o status mesmo depois de marcar como entregue ou cancelado.";
   select.addEventListener("change",async()=>{
-   const nextStatus=select.value;
-   if(nextStatus===order.status)return;
-   select.disabled=true;
+   const nextStatus=select.value;if(nextStatus===order.status)return;select.disabled=true;
    const {error:updateError}=await supabase.rpc("admin_update_order_status",{p_order_id:order.id,p_status:nextStatus});
    if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;select.disabled=false;}
-   else{
-    ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";
-    await loadPets();await loadOrders();
-   }
+   else{ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";await loadPets();await loadOrders();}
   });
-  statusLabel.append(select);
-  card.append(top,buyer,itemList,total);
-   card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));
+  statusLabel.append(select);card.append(top,buyer,itemList,total,buildAdminConversation(order,messagesByOrder[order.id]||[]));
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
-  {
-   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
-   deleteButton.addEventListener("click",async()=>{
-    if(!confirm("Excluir permanentemente o pedido "+order.order_code+" e todos os seus itens? Essa ação não poderá ser desfeita."))return;
-    deleteButton.disabled=true;deleteButton.textContent="Excluindo...";
-    const {error:deleteError}=await supabase.rpc("delete_order_history",{p_order_id:order.id});
-    if(deleteError){ordersStatus.textContent="Não foi possível excluir o pedido: "+deleteError.message;deleteButton.disabled=false;deleteButton.textContent="Tentar novamente";return;}
-    ordersStatus.textContent="Pedido "+order.order_code+" excluído do histórico.";
-    await loadOrders();
-   });
-   card.append(deleteButton);
-  }
-  ordersList.append(card);
+  const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
+  deleteButton.addEventListener("click",async()=>{
+   if(!confirm("Excluir permanentemente o pedido "+order.order_code+" e todos os seus itens? Essa ação não poderá ser desfeita."))return;
+   deleteButton.disabled=true;deleteButton.textContent="Excluindo...";
+   const {error:deleteError}=await supabase.rpc("delete_order_history",{p_order_id:order.id});
+   if(deleteError){ordersStatus.textContent="Não foi possível excluir o pedido: "+deleteError.message;deleteButton.disabled=false;deleteButton.textContent="Tentar novamente";return;}
+   ordersStatus.textContent="Pedido "+order.order_code+" excluído do histórico.";await loadOrders();
+  });
+  card.append(deleteButton);ordersList.append(card);
  }
 }
+function updateOrdersCategoryFilter(categories){
+ if(!ordersCategoryFilter)return;
+ const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};
+ const previous=ordersCategoryFilter.value;
+ ordersCategoryFilter.replaceChildren(new Option("Todos",""));
+ for(const key of ["pet","toy","vehicle","clothing","sticker","food","stroller"])if(categories.includes(key))ordersCategoryFilter.append(new Option(labels[key],key));
+ ordersCategoryFilter.value=categories.includes(previous)?previous:"";
+}
+async function broadcastAvailabilityToCustomers(){
+ if(!currentUser||showingOrderHistory)return;
+ const body=window.prompt("Escreva o aviso que será enviado pelo chat a todos os clientes com pedidos em andamento:","Estou disponível agora no Adopt Me! 💚 Pode me chamar para combinarmos a entrega. O Join está aberto!");
+ if(!body||!body.trim())return;
+ const message=body.trim();
+ if(!confirm("Enviar este aviso para todos os pedidos em andamento?\n\n"+message))return;
+ broadcastAvailabilityButton.disabled=true;broadcastAvailabilityButton.textContent="Enviando...";
+ try{
+  const {data:orders,error}=await supabase.from("orders").select("*").not("status","in","(delivered,cancelled)");
+  if(error)throw error;
+  if(!orders?.length){ordersStatus.textContent="Não há pedidos em andamento para avisar.";return;}
+  let sent=0,failed=0;
+  for(const order of orders){
+   const {error:sendError}=await supabase.from("order_messages").insert({order_id:order.id,sender_role:"seller",sender_id:currentUser.id,message});
+   if(sendError){failed++;continue;}
+   sent++;
+   await notifyBuyerByEmail(order,"Você recebeu um aviso da Raky Pets: "+message+" Entre no site para abrir a conversa da sua encomenda.");
+  }
+  ordersStatus.textContent="Aviso enviado pelo chat para "+sent+" pedido(s)."+(failed?" "+failed+" não puderam receber a mensagem.":"")+" Os clientes com e-mail cadastrado também receberam um aviso por e-mail.";
+  await loadOrders();
+ }catch(error){ordersStatus.textContent="Não foi possível enviar o aviso em massa: "+error.message;}
+ finally{broadcastAvailabilityButton.disabled=false;broadcastAvailabilityButton.textContent="📣 Avisar clientes que estou disponível";}
+}
+
 // ===== Alteração de preços em massa: prévia, exclusões individuais e rascunho =====
 const BULK_PRICE_EXCLUDED_NAMES=[
  "Lulu Da pomerania","Ratinhos","Barco de vento","Caravana",
@@ -1241,6 +1268,8 @@ document.querySelector("#show-muse-review-button")?.addEventListener("click",sho
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
 document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
+ordersCategoryFilter?.addEventListener("change",loadOrders);
+broadcastAvailabilityButton?.addEventListener("click",broadcastAvailabilityToCustomers);
 historySearch?.addEventListener("input",loadOrders);
 
 
