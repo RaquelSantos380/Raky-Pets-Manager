@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 
 const nav=document.querySelector(".admin-tabs"),dashboard=document.querySelector("#dashboard-view");
 if(nav&&dashboard&&isSupabaseConfigured){
- const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.textContent="💬 Feedback";
+ const tab=document.createElement("button");tab.type="button";tab.className="button-secondary";tab.id="show-customer-feedback-button";tab.textContent="💬 Feedback";
  const view=document.createElement("section");view.id="customer-feedback-admin-view";view.hidden=true;
  view.innerHTML='<div class="orders-heading"><div><p class="eyebrow">RELACIONAMENTO</p><h2>💬 Feedback dos clientes</h2></div><button type="button" class="button-secondary feedback-refresh">Atualizar</button></div><div class="notice feedback-admin-status">Carregando feedbacks...</div><section class="admin-orders-list feedback-admin-list"></section>';
  dashboard.append(view);nav.append(tab);
