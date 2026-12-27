@@ -18,7 +18,6 @@ const selectedMuseSuggestionIds=new Set();
 const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
 const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
-let selectedOrdersCategory="";
 const broadcastAvailabilityButton=document.querySelector("#broadcast-availability-button");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
@@ -1103,6 +1102,18 @@ function buildAdminConversation(order,messages){
  }
  toggle.addEventListener("click",()=>{section.hidden=!section.hidden;toggle.setAttribute("aria-expanded",String(!section.hidden));});wrap.append(toggle,section);return wrap;
 }
+async function selectInBatches(table, columns, field, values, configure){
+ const unique=[...new Set((values||[]).filter(Boolean))];
+ const rows=[];
+ for(let offset=0;offset<unique.length;offset+=40){
+  let query=supabase.from(table).select(columns).in(field,unique.slice(offset,offset+40));
+  if(configure)query=configure(query);
+  const result=await query;
+  if(result.error)throw result.error;
+  rows.push(...(result.data||[]));
+ }
+ return rows;
+}
 async function loadOrders(){
  ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
  const {data,error}=await supabase.from("orders").select("*").order("created_at",{ascending:false});
@@ -1135,7 +1146,7 @@ async function loadOrders(){
  const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
  if(messageError){ordersStatus.textContent="Não foi possível carregar as conversas: "+messageError.message;return;}
  const messagesByOrder={};
- for(const item of messageRows||[])(messagesByOrder[item.order_id] ||= []).push(item);
+ for(const item of messageRows)(messagesByOrder[item.order_id] ||= []).push(item);
  const itemsByOrder={};for(const item of allItemRows||[])if(orderIds.includes(item.order_id))(itemsByOrder[item.order_id] ||= []).push(item);
  ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
  for(const order of visibleOrders){
@@ -1145,21 +1156,37 @@ async function loadOrders(){
   const items=itemsForOrder(order);
   const orderCategories=[...new Set(items.map(categoryForItem))];
   const categoryChips=node("div","order-category-chips");
-  for(const category of orderCategories){const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};const chip=node("button","order-category-chip"+(selectedOrdersCategory===category?" active":""),labels[category]||"Item");chip.type="button";chip.title="Mostrar somente pedidos desta categoria. Toque novamente para mostrar todos.";chip.setAttribute("aria-pressed",String(selectedOrdersCategory===category));chip.addEventListener("click",()=>{selectedOrdersCategory=selectedOrdersCategory===category?"":category;loadOrders();});categoryChips.append(chip);}
-  card.append(categoryChips);
   const itemList=node("div","admin-order-items");
+  let selectedCategoryForOrder="";
+  const categoryLabels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};
+  const itemBlocks=[];
+  const updateOrderItemVisibility=()=>{
+   itemBlocks.forEach(block=>{block.hidden=!!selectedCategoryForOrder&&block.dataset.category!==selectedCategoryForOrder;});
+   categoryChips.querySelectorAll("button").forEach(button=>{const active=button.dataset.category===selectedCategoryForOrder;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+  };
+  const addCategoryChip=(category,label)=>{
+   const chip=node("button","order-category-chip",label);chip.type="button";chip.dataset.category=category;chip.title="Filtrar somente os itens deste pedido.";
+   chip.addEventListener("click",()=>{selectedCategoryForOrder=selectedCategoryForOrder===category?"":category;updateOrderItemVisibility();});
+   categoryChips.append(chip);
+  };
+  addCategoryChip("","Todos");
+  for(const category of orderCategories)addCategoryChip(category,categoryLabels[category]||"Item");
   for(const item of items){
+   const category=categoryForItem(item);
+   const block=node("div","admin-order-item");
+   block.dataset.category=category;
    const petHeading=node("div","admin-order-pet-heading");
    const petImage=node("img","admin-order-pet-image");petImage.alt="";petImage.loading="lazy";petImage.src=petImages[item.pet_id]||"";
    if(!petImages[item.pet_id])petImage.hidden=true;
    petImage.addEventListener("error",()=>{petImage.hidden=true;});
-   const categoryLabels={pet:"Pet",toy:"Brinquedo",vehicle:"Veículo",clothing:"Roupa",sticker:"Figurinha",food:"Comida",stroller:"Carrinho"};
-   const categoryLabel=categoryLabels[categoryForItem(item)]||"Item";
+   const categoryLabel=categoryLabels[category]||"Item";
    const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+Number(item.quantity||1)+" · "+categoryLabel);
    petHeading.append(petImage,title);
    const quantity=Number(item.quantity||1),lineTotal=Number(item.unit_price)*quantity;
-   itemList.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
+   block.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
+   itemList.append(block);itemBlocks.push(block);
   }
+  updateOrderItemVisibility();
   const totalQuantity=items.reduce((sum,item)=>sum+Number(item.quantity||1),0);
   const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Total do pedido: "+brl(order.pet_price));
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
@@ -1171,7 +1198,7 @@ async function loadOrders(){
    if(updateError){ordersStatus.textContent="Erro ao atualizar status: "+updateError.message;select.value=order.status;select.disabled=false;}
    else{ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";await loadPets();await loadOrders();}
   });
-  statusLabel.append(select);card.append(top,buyer,itemList,total,buildAdminConversation(order,messagesByOrder[order.id]||[]));
+  statusLabel.append(select);card.append(top,buyer,categoryChips,itemList,total,buildAdminConversation(order,messagesByOrder[order.id]||[]));
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
