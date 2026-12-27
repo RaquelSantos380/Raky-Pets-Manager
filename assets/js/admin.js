@@ -18,7 +18,7 @@ const selectedMuseSuggestionIds=new Set();
 const varietiesGrid=document.querySelector("#admin-varieties-grid"), varietiesFilter=document.querySelector("#varieties-filter"), varietiesSearch=document.querySelector("#varieties-search"), varietiesSummary=document.querySelector("#varieties-summary");
 const selectedVarietyPetIds=new Set();
 const ordersList=document.querySelector("#admin-orders-list"), ordersStatus=document.querySelector("#orders-status");
-const ordersCategoryFilter=document.querySelector("#orders-category-filter");
+let selectedOrdersCategory="";
 const broadcastAvailabilityButton=document.querySelector("#broadcast-availability-button");
 const awayToggle=document.querySelector("#away-toggle");
 const gameToggle=document.querySelector("#game-toggle");
@@ -1096,7 +1096,7 @@ async function loadOrders(){
   const searchable=[order.order_code,order.id,order.customer_name,order.customer_email,order.roblox_nick,order.customer_message].map(value=>String(value||"").toLocaleLowerCase("pt-BR"));
   return searchable.some(value=>value.includes(searchTerm));
  });
- if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");updateOrdersCategoryFilter([]);return;}
+ if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const candidateIds=candidates.map(order=>order.id);
  const {data:allItemRows,error:itemError}=await supabase.from("order_items").select("*").in("order_id",candidateIds);
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
@@ -1110,9 +1110,7 @@ async function loadOrders(){
  const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1}];
  const categoryForItem=item=>item.pet_id&&petCategories[item.pet_id]?petCategories[item.pet_id]:inventoryCategory({variation:item.pet_variation||""});
  const categoriesPresent=[...new Set(candidates.flatMap(order=>itemsForOrder(order).map(categoryForItem)))];
- updateOrdersCategoryFilter(categoriesPresent);
- const selectedCategory=ordersCategoryFilter?.value||"";
- const visibleOrders=candidates.filter(order=>!selectedCategory||itemsForOrder(order).some(item=>categoryForItem(item)===selectedCategory));
+ const visibleOrders=candidates.filter(order=>!selectedOrdersCategory||itemsForOrder(order).some(item=>categoryForItem(item)===selectedOrdersCategory));
  if(!visibleOrders.length){ordersStatus.textContent="Nenhum pedido encontrado nesta categoria.";return;}
  const orderIds=visibleOrders.map(order=>order.id);
  const {data:messageRows,error:messageError}=await supabase.from("order_messages").select("*").in("order_id",orderIds).order("created_at",{ascending:true});
@@ -1123,7 +1121,11 @@ async function loadOrders(){
  ordersStatus.textContent=visibleOrders.length+(showingOrderHistory?" registro(s) no histórico.":" pedido(s) em andamento.");
  for(const order of visibleOrders){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"" )),top=node("div","order-top");
+  const orderCategories=[...new Set(items.map(categoryForItem))];
+  const categoryChips=node("div","order-category-chips");
+  for(const category of orderCategories){const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};const chip=node("button","order-category-chip"+(selectedOrdersCategory===category?" active":""),labels[category]||"Item");chip.type="button";chip.title="Mostrar somente pedidos desta categoria. Toque novamente para mostrar todos.";chip.setAttribute("aria-pressed",String(selectedOrdersCategory===category));chip.addEventListener("click",()=>{selectedOrdersCategory=selectedOrdersCategory===category?"":category;loadOrders();});categoryChips.append(chip);}
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
+  card.append(categoryChips);
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
   const items=itemsForOrder(order);
   const itemList=node("div","admin-order-items");
@@ -1163,14 +1165,6 @@ async function loadOrders(){
   });
   card.append(deleteButton);ordersList.append(card);
  }
-}
-function updateOrdersCategoryFilter(categories){
- if(!ordersCategoryFilter)return;
- const labels={pet:"Pets",toy:"Brinquedos",vehicle:"Veículos",clothing:"Roupas",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};
- const previous=ordersCategoryFilter.value;
- ordersCategoryFilter.replaceChildren(new Option("Todos",""));
- for(const key of ["pet","toy","vehicle","clothing","sticker","food","stroller"])if(categories.includes(key))ordersCategoryFilter.append(new Option(labels[key],key));
- ordersCategoryFilter.value=categories.includes(previous)?previous:"";
 }
 async function broadcastAvailabilityToCustomers(){
  if(!currentUser||showingOrderHistory)return;
@@ -1267,7 +1261,7 @@ document.querySelector("#show-muse-review-button")?.addEventListener("click",sho
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
 document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
-ordersCategoryFilter?.addEventListener("change",loadOrders);
+
 broadcastAvailabilityButton?.addEventListener("click",broadcastAvailabilityToCustomers);
 historySearch?.addEventListener("input",loadOrders);
 
