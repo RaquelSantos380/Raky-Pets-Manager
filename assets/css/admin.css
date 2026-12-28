@@ -394,3 +394,14 @@
 .compact-history-card .admin-order-total{font-size:.78rem;font-weight:700}
 .compact-history-card .delete-order-button{min-height:30px;padding:5px 10px;font-size:.72rem}
 .history-load-more{width:100%;min-height:42px;margin:6px 0 14px;border:1px solid #d6e3d1;border-radius:10px;background:#f3f8f0;color:#456b4a;font-weight:800}
+
+
+/* Conferência de entrega por unidade em cada item do pedido */
+.order-item-delivery{display:grid;gap:6px;margin:8px 0 2px}
+.order-item-delivery-label{font-size:.72rem;font-weight:700;color:var(--muted)}
+.order-item-delivery-dots{display:flex;flex-wrap:wrap;gap:5px}
+.order-delivery-dot{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;min-width:25px;height:25px;min-height:25px;padding:0;border:1.5px solid #b9c9b5;border-radius:50%;background:#fff;color:#fff;font-size:.75rem;font-weight:900;line-height:1;cursor:pointer}
+.order-delivery-dot.is-delivered{border-color:#3c8b54;background:#4b9b61}
+.order-delivery-dot:disabled{opacity:.55;cursor:wait}
+.order-delivery-progress{height:7px;overflow:hidden;border-radius:99px;background:#e8eee5;margin:-5px 0 8px}
+.order-delivery-progress span{display:block;height:100%;border-radius:inherit;background:#63a875;transition:width .2s ease}
