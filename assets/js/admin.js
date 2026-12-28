@@ -1136,7 +1136,7 @@ async function loadOrders(){
  });
  if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const candidateIds=candidates.map(order=>order.id);
- let allItemRows=[];let itemError=null;try{allItemRows=await selectInBatches("order_items","id,order_id,pet_id,pet_name,pet_variation,unit_price,quantity,delivered_quantity","order_id",candidateIds);}catch(error){itemError=error;}
+ let allItemRows=[];let itemError=null;try{allItemRows=await selectInBatches("order_items","id,order_id,pet_id,pet_name,pet_variation,unit_price,quantity,delivered_units","order_id",candidateIds);}catch(error){itemError=error;}
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
  const petIds=[...new Set((allItemRows||[]).map(item=>item.pet_id).concat(candidates.map(order=>order.pet_id)).filter(Boolean))];
  const petImages={},petCategories={};
@@ -1145,7 +1145,7 @@ async function loadOrders(){
   if(petError){ordersStatus.textContent="Não foi possível identificar as categorias dos pedidos: "+petError.message;return;}
   for(const pet of petRows||[]){petImages[pet.id]=pet.image_url;petCategories[pet.id]=inventoryCategory(pet);}
  }
- const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1,delivered_quantity:0}];
+ const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1,delivered_units:[]}];
  const categoryForItem=item=>item.pet_id&&petCategories[item.pet_id]?petCategories[item.pet_id]:inventoryCategory({variation:item.pet_variation||""});
  const visibleOrders=candidates;
  const orderIds=visibleOrders.map(order=>order.id);
@@ -1189,29 +1189,29 @@ async function loadOrders(){
    const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+Number(item.quantity||1)+" · "+categoryLabel);
    petHeading.append(petImage,title);
    const quantity=Math.max(1,Number(item.quantity||1)),lineTotal=Number(item.unit_price)*quantity;
-   const deliveredQuantity=Math.min(quantity,Math.max(0,Number(item.delivered_quantity||0)));
+   const deliveredUnits=new Set((Array.isArray(item.delivered_units)?item.delivered_units:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<quantity));
    block.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
    if(!showingOrderHistory&&item.id){
     const delivery=node("div","order-item-delivery");
     delivery.append(node("span","order-item-delivery-label","Marque cada unidade conforme entregar"));
     const dots=node("div","order-item-delivery-dots");
     for(let unitIndex=0;unitIndex<quantity;unitIndex++){
-     const isDelivered=unitIndex<deliveredQuantity;
+     const isDelivered=deliveredUnits.has(unitIndex);
      const dot=node("button","order-delivery-dot"+(isDelivered?" is-delivered":""),isDelivered?"✓":"");
      dot.type="button";
-     dot.title=isDelivered?"Desmarcar esta unidade e as seguintes":"Marcar esta unidade como entregue";
+     dot.title=isDelivered?"Desmarcar esta unidade":"Marcar esta unidade como entregue";
      dot.setAttribute("aria-label",dot.title);
      dot.setAttribute("aria-pressed",String(isDelivered));
      dot.addEventListener("click",async()=>{
-      const nextDelivered=unitIndex<deliveredQuantity?unitIndex:unitIndex+1;
+      const nextDeliveredUnits=new Set(deliveredUnits);\n      if(nextDeliveredUnits.has(unitIndex))nextDeliveredUnits.delete(unitIndex);else nextDeliveredUnits.add(unitIndex);\n      const nextDeliveredArray=[...nextDeliveredUnits].sort((a,b)=>a-b);
       dots.querySelectorAll("button").forEach(button=>button.disabled=true);
-      const {error:updateError}=await supabase.from("order_items").update({delivered_quantity:nextDelivered}).eq("id",item.id);
+      const {error:updateError}=await supabase.from("order_items").update({delivered_units:nextDeliveredArray}).eq("id",item.id);
       if(updateError){
        ordersStatus.textContent="Não foi possível salvar a entrega de "+item.pet_name+": "+updateError.message;
        dots.querySelectorAll("button").forEach(button=>button.disabled=false);
        return;
       }
-      item.delivered_quantity=nextDelivered;
+      item.delivered_units=nextDeliveredArray;
       await loadOrders();
      });
      dots.append(dot);
@@ -1223,7 +1223,7 @@ async function loadOrders(){
   }
   updateOrderItemVisibility();
   const totalQuantity=items.reduce((sum,item)=>sum+Number(item.quantity||1),0);
-  const deliveredCount=items.reduce((sum,item)=>sum+Math.min(Number(item.quantity||1),Math.max(0,Number(item.delivered_quantity||0))),0);
+  const deliveredCount=items.reduce((sum,item)=>{const quantity=Math.max(1,Number(item.quantity||1));const delivered=new Set((Array.isArray(item.delivered_units)?item.delivered_units:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<quantity));return sum+delivered.size;},0);
   const pendingCount=Math.max(0,totalQuantity-deliveredCount);
   const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Entregues: "+deliveredCount+"/"+totalQuantity+" · Faltam: "+pendingCount+" · Total do pedido: "+brl(order.pet_price));
   const deliveryProgress=node("div","order-delivery-progress");
