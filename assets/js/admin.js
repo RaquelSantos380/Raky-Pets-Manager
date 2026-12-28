@@ -1193,13 +1193,12 @@ async function loadOrders(){
    block.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
    if(!showingOrderHistory&&item.id){
     const delivery=node("div","order-item-delivery");
-    delivery.append(node("span","order-item-delivery-label","Marque cada unidade conforme entregar"));
     const dots=node("div","order-item-delivery-dots");
     for(let unitIndex=0;unitIndex<quantity;unitIndex++){
      const isDelivered=deliveredUnits.has(unitIndex);
-     const dot=node("button","order-delivery-dot"+(isDelivered?" is-delivered":""),isDelivered?"✓":"");
+     const dot=node("button","order-delivery-dot"+(isDelivered?" is-delivered":""));
      dot.type="button";
-     dot.title=isDelivered?"Desmarcar esta unidade":"Marcar esta unidade como entregue";
+     dot.title=isDelivered?"Desmarcar unidade "+(unitIndex+1):"Marcar unidade "+(unitIndex+1)+" como entregue";
      dot.setAttribute("aria-label",dot.title);
      dot.setAttribute("aria-pressed",String(isDelivered));
      dot.addEventListener("click",async()=>{
@@ -1219,7 +1218,7 @@ async function loadOrders(){
      dots.append(dot);
     }
     delivery.append(dots);
-    block.append(delivery);
+    petHeading.append(delivery);
    }
    itemList.append(block);itemBlocks.push(block);
   }
