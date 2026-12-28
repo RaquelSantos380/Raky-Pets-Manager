@@ -1203,7 +1203,9 @@ async function loadOrders(){
      dot.setAttribute("aria-label",dot.title);
      dot.setAttribute("aria-pressed",String(isDelivered));
      dot.addEventListener("click",async()=>{
-      const nextDeliveredUnits=new Set(deliveredUnits);\n      if(nextDeliveredUnits.has(unitIndex))nextDeliveredUnits.delete(unitIndex);else nextDeliveredUnits.add(unitIndex);\n      const nextDeliveredArray=[...nextDeliveredUnits].sort((a,b)=>a-b);
+      const nextDeliveredUnits=new Set(deliveredUnits);
+      if(nextDeliveredUnits.has(unitIndex))nextDeliveredUnits.delete(unitIndex);else nextDeliveredUnits.add(unitIndex);
+      const nextDeliveredArray=[...nextDeliveredUnits].sort((a,b)=>a-b);
       dots.querySelectorAll("button").forEach(button=>button.disabled=true);
       const {error:updateError}=await supabase.from("order_items").update({delivered_units:nextDeliveredArray}).eq("id",item.id);
       if(updateError){
