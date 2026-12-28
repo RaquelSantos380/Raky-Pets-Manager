@@ -1189,7 +1189,7 @@ async function loadOrders(){
    const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+Number(item.quantity||1)+" · "+categoryLabel);
    petHeading.append(petImage,title);
    const quantity=Math.max(1,Number(item.quantity||1)),lineTotal=Number(item.unit_price)*quantity;
-   const deliveredUnits=new Set((Array.isArray(item.delivered_units)?item.delivered_units:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<quantity));
+   let deliveredUnits=new Set((Array.isArray(item.delivered_units)?item.delivered_units:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<quantity));
    block.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
    if(!showingOrderHistory&&item.id){
     const delivery=node("div","order-item-delivery");
@@ -1213,7 +1213,23 @@ async function loadOrders(){
        return;
       }
       item.delivered_units=nextDeliveredArray;
-      await loadOrders();
+      deliveredUnits=new Set(nextDeliveredArray);
+      dots.querySelectorAll("button").forEach((button,index)=>{
+       const checked=deliveredUnits.has(index);
+       button.classList.toggle("is-delivered",checked);
+       button.title=checked?"Desmarcar unidade "+(index+1):"Marcar unidade "+(index+1)+" como entregue";
+       button.setAttribute("aria-label",button.title);
+       button.setAttribute("aria-pressed",String(checked));
+       button.disabled=false;
+      });
+      const updatedDelivered=items.reduce((sum,row)=>{
+       const rowQty=Math.max(1,Number(row.quantity||1));
+       return sum+new Set((Array.isArray(row.delivered_units)?row.delivered_units:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<rowQty)).size;
+      },0);
+      const updatedPending=Math.max(0,totalQuantity-updatedDelivered);
+      total.textContent="Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Entregues: "+updatedDelivered+"/"+totalQuantity+" · Faltam: "+updatedPending+" · Total do pedido: "+brl(order.pet_price);
+      progressFill.style.width=(totalQuantity?Math.round(updatedDelivered/totalQuantity*100):0)+"%";
+      ordersStatus.textContent="Entrega atualizada e salva.";
      });
      dots.append(dot);
     }
