@@ -1136,7 +1136,7 @@ async function loadOrders(){
  });
  if(!candidates.length){ordersStatus.textContent=showingOrderHistory?(searchTerm?"Nenhuma compra encontrada com essa pesquisa. Tente outro ID, nome ou Gmail.":"Seu histórico está vazio por enquanto."):(data?.length?"Nenhum pedido em andamento. Os pedidos finalizados ficam em Histórico.":"Ainda não há pedidos registrados. Quando os clientes fizerem pedidos, eles aparecerão aqui.");return;}
  const candidateIds=candidates.map(order=>order.id);
- let allItemRows=[];let itemError=null;try{allItemRows=await selectInBatches("order_items","id,order_id,pet_id,pet_name,pet_variation,unit_price,quantity","order_id",candidateIds);}catch(error){itemError=error;}
+ let allItemRows=[];let itemError=null;try{allItemRows=await selectInBatches("order_items","id,order_id,pet_id,pet_name,pet_variation,unit_price,quantity,delivered_quantity","order_id",candidateIds);}catch(error){itemError=error;}
  if(itemError){ordersStatus.textContent="Não foi possível carregar os itens: "+itemError.message;return;}
  const petIds=[...new Set((allItemRows||[]).map(item=>item.pet_id).concat(candidates.map(order=>order.pet_id)).filter(Boolean))];
  const petImages={},petCategories={};
@@ -1145,7 +1145,7 @@ async function loadOrders(){
   if(petError){ordersStatus.textContent="Não foi possível identificar as categorias dos pedidos: "+petError.message;return;}
   for(const pet of petRows||[]){petImages[pet.id]=pet.image_url;petCategories[pet.id]=inventoryCategory(pet);}
  }
- const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1}];
+ const itemsForOrder=order=>allItemRows?.filter(item=>item.order_id===order.id)?.length?allItemRows.filter(item=>item.order_id===order.id):[{order_id:order.id,pet_id:order.pet_id,pet_name:order.pet_name,pet_variation:order.pet_variation,unit_price:order.pet_price,quantity:1,delivered_quantity:0}];
  const categoryForItem=item=>item.pet_id&&petCategories[item.pet_id]?petCategories[item.pet_id]:inventoryCategory({variation:item.pet_variation||""});
  const visibleOrders=candidates;
  const orderIds=visibleOrders.map(order=>order.id);
@@ -1188,13 +1188,48 @@ async function loadOrders(){
    const categoryLabel=categoryLabels[category]||"Item";
    const title=node("h3","",item.pet_name+" · "+(item.pet_variation||"Normal")+" × "+Number(item.quantity||1)+" · "+categoryLabel);
    petHeading.append(petImage,title);
-   const quantity=Number(item.quantity||1),lineTotal=Number(item.unit_price)*quantity;
+   const quantity=Math.max(1,Number(item.quantity||1)),lineTotal=Number(item.unit_price)*quantity;
+   const deliveredQuantity=Math.min(quantity,Math.max(0,Number(item.delivered_quantity||0)));
    block.append(petHeading,node("p","","Unitário: "+brl(item.unit_price)+" · Subtotal: "+brl(lineTotal)));
+   if(!showingOrderHistory&&item.id){
+    const delivery=node("div","order-item-delivery");
+    delivery.append(node("span","order-item-delivery-label","Marque cada unidade conforme entregar"));
+    const dots=node("div","order-item-delivery-dots");
+    for(let unitIndex=0;unitIndex<quantity;unitIndex++){
+     const isDelivered=unitIndex<deliveredQuantity;
+     const dot=node("button","order-delivery-dot"+(isDelivered?" is-delivered":""),isDelivered?"✓":"");
+     dot.type="button";
+     dot.title=isDelivered?"Desmarcar esta unidade e as seguintes":"Marcar esta unidade como entregue";
+     dot.setAttribute("aria-label",dot.title);
+     dot.setAttribute("aria-pressed",String(isDelivered));
+     dot.addEventListener("click",async()=>{
+      const nextDelivered=unitIndex<deliveredQuantity?unitIndex:unitIndex+1;
+      dots.querySelectorAll("button").forEach(button=>button.disabled=true);
+      const {error:updateError}=await supabase.from("order_items").update({delivered_quantity:nextDelivered}).eq("id",item.id);
+      if(updateError){
+       ordersStatus.textContent="Não foi possível salvar a entrega de "+item.pet_name+": "+updateError.message;
+       dots.querySelectorAll("button").forEach(button=>button.disabled=false);
+       return;
+      }
+      item.delivered_quantity=nextDelivered;
+      await loadOrders();
+     });
+     dots.append(dot);
+    }
+    delivery.append(dots);
+    block.append(delivery);
+   }
    itemList.append(block);itemBlocks.push(block);
   }
   updateOrderItemVisibility();
   const totalQuantity=items.reduce((sum,item)=>sum+Number(item.quantity||1),0);
-  const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Total do pedido: "+brl(order.pet_price));
+  const deliveredCount=items.reduce((sum,item)=>sum+Math.min(Number(item.quantity||1),Math.max(0,Number(item.delivered_quantity||0))),0);
+  const pendingCount=Math.max(0,totalQuantity-deliveredCount);
+  const total=node("p","admin-order-total","Quantidade: "+totalQuantity+" "+(totalQuantity===1?"item":"itens")+" · Entregues: "+deliveredCount+"/"+totalQuantity+" · Faltam: "+pendingCount+" · Total do pedido: "+brl(order.pet_price));
+  const deliveryProgress=node("div","order-delivery-progress");
+  const progressFill=node("span","");
+  progressFill.style.width=(totalQuantity?Math.round(deliveredCount/totalQuantity*100):0)+"%";
+  deliveryProgress.append(progressFill);
   const statusLabel=node("label","","Status do pedido");const select=document.createElement("select");
   for(const [value,label] of Object.entries(orderLabels)){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
   select.value=order.status;select.title="Você pode corrigir o status mesmo depois de marcar como entregue ou cancelado.";
@@ -1205,7 +1240,7 @@ async function loadOrders(){
    else{ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";await loadPets();await loadOrders();}
   });
   statusLabel.append(select);if(!showingOrderHistory)card.append(categoryChips);
-  card.append(top,buyer,itemList,total);if(!showingOrderHistory)card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));
+  card.append(top,buyer,itemList,total);if(!showingOrderHistory){card.append(deliveryProgress);card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));}
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
