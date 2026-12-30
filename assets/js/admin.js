@@ -899,6 +899,68 @@ async function approveSelectedMuseSuggestions(){
  }catch(error){museReviewStatus.textContent="Não foi possível concluir a aprovação em lote: "+error.message;}
  finally{if(button)button.disabled=false;if(selectAll)selectAll.disabled=false;}
 }
+function parseMuseBulkInput(raw){
+ const source=String(raw||"").trim();if(!source)throw new Error("Cole os dados primeiro.");
+ let rows;
+ if(source.startsWith("[")||source.startsWith("{")){
+  const parsed=JSON.parse(source);rows=Array.isArray(parsed)?parsed:[parsed];
+ }else{
+  const lines=source.split(/\\r?\\n/).filter(x=>x.trim());if(lines.length<2)throw new Error("CSV precisa de cabeçalho e pelo menos uma linha.");
+  const delimiter=lines[0].includes(";")?";":lines[0].includes("\\t")?"\\t":",";
+  const split=line=>line.split(delimiter).map(x=>x.trim().replace(/^["']|["']$/g,""));
+  const headers=split(lines[0]).map(x=>x.toLowerCase());
+  rows=lines.slice(1).map(line=>{const cells=split(line),obj={};headers.forEach((h,i)=>obj[h]=cells[i]??"");return obj;});
+ }
+ if(!rows.length)throw new Error("Nenhuma linha encontrada.");
+ if(rows.length>500)throw new Error("Envie no máximo 500 itens por lote.");
+ return rows.map((row,i)=>{
+  if(!row||typeof row!=="object"||Array.isArray(row))throw new Error("Linha "+(i+1)+" inválida.");
+  const id=String(row.id??row.pet_id??"").trim();if(!id)throw new Error("Linha "+(i+1)+": informe id.");
+  if(Object.prototype.hasOwnProperty.call(row,"price")||Object.prototype.hasOwnProperty.call(row,"preço"))throw new Error("Linha "+(i+1)+": remova a coluna price/preço. Preços não são importados.");
+  const hasName=row.name!==undefined&&String(row.name).trim()!=="";
+  const hasQty=row.quantity!==undefined&&String(row.quantity).trim()!=="";
+  if(!hasName&&!hasQty)throw new Error("Linha "+(i+1)+": informe name e/ou quantity.");
+  let quantity;
+  if(hasQty){quantity=Number(row.quantity);if(!Number.isInteger(quantity)||quantity<0)throw new Error("Linha "+(i+1)+": quantity deve ser inteiro maior ou igual a zero.");}
+  return {id,name:hasName?String(row.name).trim():null,quantity:hasQty?quantity:null};
+ });
+}
+async function importMuseBulkSuggestions(){
+ const input=document.querySelector("#muse-bulk-import-data"),button=document.querySelector("#muse-bulk-import-button"),note=document.querySelector("#muse-bulk-import-status");
+ if(!input||!button||!note)return;
+ if(!museMode){note.textContent="Ative o Modo Muse antes de importar.";return;}
+ button.disabled=true;note.textContent="Validando itens e propostas existentes...";
+ try{
+  const rows=parseMuseBulkInput(input.value),byId=new Map();
+  for(const row of rows){if(byId.has(row.id))throw new Error("ID repetido no arquivo: "+row.id);byId.set(row.id,row);}
+  const ids=[...byId.keys()];
+  const found=await supabase.from("pets").select("id,name,variation,price,quantity,image_path,image_url,approval_pending,approval_excluded,archived").in("id",ids);
+  if(found.error)throw found.error;
+  const petsById=new Map((found.data||[]).map(p=>[String(p.id),p]));
+  const existing=await supabase.from("muse_change_suggestions").select("pet_id").in("pet_id",ids).eq("status","pending");
+  if(existing.error)throw existing.error;
+  const pendingIds=new Set((existing.data||[]).map(x=>String(x.pet_id)));
+  const proposals=[],skipped=[];
+  for(const row of rows){
+   const pet=petsById.get(row.id);
+   if(!pet){skipped.push(row.id+": ID não encontrado");continue;}
+   if(pet.archived||pet.approval_excluded){skipped.push(row.id+": item arquivado/excluído");continue;}
+   if(pendingIds.has(row.id)){skipped.push(row.id+": já tem proposta pendente");continue;}
+   const proposed={name:row.name??pet.name,variation:pet.variation,price:pet.price,quantity:row.quantity??pet.quantity,image_path:pet.image_path||null,image_url:pet.image_url||null};
+   if(proposed.name===pet.name&&Number(proposed.quantity)===Number(pet.quantity)){skipped.push(row.id+": sem mudança");continue;}
+   proposals.push({pet_id:pet.id,proposed_data:proposed,original_data:{name:pet.name,variation:pet.variation,price:pet.price,quantity:pet.quantity,image_path:pet.image_path||null,image_url:pet.image_url||null},created_by:currentUser.id});
+  }
+  let saved=0;
+  for(let i=0;i<proposals.length;i+=40){
+   const batch=proposals.slice(i,i+40),result=await supabase.from("muse_change_suggestions").insert(batch);
+   if(result.error)throw new Error("Lote salvo parcialmente ("+saved+" propostas). Falha no próximo bloco: "+result.error.message);
+   saved+=batch.length;
+  }
+  await updateMuseReviewTab();await loadMuseReview();
+  note.textContent=saved+" proposta(s) criada(s), sem alterar originais ou preços. "+skipped.length+" ignorado(s)."+(skipped.length?" Detalhes: "+skipped.slice(0,8).join(" · "):"");
+ }catch(error){note.textContent="Importação não concluída: "+error.message;}
+ finally{button.disabled=false;}
+}
 async function loadMuseReview(){if(!museReviewGrid)return;museReviewStatus.textContent="Carregando propostas...";const r=await supabase.from("muse_change_suggestions").select("*,pets(name,image_url)").order("created_at",{ascending:false});if(r.error){museReviewStatus.textContent="Erro: "+r.error.message;return;}museReviewGrid.replaceChildren();const list=(r.data||[]).filter(x=>x.status==="pending"),pending=list;const toolbar=document.querySelector("#muse-review-toolbar");if(toolbar)toolbar.hidden=!list.length;const selectAll=document.querySelector("#muse-review-select-all");if(selectAll){selectAll.checked=list.length>0&&list.every(x=>selectedMuseSuggestionIds.has(String(x.id)));selectAll.indeterminate=list.some(x=>selectedMuseSuggestionIds.has(String(x.id)))&&!selectAll.checked;}const selectedCount=list.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;const countEl=document.querySelector("#muse-review-selected-count");if(countEl)countEl.textContent=selectedCount+" selecionado(s)";const bulkButton=document.querySelector("#muse-approve-selected");if(bulkButton){bulkButton.disabled=!selectedCount;bulkButton.textContent=selectedCount?"Publicar selecionados ("+selectedCount+")":"Publicar selecionados";}if(!list.length)museReviewGrid.append(node("p","notice","Não há alterações aguardando revisão."));
 for(const item of list){const p=item.proposed_data||{},o=item.original_data||{},card=node("article","muse-review-card");const pick=node("label","muse-review-select");const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selectedMuseSuggestionIds.has(String(item.id));checkbox.setAttribute("aria-label","Selecionar proposta de "+(item.pets?.name||o.name||"item"));checkbox.addEventListener("change",()=>{if(checkbox.checked)selectedMuseSuggestionIds.add(String(item.id));else selectedMuseSuggestionIds.delete(String(item.id));const total=list.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;const c=document.querySelector("#muse-review-selected-count");if(c)c.textContent=total+" selecionado(s)";const b=document.querySelector("#muse-approve-selected");if(b){b.disabled=!total;b.textContent=total?"Publicar selecionados ("+total+")":"Publicar selecionados";}const all=document.querySelector("#muse-review-select-all");if(all){all.checked=list.length>0&&total===list.length;all.indeterminate=total>0&&total<list.length;}});pick.append(checkbox,node("span","","Selecionar"));card.append(pick,node("strong","",item.pets?.name||o.name||"Item"),node("small","muted",new Date(item.created_at).toLocaleString("pt-BR")+" · "+(item.status==="pending"?"Aguardando":item.status==="approved"?"Aprovada":"Rejeitada")));const diff=node("div","muse-comparison");[["Nome",o.name,p.name],["Variação",o.variation,p.variation],["Preço",brl(o.price),brl(p.price)],["Quantidade",o.quantity,p.quantity],["Foto",o.image_url?"Atual":"Sem foto",p.image_url?"Nova foto":"Mantida"]].forEach(([label,before,after])=>{const row=node("div","muse-diff-row");row.append(node("span","",label),node("span","",String(before??"—")),node("strong","",String(after??"—")));diff.append(row);});const photoBox=node("div","muse-photo-comparison");const currentPhoto=o.image_url||item.pets?.image_url||"";const proposedPhoto=p.image_url||currentPhoto;const addReviewPhoto=(label,url,alt)=>{const wrap=node("div","muse-photo-option");wrap.append(node("strong","",label));if(url){const img=node("img","muse-review-image");img.src=url;img.alt=alt;img.loading="lazy";wrap.append(img);}else wrap.append(node("div","muse-no-photo","Sem foto disponível"));photoBox.append(wrap);};addReviewPhoto("Foto atual",currentPhoto,"Foto atual de "+(item.pets?.name||o.name||"item"));addReviewPhoto(p.image_url?"Foto proposta":"Foto mantida",proposedPhoto,"Foto proposta de "+(p.name||o.name||"item"));card.append(photoBox,diff);if(item.status==="pending"){const actions=node("div","muse-review-actions"),yes=node("button","","Aprovar alteração"),no=node("button","button-secondary","Rejeitar");yes.type=no.type="button";yes.addEventListener("click",async()=>{yes.disabled=true;try{await approveMuseSuggestion(item);selectedMuseSuggestionIds.delete(String(item.id));await loadMuseReview();await loadPreapproval();await loadPets();}catch(e){yes.disabled=false;museReviewStatus.textContent=e.message;}});no.addEventListener("click",async()=>{no.disabled=true;const d=await supabase.from("muse_change_suggestions").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser?.id}).eq("id",item.id).eq("status","pending");if(d.error){no.disabled=false;museReviewStatus.textContent=d.error.message;}else await loadMuseReview();});actions.append(yes,no);card.append(actions);}museReviewGrid.append(card);}museReviewStatus.textContent=pending.length+" alteração(ões) aguardando sua aprovação. Nada é publicado automaticamente.";await updateMuseReviewTab();}
 function showMuseReview(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(museReviewView)museReviewView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;loadMuseReview();}
@@ -1413,7 +1475,7 @@ museModeToggle?.addEventListener("click",toggleMuseMode);
 purchasesBlockToggle?.addEventListener("click",togglePurchasesBlocked);
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 // Fallback de navegação da área Muse: mantém o botão funcional mesmo se o módulo secundário demorar a iniciar.
-document.querySelector("#show-muse-review-button")?.addEventListener("click",showMuseReview);document.querySelector("#refresh-muse-review")?.addEventListener("click",loadMuseReview);
+document.querySelector("#muse-bulk-import-button")?.addEventListener("click",importMuseBulkSuggestions);document.querySelector("#show-muse-review-button")?.addEventListener("click",showMuseReview);document.querySelector("#refresh-muse-review")?.addEventListener("click",loadMuseReview);
 document.querySelector("#show-orders-button").addEventListener("click",showOrders);
 document.querySelector("#admin-history-button").addEventListener("click",()=>{inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=false;if(preapprovalView)preapprovalView.hidden=true;if(bulkPhotosView)bulkPhotosView.hidden=true;showingOrderHistory=!showingOrderHistory;historyPage=1;const b=document.querySelector("#admin-history-button");b.textContent=showingOrderHistory?"◷ Histórico":"📦 Pedidos";b.classList.toggle("active",showingOrderHistory);b.setAttribute("aria-pressed",String(showingOrderHistory));if(historySearchWrap)historySearchWrap.hidden=!showingOrderHistory;loadOrders();});
 document.querySelector("#refresh-orders-button").addEventListener("click",loadOrders);
