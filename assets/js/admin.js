@@ -977,7 +977,7 @@ async function uploadPreapprovalPhotoFiles(){
   let saved=0;const skipped=[];
   for(const file of files){
    if(!file.type.startsWith("image/")){skipped.push(file.name+": arquivo não é imagem");continue;}
-   const stem=file.name.replace(/\.[^.]+$/,),matches=byName.get(normalizeMuseCreateText(stem))||[];
+   const stem=file.name.replace(/\.[^.]+$/,""),matches=byName.get(normalizeMuseCreateText(stem))||[];
    if(matches.length!==1){skipped.push(file.name+": "+(matches.length?"nome duplicado; use JSON com variação":"nome não encontrado"));continue;}
    const item=matches[0],ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
    const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
