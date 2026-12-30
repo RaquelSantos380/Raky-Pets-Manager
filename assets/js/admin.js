@@ -24,6 +24,8 @@ const gameToggle=document.querySelector("#game-toggle");
 const maintenanceToggle=document.querySelector("#maintenance-toggle");
 const purchasesBlockToggle=document.querySelector("#purchases-block-toggle");
 let purchasesBlocked=false;
+let museMode=true;
+const museModeToggle=document.querySelector("#muse-mode-toggle");
 let sellerAbsent=false,sellerReturnAt=null,sellerInGame=false;
 let currentUser=null, pets=[], adminFunctionResult=null, showingOrderHistory=false, historyPage=1;
 const HISTORY_PAGE_SIZE=20;
@@ -135,14 +137,15 @@ function closestElvebreddPets(query,list){
 }
 
 async function loadSellerPresence(){
- const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game,catalog_maintenance,purchases_blocked").eq("id",1).maybeSingle();
+ const {data,error}=await supabase.from("shop_settings").select("seller_absent,seller_return_at,seller_in_game,catalog_maintenance,purchases_blocked,muse_mode").eq("id",1).maybeSingle();
  if(error){status.textContent="Não foi possível carregar o horário de retorno: "+error.message;return;}
  sellerAbsent=Boolean(data?.seller_absent);
  sellerReturnAt=data?.seller_return_at||null;
  sellerInGame=Boolean(data?.seller_in_game);
  catalogMaintenance=Boolean(data?.catalog_maintenance);
  purchasesBlocked=Boolean(data?.purchases_blocked);
- updateMaintenanceButton();updatePurchasesBlockButton();
+ museMode=data?.muse_mode!==false;
+ updateMaintenanceButton();updatePurchasesBlockButton();updateMuseModeButton();
  if(sellerAbsent&&sellerReturnAt&&Date.parse(sellerReturnAt)<=Date.now()){
   const {error:resetError}=await supabase.from("shop_settings").update({seller_absent:false,seller_return_at:null,updated_at:new Date().toISOString()}).eq("id",1);
   if(resetError){status.textContent="O horário de retorno chegou, mas não foi possível atualizar o status: "+resetError.message;return;}
@@ -151,6 +154,25 @@ async function loadSellerPresence(){
  updateAwayButton();updateGameButton();
 }
 
+function updateMuseModeButton(){
+ if(!museModeToggle)return;
+ museModeToggle.textContent=museMode?"🧠 Modo Muse: LIGADO · enviar para aprovação":"🧠 Modo Muse: DESLIGADO · cadastro direto";
+ museModeToggle.setAttribute("aria-pressed",String(museMode));
+ museModeToggle.classList.toggle("is-active",museMode);
+ museModeToggle.title=museMode?"Novos itens cadastrados pela Muse vão para aprovação e não aparecem na loja.":"Novos itens são salvos diretamente no inventário e podem ser publicados normalmente.";
+}
+async function toggleMuseMode(){
+ if(!currentUser||!museModeToggle)return;
+ const next=!museMode;
+ museModeToggle.disabled=true;
+ try{
+  const {error}=await supabase.from("shop_settings").upsert({id:1,muse_mode:next,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  museMode=next;updateMuseModeButton();
+  status.textContent=next?"Modo Muse ligado: novos cadastros vão para Pets aguardando aprovação.":"Modo Muse desligado: novos cadastros entram diretamente no inventário.";
+ }catch(error){status.textContent="Não foi possível alterar o Modo Muse: "+error.message;}
+ finally{museModeToggle.disabled=false;}
+}
 function updateMaintenanceButton(){
  if(!maintenanceToggle)return;
  maintenanceToggle.textContent=catalogMaintenance?"🛠️ Aviso de manutenção: ligado":"🛠️ Aviso de manutenção: desligado";
@@ -574,10 +596,10 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
     image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
    }
    const record={name:nm,variation:vr||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false};
-   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:false,approval_excluded:false}).select("id").single();
+   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:museMode,approval_excluded:false}).select("id").single();
    if(result.error)throw result.error;
    if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
-   closeEditor();await loadPets();status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚";
+   closeEditor();await loadPets();status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":(museMode?"Item salvo na fila Pets aguardando aprovação. Ainda não aparece na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚");
   }catch(err){hint.textContent="Erro ao salvar: "+err.message;save.disabled=false;cancel.disabled=false;}
  });
  panel.append(editor);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)closeEditor();});
@@ -662,10 +684,10 @@ document.addEventListener("raky-open-cropped-grid",event=>{
      const {error:upErr}=await supabase.storage.from("pet-images").upload(image_path,file,{upsert:false,contentType:file.type});
      if(upErr)throw upErr;
      const image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
-     const {data,error}=await supabase.from("pets").insert({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,image_path,image_url,archived:qt===0,created_by:currentUser.id}).select("id").single();
+     const {data,error}=await supabase.from("pets").insert({name:nm,variation:variation.value.trim()||"Normal",price:pr,quantity:qt,image_path,image_url,archived:qt===0,created_by:currentUser.id,approval_pending:museMode,approval_excluded:false}).select("id").single();
      if(error)throw error;
      savedPetId=data.id;
-     cardStatus.textContent="Salvo no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
+     cardStatus.textContent=museMode?"Salvo na fila de aprovação.":"Salvo no estoque!";save.textContent="Salvo ✓";cardStatus.classList.add("success");
     }
     [name,variation,price,quantity].forEach(field=>field.disabled=true);
     edit.hidden=false;save.disabled=true;
@@ -1368,7 +1390,8 @@ document.querySelector("#show-varieties-button")?.addEventListener("click",showV
 categoryFilter?.addEventListener("change",renderPets);
 priceSort?.addEventListener("change",renderPets);
 
-maintenanceToggle?.addEventListener("click",toggleCatalogMaintenance);
+museModeToggle?.addEventListener("click",toggleMuseMode);
+ maintenanceToggle?.addEventListener("click",toggleCatalogMaintenance);
 purchasesBlockToggle?.addEventListener("click",togglePurchasesBlocked);
 document.querySelector("#show-inventory-button").addEventListener("click",showInventory);
 // Fallback de navegação da área Muse: mantém o botão funcional mesmo se o módulo secundário demorar a iniciar.
