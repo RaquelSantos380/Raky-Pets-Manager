@@ -905,8 +905,8 @@ function parseMuseBulkInput(raw){
  if(source.startsWith("[")||source.startsWith("{")){
   const parsed=JSON.parse(source);rows=Array.isArray(parsed)?parsed:[parsed];
  }else{
-  const lines=source.split(/\\r?\\n/).filter(x=>x.trim());if(lines.length<2)throw new Error("CSV precisa de cabeçalho e pelo menos uma linha.");
-  const delimiter=lines[0].includes(";")?";":lines[0].includes("\\t")?"\\t":",";
+  const lines=source.split(/\r?\n/).filter(x=>x.trim());if(lines.length<2)throw new Error("CSV precisa de cabeçalho e pelo menos uma linha.");
+  const delimiter=lines[0].includes(";")?";":lines[0].includes("\t")?"\t":",";
   const split=line=>line.split(delimiter).map(x=>x.trim().replace(/^["']|["']$/g,""));
   const headers=split(lines[0]).map(x=>x.toLowerCase());
   rows=lines.slice(1).map(line=>{const cells=split(line),obj={};headers.forEach((h,i)=>obj[h]=cells[i]??"");return obj;});
