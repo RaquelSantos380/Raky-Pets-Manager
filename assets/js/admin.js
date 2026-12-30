@@ -927,11 +927,16 @@ function parseMuseBulkCreateInput(raw){
 }
 async function importMuseBulkCreate(){
  const input=document.querySelector("#muse-bulk-create-data"),button=document.querySelector("#muse-bulk-create-button"),note=document.querySelector("#muse-bulk-create-status");
- if(!input||!button||!note)return;
- if(!museMode){note.textContent="Ative o Modo Muse antes de cadastrar em lote.";return;}
- if(!currentUser){note.textContent="Entre na conta administradora antes de importar.";return;}
- button.disabled=true;note.textContent="Validando os itens e procurando duplicados no inventário e na pré-aprovação...";
+ if(!note){console.error("Importador Muse: elemento de status não encontrado.");return;}
+ // Limpa sempre o resultado anterior, inclusive quando a validação inicial falhar.
+ note.textContent="";
+ if(button)button.disabled=true;
  try{
+  if(!input)throw new Error("Campo de dados do importador não foi encontrado. Recarregue o painel.");
+  if(!button)throw new Error("Botão do importador não foi encontrado. Recarregue o painel.");
+  if(!museMode)throw new Error("Ative o Modo Muse antes de cadastrar em lote.");
+  if(!currentUser)throw new Error("Entre na conta administradora antes de importar.");
+  note.textContent="Validando os itens e procurando duplicados no inventário e na pré-aprovação...";
   const rows=parseMuseBulkCreateInput(input.value);
   const existingKeys=new Set();let start=0,pageSize=1000;
   while(true){
@@ -939,22 +944,34 @@ async function importMuseBulkCreate(){
    if(result.error)throw result.error;
    const batch=result.data||[];
    for(const pet of batch)existingKeys.add(normalizeMuseCreateText(pet.name)+"|"+String(pet.variation||"Normal").trim().toUpperCase());
-   if(batch.length<pageSize)break;start+=pageSize;
+   if(batch.length<pageSize)break;
+   start+=pageSize;
   }
-  const accepted=[],skipped=[]; 
+  const accepted=[],skipped=[];
   for(const row of rows){
    const key=normalizeMuseCreateText(row.name)+"|"+row.variation.trim().toUpperCase();
    if(existingKeys.has(key)){skipped.push(row.name+" ("+row.variation+"): duplicado");continue;}
    existingKeys.add(key);
    accepted.push({name:row.name,variation:row.variation,price:row.price,quantity:row.quantity,image_path:null,image_url:null,archived:false,created_by:currentUser.id,approval_pending:true,approval_excluded:false});
   }
-  if(!accepted.length){note.textContent="Nenhum cadastro criado: os "+skipped.length+" item(ns) enviados já existem. "+skipped.slice(0,6).join(" · ");return;}
+  if(!accepted.length){
+   note.textContent="Nenhum cadastro criado: os "+skipped.length+" item(ns) enviados já existem. "+skipped.slice(0,6).join(" · ");
+   return;
+  }
+  note.textContent="Enviando "+accepted.length+" item(ns) para a pré-aprovação...";
   const inserted=await supabase.from("pets").insert(accepted).select("id");
-  if(inserted.error)throw new Error("O banco recusou o lote; nenhum item foi cadastrado. "+inserted.error.message);
-  await loadPets();await loadPreapproval();
-  note.textContent=inserted.data.length+" item(ns) novo(s) enviados à pré-aprovação. "+skipped.length+" duplicado(s) ignorado(s). Nenhum item foi publicado. "+(skipped.length?"Duplicados: "+skipped.slice(0,8).join(" · "):"");
- }catch(error){note.textContent="Importação cancelada sem cadastrar o lote: "+error.message;}
- finally{button.disabled=false;}
+  if(inserted.error)throw new Error("O banco recusou o lote. Nenhum item foi cadastrado: "+inserted.error.message);
+  const insertedRows=inserted.data||[];
+  if(insertedRows.length!==accepted.length)throw new Error("O banco não confirmou todos os itens enviados. Confira a pré-aprovação antes de repetir o lote.");
+  await Promise.all([loadPets(),loadPreapproval()]);
+  note.textContent=insertedRows.length+" item(ns) novo(s) enviados à pré-aprovação. "+skipped.length+" duplicado(s) ignorado(s). Nenhum item foi publicado."+(skipped.length?" Duplicados: "+skipped.slice(0,8).join(" · "):"");
+ }catch(error){
+  const message=error&&error.message?error.message:String(error);
+  note.textContent="Importação não concluída: "+message;
+  console.error("Falha no cadastro em lote da Muse:",error);
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 function parseMuseBulkInput(raw){
  const source=String(raw||"").trim();if(!source)throw new Error("Cole os dados primeiro.");
