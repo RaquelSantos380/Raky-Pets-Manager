@@ -991,6 +991,43 @@ async function uploadPreapprovalPhotoFiles(){
  }catch(error){note.textContent="Envio de fotos interrompido: "+error.message;}
  finally{button.disabled=false;input.value="";}
 }
+async function uploadPreapprovalPhotoZip(){
+ const input=document.querySelector("#preapproval-photo-zip"),button=document.querySelector("#preapproval-upload-photo-zip"),note=document.querySelector("#preapproval-photo-import-status");
+ if(!input||!button||!note)return;
+ const archive=input.files?.[0];if(!archive){note.textContent="Selecione um arquivo ZIP primeiro.";return;}
+ if(!window.JSZip){note.textContent="O leitor ZIP não carregou. Atualize a página e tente novamente.";return;}
+ button.disabled=true;note.textContent="Lendo o ZIP e preparando as imagens...";
+ try{
+  const zip=await window.JSZip.loadAsync(archive),files=[];
+  for(const [zipPath,entry] of Object.entries(zip.files)){
+   if(entry.dir||zipPath.split("/").some(part=>part.startsWith("__MACOSX"))||zipPath.split("/").pop().startsWith("."))continue;
+   const filename=zipPath.split("/").pop();
+   if(!/\.(jpe?g|png|webp|gif|avif)$/i.test(filename))continue;
+   const blob=await entry.async("blob");
+   const type=blob.type||({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif"}[filename.split(".").pop().toLowerCase()]||"application/octet-stream");
+   files.push(new File([blob],filename,{type}));
+  }
+  if(!files.length)throw new Error("Não encontrei imagens JPG, PNG, WEBP, GIF ou AVIF dentro do ZIP.");
+  const pending=preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0);
+  const byName=new Map();
+  for(const item of pending){const key=normalizeMuseCreateText(item.name);if(!byName.has(key))byName.set(key,[]);byName.get(key).push(item);}
+  let saved=0;const skipped=[];
+  for(const file of files){
+   const stem=file.name.replace(/\.[^.]+$/,""),matches=byName.get(normalizeMuseCreateText(stem))||[];
+   if(matches.length!==1){skipped.push(file.name+": "+(matches.length?"nome repetido na pré-aprovação":"item não encontrado"));continue;}
+   const item=matches[0],ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+   const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const uploaded=await supabase.storage.from("pet-images").upload(path,file,{upsert:false,contentType:file.type||"image/jpeg"});
+   if(uploaded.error)throw new Error(file.name+": "+uploaded.error.message);
+   const url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
+   await savePreapprovalPhoto(item,path,url);saved++;
+   note.textContent="Processando ZIP: "+saved+"/"+files.length+" foto(s) vinculada(s)...";
+  }
+  await loadPreapproval();
+  note.textContent=saved+" foto(s) do ZIP vinculada(s). "+skipped.length+" arquivo(s) ignorado(s). Nenhum item foi aprovado ou publicado."+(skipped.length?" Detalhes: "+skipped.slice(0,10).join(" · "):"");
+ }catch(error){note.textContent="Não foi possível importar o ZIP: "+error.message;}
+ finally{button.disabled=false;input.value="";}
+}
 function parseMuseBulkCreateInput(raw){
  const source=String(raw||"").trim();if(!source)throw new Error("Cole o JSON primeiro.");
  let rows;try{const parsed=JSON.parse(source);rows=Array.isArray(parsed)?parsed:[parsed];}catch(error){throw new Error("JSON inválido: "+error.message);}
@@ -1314,6 +1351,7 @@ document.querySelector("#refresh-preapproval-button")?.addEventListener("click",
 document.querySelector("#preapproval-auto-match-photos")?.addEventListener("click",autoMatchPreapprovalPhotos);
 document.querySelector("#preapproval-import-photo-urls")?.addEventListener("click",importPreapprovalPhotoUrls);
 document.querySelector("#preapproval-upload-photo-files")?.addEventListener("click",uploadPreapprovalPhotoFiles);
+document.querySelector("#preapproval-upload-photo-zip")?.addEventListener("click",uploadPreapprovalPhotoZip);
 ["#preapproval-search","#preapproval-category","#preapproval-variety","#preapproval-price-filter","#preapproval-sort"].forEach(selector=>document.querySelector(selector)?.addEventListener(selector==="#preapproval-search"||selector==="#preapproval-price-filter"?"input":"change",renderPreapproval));
 document.querySelector("#preapproval-select-all")?.addEventListener("change",event=>{
  const rows=preapprovalVisibleRows();
