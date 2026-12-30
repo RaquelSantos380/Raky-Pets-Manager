@@ -900,7 +900,7 @@ async function approveSelectedMuseSuggestions(){
  finally{if(button)button.disabled=false;if(selectAll)selectAll.disabled=false;}
 }
 function normalizeMuseCreateText(value){
- return String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
 function parseMuseBulkCreateInput(raw){
  const source=String(raw||"").trim();if(!source)throw new Error("Cole o JSON primeiro.");
