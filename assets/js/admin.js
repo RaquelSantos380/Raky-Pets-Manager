@@ -953,7 +953,7 @@ async function importPreapprovalPhotoUrls(){
    const row=rows[i]||{},name=String(row.name||"").trim(),variation=String(row.variation||"").trim();
    const url=String(row.image_url||row.photo_url||"").trim();
    if(!name||!url)throw new Error("Linha "+(i+1)+": informe name e image_url (ou photo_url).");
-   if(!/^https:\\/\\//i.test(url))throw new Error("Linha "+(i+1)+": a foto precisa ter URL HTTPS pública.");
+   if(!url.toLowerCase().startsWith("https://"))throw new Error("Linha "+(i+1)+": a foto precisa ter URL HTTPS pública.");
    const key=preapprovalPhotoKey(name,variation);
    if(seen.has(key))throw new Error("Nome/variação repetido no JSON: "+name);
    seen.add(key);
@@ -1311,6 +1311,9 @@ function showPreapproval(){if(museReviewView)museReviewView.hidden=true;
 }
 document.querySelector("#show-preapproval-button")?.addEventListener("click",showPreapproval);
 document.querySelector("#refresh-preapproval-button")?.addEventListener("click",loadPreapproval);
+document.querySelector("#preapproval-auto-match-photos")?.addEventListener("click",autoMatchPreapprovalPhotos);
+document.querySelector("#preapproval-import-photo-urls")?.addEventListener("click",importPreapprovalPhotoUrls);
+document.querySelector("#preapproval-upload-photo-files")?.addEventListener("click",uploadPreapprovalPhotoFiles);
 ["#preapproval-search","#preapproval-category","#preapproval-variety","#preapproval-price-filter","#preapproval-sort"].forEach(selector=>document.querySelector(selector)?.addEventListener(selector==="#preapproval-search"||selector==="#preapproval-price-filter"?"input":"change",renderPreapproval));
 document.querySelector("#preapproval-select-all")?.addEventListener("change",event=>{
  const rows=preapprovalVisibleRows();
