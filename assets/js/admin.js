@@ -915,8 +915,10 @@ function parseMuseBulkCreateInput(raw){
   const rawCategory=normalizeMuseCreateText(row.category).replace(/ /g,"");
   const category=categoryAliases[rawCategory];if(!category)throw new Error("Item "+line+": category inválida. Use pet, toy, vehicle, clothing, sticker, food ou stroller.");
   const suppliedVariation=String(row.variation??"").trim();
+  // Normalize case and whitespace before checking the one-letter internal code.
+  const suppliedCode=suppliedVariation.toUpperCase().replace(/\s+/g,"");
   let variation=category==="pet"?(suppliedVariation||"Normal"):codes[category];
-  if(category!=="pet"&&suppliedVariation&&normalizeMuseCreateText(suppliedVariation).replace(/ /g,"")!==codes[category].toLowerCase())
+  if(category!=="pet"&&suppliedCode&&suppliedCode!==codes[category])
    throw new Error("Item "+line+": para a categoria "+category+", variation deve ser "+codes[category]+" (código interno).");
   if(variation.length>20)throw new Error("Item "+line+": variation pode ter no máximo 20 caracteres.");
   const quantity=Number(row.quantity);if(row.quantity===undefined||row.quantity===""||!Number.isInteger(quantity)||quantity<0)throw new Error("Item "+line+": quantity deve ser um inteiro maior ou igual a zero.");
