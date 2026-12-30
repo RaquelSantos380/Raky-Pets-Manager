@@ -857,21 +857,28 @@ function updatePreapprovalSelection(rows){
  if(bulkPriceButton)bulkPriceButton.disabled=selectedVisible===0;
  for(const id of [...selectedPreapprovalIds])if(!preapprovalItems.some(p=>String(p.id)===id))selectedPreapprovalIds.delete(id);
 }
-async function updateMuseReviewTab(){const b=document.querySelector("#show-muse-review-button");if(!b)return;const r=await supabase.from("muse_change_suggestions").select("id",{count:"exact",head:true}).eq("status","pending");if(!r.error)b.textContent="📝 Revisar alterações ("+(r.count||0)+")";}
+async function updateMuseReviewTab(){const b=document.querySelector("#show-muse-review-button");if(!b)return;const r=await supabase.from("muse_change_suggestions").select("id",{count:"exact",head:true}).eq("status","pending");if(!r.error)b.textContent="📝 O que a Muse alterou ("+(r.count||0)+")";}
 async function approveMuseSuggestion(item){
- const p=item.proposed_data||{},o=item.original_data||{};
- const updateData={name:p.name,variation:p.variation,price:p.price,quantity:p.quantity,approval_pending:false,updated_at:new Date().toISOString(),...(p.image_path?{image_path:p.image_path,image_url:p.image_url}:{})};
- const u=await supabase.from("pets").update(updateData).eq("id",item.pet_id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+ const p=item.proposed_data||{};
+ const current=await supabase.from("pets").select("*").eq("id",item.pet_id).maybeSingle();
+ if(current.error)throw current.error;
+ if(!current.data)throw new Error("O pet original não foi encontrado. A proposta continua pendente.");
+ const pet=current.data;
+ if(pet.archived||Number(pet.quantity)<=0)throw new Error("Este pet está arquivado ou sem estoque. A proposta continua pendente.");
+ const updateData={name:p.name,variation:p.variation,price:p.price,quantity:p.quantity,approval_pending:!!pet.approval_pending,updated_at:new Date().toISOString(),...(p.image_path?{image_path:p.image_path,image_url:p.image_url}:{})};
+ const u=await supabase.from("pets").update(updateData).eq("id",item.pet_id).select("id").maybeSingle();
  if(u.error)throw u.error;
- if(!u.data)throw new Error("Item "+(o.name||item.pets?.name||"selecionado")+" não está mais na pré-aprovação ou está sem estoque.");
- const pub=await supabase.rpc("publish_changes");
- if(pub.error){
-  const rollback={name:o.name,variation:o.variation,price:o.price,quantity:o.quantity,approval_pending:true,updated_at:new Date().toISOString(),image_path:o.image_path||null,image_url:o.image_url||null};
-  const rb=await supabase.from("pets").update(rollback).eq("id",item.pet_id).eq("approval_pending",false);
-  throw new Error("Falha ao publicar "+(o.name||"item")+": "+pub.error.message+(rb.error?" · Falha ao restaurar: "+rb.error.message:" · Item restaurado à pré-aprovação."));
+ if(!u.data)throw new Error("Não foi possível aplicar a proposta. Ela continua pendente.");
+ if(!pet.approval_pending){
+  const pub=await supabase.rpc("publish_changes");
+  if(pub.error){
+   const rollback={name:pet.name,variation:pet.variation,price:pet.price,quantity:pet.quantity,approval_pending:!!pet.approval_pending,updated_at:new Date().toISOString(),image_path:pet.image_path||null,image_url:pet.image_url||null};
+   const rb=await supabase.from("pets").update(rollback).eq("id",item.pet_id);
+   throw new Error("Falha ao atualizar a loja: "+pub.error.message+(rb.error?" · Falha ao restaurar: "+rb.error.message:" · Dados originais restaurados."));
+  }
  }
  const d=await supabase.from("muse_change_suggestions").update({status:"approved",reviewed_at:new Date().toISOString(),reviewed_by:currentUser?.id}).eq("id",item.id).eq("status","pending");
- if(d.error)throw new Error("Item publicado, mas a proposta não foi atualizada: "+d.error.message);
+ if(d.error)throw new Error("Alteração aplicada, mas a proposta não foi atualizada: "+d.error.message);
  return true;
 }
 async function approveSelectedMuseSuggestions(){
