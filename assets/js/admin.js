@@ -902,6 +902,95 @@ async function approveSelectedMuseSuggestions(){
 function normalizeMuseCreateText(value){
  return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
+function preapprovalPhotoKey(name,variation=""){
+ return normalizeMuseCreateText(name)+"|"+String(variation||"").trim().toUpperCase().replace(/\\s+/g,"");
+}
+async function savePreapprovalPhoto(item,path,url){
+ const result=await supabase.from("pets").update({image_path:path,image_url:url,updated_at:new Date().toISOString()})
+  .eq("id",item.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+ if(result.error)throw result.error;
+ if(!result.data)throw new Error("Item "+item.name+" não está mais na pré-aprovação.");
+ item.image_path=path;item.image_url=url;
+}
+async function autoMatchPreapprovalPhotos(){
+ const button=document.querySelector("#preapproval-auto-match-photos"),note=document.querySelector("#preapproval-photo-import-status");
+ if(!button||!note)return;
+ button.disabled=true;note.textContent="Procurando fotos existentes com nome e variação correspondentes...";
+ try{
+  const result=await supabase.from("pets").select("name,variation,image_path,image_url").eq("archived",false).not("image_url","is",null);
+  if(result.error)throw result.error;
+  const byKey=new Map();
+  for(const row of result.data||[]){
+   if(!row.image_url)continue;
+   const key=preapprovalPhotoKey(row.name,row.variation);
+   if(!byKey.has(key))byKey.set(key,new Set());
+   byKey.get(key).add(JSON.stringify({path:row.image_path||null,url:row.image_url}));
+  }
+  let matched=0,ambiguous=0;
+  for(const item of preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0&&!p.image_url)){
+   const choices=byKey.get(preapprovalPhotoKey(item.name,item.variation));
+   if(!choices?.size)continue;
+   if(choices.size!==1){ambiguous++;continue;}
+   const photo=JSON.parse([...choices][0]);
+   await savePreapprovalPhoto(item,photo.path,photo.url);matched++;
+  }
+  renderPreapproval();
+  note.textContent=matched+" foto(s) associada(s) automaticamente. "+ambiguous+" correspondência(s) ambígua(s) ficaram sem alteração. Nenhum item foi aprovado ou publicado.";
+ }catch(error){note.textContent="Falha ao procurar fotos: "+error.message;}
+ finally{button.disabled=false;}
+}
+async function importPreapprovalPhotoUrls(){
+ const input=document.querySelector("#preapproval-photo-json"),button=document.querySelector("#preapproval-import-photo-urls"),note=document.querySelector("#preapproval-photo-import-status");
+ if(!input||!button||!note)return;
+ button.disabled=true;
+ try{
+  const parsed=JSON.parse(input.value||"[]"),rows=Array.isArray(parsed)?parsed:[parsed];
+  if(!rows.length)throw new Error("Cole uma lista JSON com fotos.");
+  if(rows.length>500)throw new Error("O limite é 500 fotos por lote.");
+  const byKey=new Map(preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).map(p=>[preapprovalPhotoKey(p.name,p.variation),p]));
+  const seen=new Set();let saved=0;const skipped=[];
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i]||{},name=String(row.name||"").trim(),variation=String(row.variation||"").trim();
+   const url=String(row.image_url||row.photo_url||"").trim();
+   if(!name||!url)throw new Error("Linha "+(i+1)+": informe name e image_url (ou photo_url).");
+   if(!/^https:\\/\\//i.test(url))throw new Error("Linha "+(i+1)+": a foto precisa ter URL HTTPS pública.");
+   const key=preapprovalPhotoKey(name,variation);
+   if(seen.has(key))throw new Error("Nome/variação repetido no JSON: "+name);
+   seen.add(key);
+   const item=byKey.get(key);
+   if(!item){skipped.push(name+" ("+(variation||"Normal")+"): não encontrado");continue;}
+   await savePreapprovalPhoto(item,null,url);saved++;
+  }
+  await loadPreapproval();note.textContent=saved+" foto(s) vinculada(s). "+skipped.length+" item(ns) não encontrados. Itens continuam na pré-aprovação.";
+ }catch(error){note.textContent="Importação de fotos não concluída: "+error.message;}
+ finally{button.disabled=false;}
+}
+async function uploadPreapprovalPhotoFiles(){
+ const input=document.querySelector("#preapproval-photo-files"),button=document.querySelector("#preapproval-upload-photo-files"),note=document.querySelector("#preapproval-photo-import-status");
+ if(!input||!button||!note)return;
+ const files=[...(input.files||[])];if(!files.length){note.textContent="Selecione as imagens primeiro.";return;}
+ button.disabled=true;
+ try{
+  const pending=preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0);
+  const byName=new Map();
+  for(const item of pending){const key=normalizeMuseCreateText(item.name);if(!byName.has(key))byName.set(key,[]);byName.get(key).push(item);}
+  let saved=0;const skipped=[];
+  for(const file of files){
+   if(!file.type.startsWith("image/")){skipped.push(file.name+": arquivo não é imagem");continue;}
+   const stem=file.name.replace(/\\.[^.]+$/,""),matches=byName.get(normalizeMuseCreateText(stem))||[];
+   if(matches.length!==1){skipped.push(file.name+": "+(matches.length?"nome duplicado; use JSON com variação":"nome não encontrado"));continue;}
+   const item=matches[0],ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+   const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const uploaded=await supabase.storage.from("pet-images").upload(path,file,{upsert:false,contentType:file.type});
+   if(uploaded.error)throw new Error(file.name+": "+uploaded.error.message);
+   const url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
+   await savePreapprovalPhoto(item,path,url);saved++;
+  }
+  await loadPreapproval();
+  note.textContent=saved+" foto(s) enviada(s) e vinculada(s). "+skipped.length+" arquivo(s) ignorado(s). Nenhum item foi aprovado ou publicado."+(skipped.length?" Detalhes: "+skipped.slice(0,8).join(" · "):"");
+ }catch(error){note.textContent="Envio de fotos interrompido: "+error.message;}
+ finally{button.disabled=false;input.value="";}
+}
 function parseMuseBulkCreateInput(raw){
  const source=String(raw||"").trim();if(!source)throw new Error("Cole o JSON primeiro.");
  let rows;try{const parsed=JSON.parse(source);rows=Array.isArray(parsed)?parsed:[parsed];}catch(error){throw new Error("JSON inválido: "+error.message);}
