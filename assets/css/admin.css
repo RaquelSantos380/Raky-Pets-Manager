@@ -405,3 +405,11 @@
 .order-delivery-dot:disabled{opacity:.5;cursor:wait}
 .order-delivery-progress{height:7px;overflow:hidden;border-radius:99px;background:#e8eee5;margin:-5px 0 8px}
 .order-delivery-progress span{display:block;height:100%;border-radius:inherit;background:#63a875;transition:width .2s ease}
+
+/* Modo Muse e fila de aprovação */
+.muse-mode-toggle.is-active{background:#dff5c7!important;border:2px solid #4f8d36!important;color:#214a1a!important;font-weight:800;box-shadow:0 0 0 2px #dff5c755}
+.preapproval-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.preapproval-toolbar input,.preapproval-toolbar select{min-width:140px;flex:1}
+.preapproval-bulkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;background:#eef6eb;border:1px solid #cfe1c8;border-radius:14px;margin:12px 0}
+.preapproval-bulkbar label{display:flex;align-items:center;gap:7px}
+.preapproval-bulk-price-label input{width:110px}
