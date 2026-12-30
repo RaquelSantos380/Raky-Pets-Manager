@@ -487,36 +487,41 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
  const nameSuggestions=node("div","elve-search-suggestions","");nameSuggestions.hidden=true;nameSuggestions.style.display="grid";nameSuggestions.style.gap="6px";nameSuggestions.style.marginTop="6px";details.append(nameSuggestions);
  const elveHint=node("small","muted","Carregando lista de pets e valores do Elvebredd...");details.append(elveHint);
  const elveReference=node("small","muted","");elveReference.hidden=true;elveReference.style.display="block";elveReference.style.marginTop="4px";price.parentElement.append(elveReference);
- let elveList=[];
- loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista completa do Elvebredd carregada ("+elveList.length+" itens)"+(result.source==="backup"?" pelo servidor reserva":"")+". Pesquise o nome do pet para preencher o preço automaticamente.";applyElvePrice();}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
+ let elveList=[],chosenElvePet=null;
+ loadElvebreddPets().then(result=>{elveList=result.list.filter(item=>item&&item.name);petOptions.replaceChildren();for(const item of elveList){const option=document.createElement("option");option.value=item.name;petOptions.append(option);}elveHint.textContent="Lista do Elvebredd carregada ("+elveList.length+" itens). Clique em uma sugestão para selecionar o pet e consultar o preço.";}).catch(error=>{elveHint.textContent="Não foi possível carregar os valores automáticos: "+error.message+" Você ainda pode cadastrar manualmente.";});
  function applyElvePrice(){
-  const typed=name.value.trim();
-  if(category.value!=="pet"){nameSuggestions.hidden=true;elveReference.hidden=true;elveHint.textContent="Elvebredd é usado somente para pets. Informe o preço deste item manualmente.";return;}
-  const selected=elveList.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
-  if(selected){
-   nameSuggestions.hidden=true;
-   if(selected.type!=="pets"){elveReference.hidden=true;elveHint.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
-   const converted=elvebreddPrice(selected,variation.value);
-   if(converted===null){elveReference.hidden=true;elveHint.textContent="Pet encontrado, mas não há valor Elvebredd disponível para esta variação. Preencha manualmente.";return;}
-   const reference=elvebreddRawValue(selected,variation.value);
-   price.value=converted.toFixed(2).replace(".",",");
-   const markup=Math.round(elvebreddMarkup(reference)*100);
-   elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · acréscimo de "+markup+"%: "+brl(converted);
-   elveHint.textContent="Valor automático: "+brl(converted)+" (Elvebredd + "+markup+"%). Confira e edite se desejar.";
+  if(category.value!=="pet"){chosenElvePet=null;nameSuggestions.hidden=true;elveReference.hidden=true;elveHint.textContent="Elvebredd é usado somente para pets. Informe o preço deste item manualmente.";return;}
+  if(!chosenElvePet||normalizeElveName(chosenElvePet.name)!==normalizeElveName(name.value)){
+   chosenElvePet=null;elveReference.hidden=true;
+   const matches=closestElvebreddPets(name.value.trim(),elveList);
+   nameSuggestions.replaceChildren();
+   matches.forEach(item=>{
+    const option=node("button","button-secondary",item.name+" · "+(item.type||"item"));option.type="button";option.style.width="100%";
+    option.addEventListener("click",()=>{
+     chosenElvePet=item;name.value=item.name;nameSuggestions.hidden=true;
+     if(item.type!=="pets"){elveReference.hidden=true;elveHint.textContent="Opção selecionada ("+item.type+"). Informe o preço manualmente.";return;}
+     const converted=elvebreddPrice(item,variation.value);
+     if(converted===null){elveReference.hidden=true;elveHint.textContent="Pet selecionado, mas sem valor Elvebredd para esta variação. Preencha manualmente.";return;}
+     const reference=elvebreddRawValue(item,variation.value),markup=Math.round(elvebreddMarkup(reference)*100);
+     price.value=converted.toFixed(2).replace(".",",");
+     elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · acréscimo de "+markup+"%: "+brl(converted);
+     elveHint.textContent="Preço aplicado após o clique: "+brl(converted)+".";
+    });
+    nameSuggestions.append(option);
+   });
+   nameSuggestions.hidden=matches.length===0;
+   elveHint.textContent=matches.length?"Clique na opção correta do Elvebredd para aplicar o preço. Digitar não altera o valor.":"Nenhuma opção selecionada. O preço atual foi preservado.";
    return;
   }
-  elveReference.hidden=true;
-  const matches=closestElvebreddPets(typed,elveList);
-  nameSuggestions.replaceChildren();
-  matches.forEach(item=>{
-   const option=node("button","button-secondary","");option.type="button";option.textContent=item.name+" · "+(item.type||"item");option.style.width="100%";
-   option.addEventListener("click",()=>{name.value=item.name;name.dispatchEvent(new Event("input",{bubbles:true}));applyElvePrice();});
-   nameSuggestions.append(option);
-  });
-  nameSuggestions.hidden=matches.length===0;
+  if(chosenElvePet.type!=="pets")return;
+  const converted=elvebreddPrice(chosenElvePet,variation.value);
+  if(converted===null){elveReference.hidden=true;elveHint.textContent="Sem valor Elvebredd para esta variação. O preço atual foi preservado.";return;}
+  const reference=elvebreddRawValue(chosenElvePet,variation.value),markup=Math.round(elvebreddMarkup(reference)*100);
+  price.value=converted.toFixed(2).replace(".",",");
+  elveReference.hidden=false;elveReference.textContent="Referência Elvebredd: "+brl(reference)+" · acréscimo de "+markup+"%: "+brl(converted);
  }
- name.addEventListener("input",applyElvePrice);
- variation.addEventListener("input",applyElvePrice);
+ name.addEventListener("input",()=>{chosenElvePet=null;applyElvePrice();});
+ variation.addEventListener("input",()=>{if(chosenElvePet)applyElvePrice();});
  const quantity=addField(details,"Quantidade em estoque","quantity",pet?String(pet.quantity):"1","number");
   const quantityHint=node("small","muted","Com uma foto que mostre o selo xN, tento identificar a quantidade automaticamente.");
   quantity.parentElement.append(quantityHint);
@@ -705,33 +710,31 @@ document.addEventListener("raky-open-cropped-grid",event=>{
     for(const petData of available){const option=document.createElement("option");option.value=petData.name;dl.append(option);}
     entry.name.setAttribute("list",listId);entry.card.append(dl);
     const suggestion=node("button","button-secondary","");suggestion.type="button";suggestion.hidden=true;suggestion.style.width="100%";entry.name.parentElement.after(suggestion);
-    const autoPrice=()=>{
-     if(category.value!=="pets"){suggestion.hidden=true;return;}
-     const typed=entry.name.value.trim();
-     const selected=available.find(item=>normalizeElveName(item.name)===normalizeElveName(typed));
-     if(selected){
-      suggestion.hidden=true;
-      if(selected.type!=="pets"||category.value!=="pets"){entry.cardStatus.textContent="Item encontrado na lista do Elvebredd ("+selected.type+"). Informe o preço manualmente.";return;}
-       const converted=elvebreddPrice(selected,entry.variation.value);
-      if(converted===null){entry.cardStatus.textContent="Pet encontrado, mas sem valor para esta variação. Informe manualmente.";return;}
-      entry.price.value=converted.toFixed(2).replace(".",",");
-      const reference=elvebreddRawValue(selected,entry.variation.value);
-      const markup=Math.round(elvebreddMarkup(reference)*100);
-      entry.cardStatus.textContent="Preço Elvebredd + "+markup+"%: "+brl(converted)+" · referência: "+brl(reference)+" · confira antes de salvar.";
-      return;
-     }
-     const matches=closestElvebreddPets(typed,available);
+    let chosen=null;
+    const showOptions=()=>{
+     if(category.value!=="pets"){suggestion.hidden=true;chosen=null;return;}
+     chosen=null;
+     const matches=closestElvebreddPets(entry.name.value.trim(),available);
      suggestion.replaceChildren();
      matches.forEach(item=>{
       const option=node("button","button-secondary",item.name+" · "+(item.type||"item"));option.type="button";option.style.width="100%";
-      option.addEventListener("click",()=>{entry.name.value=item.name;autoPrice();});
+      option.addEventListener("click",()=>{
+       chosen=item;entry.name.value=item.name;suggestion.hidden=true;
+       if(item.type!=="pets"){entry.cardStatus.textContent="Opção selecionada ("+item.type+"). Informe o preço manualmente.";return;}
+       const converted=elvebreddPrice(item,entry.variation.value);
+       if(converted===null){entry.cardStatus.textContent="Pet selecionado, mas sem valor para esta variação. Preencha manualmente.";return;}
+       entry.price.value=converted.toFixed(2).replace(".",",");
+       const reference=elvebreddRawValue(item,entry.variation.value),markup=Math.round(elvebreddMarkup(reference)*100);
+       entry.cardStatus.textContent="Preço aplicado após o clique: "+brl(converted)+" · Elvebredd: "+brl(reference)+" · acréscimo: "+markup+"%.";
+      });
       suggestion.append(option);
      });
      suggestion.hidden=matches.length===0;
+     entry.cardStatus.textContent=matches.length?"Clique na opção correta do Elvebredd para aplicar o preço. Digitar não altera o valor.":"Nenhuma opção selecionada; preço atual preservado.";
     };
-    entry.name.addEventListener("input",autoPrice);entry.variation.addEventListener("input",autoPrice);
-    // Se a lista carregar depois que o nome foi digitado, tenta preencher o valor também.
-    if(entry.name.value.trim())autoPrice();
+    entry.name.addEventListener("input",showOptions);
+    entry.variation.addEventListener("input",()=>{if(chosen?.type==="pets"){const converted=elvebreddPrice(chosen,entry.variation.value);if(converted!==null)entry.price.value=converted.toFixed(2).replace(".",",");}});
+    // Não aplicar preço automaticamente ao carregar a lista ou ao digitar o nome.
    });
    // Sem correspondência, mantém o nome digitado e permite cadastro manual.
   }).catch(error=>{entries.forEach(entry=>{if(!entry.save.disabled)entry.cardStatus.textContent="Lista Elvebredd indisponível; preencha nome e preço manualmente. "+error.message;});});
