@@ -42,7 +42,7 @@ async function verifyAdmin(user){
 }
 async function enterIfAdmin(user){
  if(!await verifyAdmin(user)){await supabase.auth.signOut();showLogin("Sua conta não está autorizada como administradora.");return false;}
- currentUser=user;showDashboard();await loadPets();await loadSellerPresence();updatePreapprovalTab();await updateMuseReviewTab();return true;
+ currentUser=user;showDashboard();await loadPets();await loadSellerPresence();await loadPreapproval();await updateMuseReviewTab();return true;
 }
 function node(tag,cls="",value=""){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
 function brl(v){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));}
@@ -599,7 +599,7 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
    const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:museMode,approval_excluded:false}).select("id").single();
    if(result.error)throw result.error;
    if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
-   closeEditor();await loadPets();status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":(museMode?"Item salvo na fila Pets aguardando aprovação. Ainda não aparece na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚");
+   closeEditor();await loadPets();if(!pet&&museMode)await loadPreapproval();status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":(museMode?"Item salvo na fila Pets aguardando aprovação. Ainda não aparece na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚");
   }catch(err){hint.textContent="Erro ao salvar: "+err.message;save.disabled=false;cancel.disabled=false;}
  });
  panel.append(editor);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)closeEditor();});
