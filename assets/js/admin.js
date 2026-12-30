@@ -601,10 +601,20 @@ function openEditor(pet=null, initialFile=null, preCropped=false){
     image_url=supabase.storage.from("pet-images").getPublicUrl(image_path).data.publicUrl;
    }
    const record={name:nm,variation:vr||"Normal",price:pr,quantity:qt,image_path,image_url,archived:false};
-   const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:museMode,approval_excluded:false}).select("id").single();
-   if(result.error)throw result.error;
-   if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
-   closeEditor();await loadPets();if(!pet&&museMode)await loadPreapproval();status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":(museMode?"Item salvo na fila Pets aguardando aprovação. Ainda não aparece na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚");
+   if(pet&&museMode){
+    const original={name:pet.name,variation:pet.variation,price:pet.price,quantity:pet.quantity,image_path:pet.image_path||null,image_url:pet.image_url||null};
+    const proposed={name:nm,variation:vr||"Normal",price:pr,quantity:qt,...(selectedFile?{image_path,image_url}:{})};
+    const {error}=await supabase.from("muse_change_suggestions").insert({pet_id:pet.id,proposed_data:proposed,original_data:original,created_by:currentUser.id});
+    if(error)throw error;
+    closeEditor();await loadPets();await loadMuseReview();
+    status.textContent="Alteração enviada para aprovação da Raky. O item original continua intacto na loja.";
+   }else{
+    const result=pet?await supabase.from("pets").update(record).eq("id",pet.id):await supabase.from("pets").insert({...record,created_by:currentUser.id,approval_pending:museMode,approval_excluded:false}).select("id").single();
+    if(result.error)throw result.error;
+    if(!pet&&category.value==="pet"&&result.data?.id){document.dispatchEvent(new CustomEvent("raky-pet-created",{detail:{petId:result.data.id}}));}
+    closeEditor();await loadPets();if(!pet&&museMode)await loadPreapproval();
+    status.textContent=pet?"Item atualizado! Use Salvar e publicar para refletir na loja.":(museMode?"Item salvo na fila Pets aguardando aprovação. Ainda não aparece na loja.":"Item salvo diretamente no inventário! Use Salvar e publicar para atualizar a loja. 💚");
+   }
   }catch(err){hint.textContent="Erro ao salvar: "+err.message;save.disabled=false;cancel.disabled=false;}
  });
  panel.append(editor);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)closeEditor();});
