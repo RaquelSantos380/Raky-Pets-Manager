@@ -359,7 +359,7 @@ function renderVarieties(){
   const itemCategory=inventoryCategory(item),variety=petVariety(item);
   const matches=filter==="all"||(itemCategory==="pet"&&(filter==="neon"?variety.neon:filter==="mega"?variety.mega:filter==="potion"?variety.potion:true));
   return matches&&String(item.name||"").toLocaleLowerCase("pt-BR").includes(term);
- }).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"pt-BR"));
+ }).sort((a,b)=>{const sort=document.querySelector("#varieties-price-sort")?.value||"price-desc";const delta=Number(a.price||0)-Number(b.price||0);if(sort==="price-asc"&&delta!==0)return delta;if(sort==="price-desc"&&delta!==0)return -delta;return String(a.name||"").localeCompare(String(b.name||""),"pt-BR");});
  const counts={pet:0,toy:0,clothing:0,vehicle:0,sticker:0,food:0,stroller:0};
  pets.forEach(item=>counts[inventoryCategory(item)]++);
  const labels={pet:"Pets",toy:"Brinquedos",clothing:"Roupas",vehicle:"Veículos",sticker:"Figurinhas",food:"Comidas",stroller:"Carrinhos"};
@@ -367,7 +367,7 @@ function renderVarieties(){
  varietiesSummary.textContent=selectedLabel+": "+rows.length+" item(ns) exibido(s). Estoque total — "+Object.keys(counts).map(key=>labels[key]+": "+counts[key]).join(" · ")+".";
  varietiesGrid.replaceChildren();
  const selectAll=document.querySelector("#varieties-select-all");if(selectAll){selectAll.checked=rows.length>0&&rows.every(item=>selectedVarietyPetIds.has(String(item.id)));selectAll.indeterminate=rows.some(item=>selectedVarietyPetIds.has(String(item.id)))&&!selectAll.checked;}
- const selectedCount=document.querySelector("#varieties-selected-count");if(selectedCount)selectedCount.textContent=selectedVarietyPetIds.size+" selecionado(s)";
+ const selectedCount=document.querySelector("#varieties-selected-count");if(selectedCount)selectedCount.textContent=selectedVarietyPetIds.size+" selecionado(s)";const bulkPanel=document.querySelector("#varieties-bulk-panel");if(bulkPanel){bulkPanel.hidden=selectedVarietyPetIds.size===0;if(!selectedVarietyPetIds.size)bulkPanel.open=false;}
  if(!rows.length){varietiesGrid.append(node("div","notice","Nenhum pet encontrado nesta variedade."));return;}
  for(const pet of rows){
   const card=node("article","admin-pet-card"),info=node("div","admin-pet-info");
@@ -1678,6 +1678,7 @@ document.querySelector("#varieties-bulk-price-button")?.addEventListener("click"
 document.querySelector("#varieties-bulk-variation-button")?.addEventListener("click",()=>applyBulkVarietyChange("variation"));
 document.querySelector("#varieties-bulk-category-button")?.addEventListener("click",()=>applyBulkVarietyChange("category"));
 document.querySelector("#varieties-category-filter")?.addEventListener("change",renderVarieties);
+document.querySelector("#varieties-price-sort")?.addEventListener("change",renderVarieties);
 document.querySelector("#varieties-bulk-delete")?.addEventListener("click",deleteBulkVarietyPets);
 varietiesSearch?.addEventListener("input",renderVarieties);
 document.querySelector("#refresh-varieties-button")?.addEventListener("click",loadPets);
