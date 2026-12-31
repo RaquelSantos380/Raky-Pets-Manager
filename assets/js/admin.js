@@ -1873,7 +1873,7 @@ document.querySelector("#muse-review-select-all")?.addEventListener("change",eve
  museReviewGrid?.querySelectorAll(".muse-review-card").forEach(card=>{const box=card.querySelector(".muse-review-select input");if(box){box.checked=check;box.dispatchEvent(new Event("change"));}});
 });
 document.querySelector("#muse-approve-selected")?.addEventListener("click",approveSelectedMuseSuggestions);
-document.querySelector("#muse-review-select-all")?.addEventListener("change",event=>{const selected=event.target.checked;museReviewGrid?.querySelectorAll(".muse-review-card").forEach(card=>{const box=card.querySelector(".muse-review-select input");if(box){box.checked=selected;const id=String(card.dataset.suggestionId);if(selected)selectedMuseSuggestionIds.add(id);else selectedMuseSuggestionIds.delete(id);}});loadMuseReviewSelectionState([...selectedMuseSuggestionIds].map(id=>({id})));});
+document.querySelector("#muse-review-select-all")?.addEventListener("change",event=>{const selected=event.target.checked;museReviewGrid?.querySelectorAll(".muse-review-card").forEach(card=>{const box=card.querySelector(".muse-review-select input");if(box){box.checked=selected;const id=String(card.dataset.suggestionId);if(selected)selectedMuseSuggestionIds.add(id);else selectedMuseSuggestionIds.delete(id);}});loadMuseReview();});
 ["search","category","variation","price-sort"].forEach(key=>{const el=document.querySelector("#muse-review-"+key);el?.addEventListener(key==="search"?"input":"change",()=>loadMuseReview());});
 document.querySelector("#muse-review-bulk-price-button")?.addEventListener("click",()=>applyMuseReviewBulkChange("price"));
 document.querySelector("#muse-review-bulk-variation-button")?.addEventListener("click",()=>applyMuseReviewBulkChange("variation"));
