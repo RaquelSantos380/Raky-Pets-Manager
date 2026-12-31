@@ -428,3 +428,17 @@
 .varieties-bulk-panel[open] .varieties-bulk-tools{margin:10px 0 2px;}
 .varieties-bulk-panel .varieties-bulk-tools{margin:10px 0 2px;}
 @media(max-width:600px){.varieties-controls{grid-template-columns:1fr;}.varieties-controls label:last-child{grid-column:auto;}.varieties-selection-toolbar{align-items:flex-start;gap:9px}.varieties-selection-toolbar .varieties-select-all{flex-basis:100%;}.varieties-selection-toolbar>strong{flex:1}.varieties-bulk-panel{flex-basis:100%;}.varieties-bulk-panel .varieties-bulk-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px}.varieties-bulk-panel .varieties-bulk-tools>*{width:100%;min-width:0}.varieties-bulk-panel .delete-pet-button{min-height:42px;width:100%;border-radius:10px;font-size:.9rem}}
+
+
+/* Revisão Muse: filtros, ordenação e edição compacta de propostas */
+.muse-review-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.muse-review-filters label{display:grid;gap:5px;min-width:0;font-size:.8rem;font-weight:700;color:var(--dark)}
+.muse-review-filters input,.muse-review-filters select,.muse-review-bulk-fields input,.muse-review-bulk-fields select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit}
+.muse-review-bulk-panel{flex:1 0 100%;border-top:1px solid #dce8dc;padding-top:9px}
+.muse-review-bulk-panel summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--dark);font-size:.84rem;font-weight:800;cursor:pointer;list-style:none}
+.muse-review-bulk-panel summary::-webkit-details-marker{display:none}
+.muse-review-bulk-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.muse-review-bulk-fields label{display:grid;gap:5px;font-size:.78rem;font-weight:700}
+.muse-review-bulk-fields button{width:100%;min-height:40px}
+@media(max-width:760px){.muse-review-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.muse-review-filters{grid-template-columns:1fr}.muse-review-bulk-fields{grid-template-columns:1fr}.muse-review-toolbar{align-items:flex-start}.muse-review-toolbar strong{margin-right:0}}
