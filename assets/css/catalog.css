@@ -709,3 +709,20 @@ body{
   font-size:.76rem;white-space:nowrap;
 }
 @media(max-width:390px){.site-header .request-pet-button{right:9px;bottom:max(72px,calc(env(safe-area-inset-bottom) + 72px));font-size:.72rem;padding:8px 11px}}
+
+
+/* Ajustes v132: urgência discreta, seta acima do filtro e fotos em fundo branco. */
+.pet-image-wrap{background:#fff!important}
+.pet-last-badge{
+  position:absolute;top:10px;right:10px;z-index:2;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:25px;padding:4px 9px;border:1px solid #f0d4a5;
+  border-radius:999px;background:#fff4dc;color:#9a641f;
+  font-size:.7rem;font-weight:900;line-height:1;
+  box-shadow:0 2px 7px rgba(75,55,25,.12);
+}
+.catalog-guide-hint:before{
+  top:auto;bottom:-7px;left:calc(50% - 7px);
+  transform:rotate(225deg);
+  border:0;border-right:1px solid #d7e5d1;border-bottom:1px solid #d7e5d1;
+}
