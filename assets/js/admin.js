@@ -1170,8 +1170,104 @@ async function importMuseBulkSuggestions(){
  }catch(error){note.textContent="Importação não concluída: "+error.message;}
  finally{button.disabled=false;}
 }
-async function loadMuseReview(){if(!museReviewGrid)return;museReviewStatus.textContent="Carregando propostas...";const r=await supabase.from("muse_change_suggestions").select("*,pets(name,image_url)").order("created_at",{ascending:false});if(r.error){museReviewStatus.textContent="Erro: "+r.error.message;return;}museReviewGrid.replaceChildren();const list=(r.data||[]).filter(x=>x.status==="pending"),pending=list;const toolbar=document.querySelector("#muse-review-toolbar");if(toolbar)toolbar.hidden=!list.length;const selectAll=document.querySelector("#muse-review-select-all");if(selectAll){selectAll.checked=list.length>0&&list.every(x=>selectedMuseSuggestionIds.has(String(x.id)));selectAll.indeterminate=list.some(x=>selectedMuseSuggestionIds.has(String(x.id)))&&!selectAll.checked;}const selectedCount=list.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;const countEl=document.querySelector("#muse-review-selected-count");if(countEl)countEl.textContent=selectedCount+" selecionado(s)";const bulkButton=document.querySelector("#muse-approve-selected");if(bulkButton){bulkButton.disabled=!selectedCount;bulkButton.textContent=selectedCount?"Publicar selecionados ("+selectedCount+")":"Publicar selecionados";}if(!list.length)museReviewGrid.append(node("p","notice","Não há alterações aguardando revisão."));
-for(const item of list){const p=item.proposed_data||{},o=item.original_data||{},card=node("article","muse-review-card");const pick=node("label","muse-review-select");const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selectedMuseSuggestionIds.has(String(item.id));checkbox.setAttribute("aria-label","Selecionar proposta de "+(item.pets?.name||o.name||"item"));checkbox.addEventListener("change",()=>{if(checkbox.checked)selectedMuseSuggestionIds.add(String(item.id));else selectedMuseSuggestionIds.delete(String(item.id));const total=list.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;const c=document.querySelector("#muse-review-selected-count");if(c)c.textContent=total+" selecionado(s)";const b=document.querySelector("#muse-approve-selected");if(b){b.disabled=!total;b.textContent=total?"Publicar selecionados ("+total+")":"Publicar selecionados";}const all=document.querySelector("#muse-review-select-all");if(all){all.checked=list.length>0&&total===list.length;all.indeterminate=total>0&&total<list.length;}});pick.append(checkbox,node("span","","Selecionar"));card.append(pick,node("strong","",item.pets?.name||o.name||"Item"),node("small","muted",new Date(item.created_at).toLocaleString("pt-BR")+" · "+(item.status==="pending"?"Aguardando":item.status==="approved"?"Aprovada":"Rejeitada")));const diff=node("div","muse-comparison");[["Nome",o.name,p.name],["Variação",o.variation,p.variation],["Preço",brl(o.price),brl(p.price)],["Quantidade",o.quantity,p.quantity],["Foto",o.image_url?"Atual":"Sem foto",p.image_url?"Nova foto":"Mantida"]].forEach(([label,before,after])=>{const row=node("div","muse-diff-row");row.append(node("span","",label),node("span","",String(before??"—")),node("strong","",String(after??"—")));diff.append(row);});const photoBox=node("div","muse-photo-comparison");const currentPhoto=o.image_url||item.pets?.image_url||"";const proposedPhoto=p.image_url||currentPhoto;const addReviewPhoto=(label,url,alt)=>{const wrap=node("div","muse-photo-option");wrap.append(node("strong","",label));if(url){const img=node("img","muse-review-image");img.src=url;img.alt=alt;img.loading="lazy";wrap.append(img);}else wrap.append(node("div","muse-no-photo","Sem foto disponível"));photoBox.append(wrap);};addReviewPhoto("Foto atual",currentPhoto,"Foto atual de "+(item.pets?.name||o.name||"item"));addReviewPhoto(p.image_url?"Foto proposta":"Foto mantida",proposedPhoto,"Foto proposta de "+(p.name||o.name||"item"));card.append(photoBox,diff);if(item.status==="pending"){const actions=node("div","muse-review-actions"),yes=node("button","","Aprovar alteração"),no=node("button","button-secondary","Rejeitar");yes.type=no.type="button";yes.addEventListener("click",async()=>{yes.disabled=true;try{await approveMuseSuggestion(item);selectedMuseSuggestionIds.delete(String(item.id));await loadMuseReview();await loadPreapproval();await loadPets();}catch(e){yes.disabled=false;museReviewStatus.textContent=e.message;}});no.addEventListener("click",async()=>{no.disabled=true;const d=await supabase.from("muse_change_suggestions").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser?.id}).eq("id",item.id).eq("status","pending");if(d.error){no.disabled=false;museReviewStatus.textContent=d.error.message;}else await loadMuseReview();});actions.append(yes,no);card.append(actions);}museReviewGrid.append(card);}museReviewStatus.textContent=pending.length+" alteração(ões) aguardando sua aprovação. Nada é publicado automaticamente.";await updateMuseReviewTab();}
+function museSuggestionCategory(item){
+ const p=item.proposed_data||{},code=String(p.variation||"").trim().toUpperCase();
+ if(code==="P")return "clothing";if(code==="G")return "sticker";if(code==="B")return "toy";if(code==="V")return "vehicle";if(code==="C")return "food";if(code==="S")return "stroller";return "pet";
+}
+function museSuggestionVariationMatches(item,filter){
+ const code=String(item.proposed_data?.variation||"Normal").trim().toUpperCase();
+ if(filter==="normal")return !code||code==="NORMAL";
+ if(filter==="neon")return code.startsWith("N")&&!code.startsWith("NR");
+ if(filter==="mega")return code.startsWith("M");
+ if(filter==="flyride")return code.includes("F")||code.includes("R");
+ if(filter==="other")return code!=="NORMAL"&&!code.startsWith("N")&&!code.startsWith("M")&&!code.includes("F")&&!code.includes("R");
+ return true;
+}
+async function loadMuseReview(){
+ if(!museReviewGrid)return;
+ museReviewStatus.textContent="Carregando propostas...";
+ const r=await supabase.from("muse_change_suggestions").select("*,pets(name,image_url)").order("created_at",{ascending:false});
+ if(r.error){museReviewStatus.textContent="Erro: "+r.error.message;return;}
+ const all=(r.data||[]).filter(x=>x.status==="pending");
+ const term=(document.querySelector("#muse-review-search")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const category=document.querySelector("#muse-review-category")?.value||"all";
+ const variation=document.querySelector("#muse-review-variation")?.value||"all";
+ const sort=document.querySelector("#muse-review-price-sort")?.value||"price-desc";
+ const list=all.filter(item=>{
+  const p=item.proposed_data||{},name=String(p.name||item.pets?.name||item.original_data?.name||"").toLocaleLowerCase("pt-BR");
+  return (!term||name.includes(term))&&(category==="all"||museSuggestionCategory(item)===category)&&museSuggestionVariationMatches(item,variation);
+ }).sort((a,b)=>{
+  const delta=Number(a.proposed_data?.price||0)-Number(b.proposed_data?.price||0);
+  if(sort==="price-asc"&&delta!==0)return delta;
+  if(sort==="price-desc"&&delta!==0)return -delta;
+  return String(a.proposed_data?.name||"").localeCompare(String(b.proposed_data?.name||""),"pt-BR");
+ });
+ for(const id of [...selectedMuseSuggestionIds])if(!all.some(x=>String(x.id)===id))selectedMuseSuggestionIds.delete(id);
+ museReviewGrid.replaceChildren();
+ const toolbar=document.querySelector("#muse-review-toolbar");if(toolbar)toolbar.hidden=!all.length;
+ const selectAll=document.querySelector("#muse-review-select-all");
+ if(selectAll){selectAll.checked=list.length>0&&list.every(x=>selectedMuseSuggestionIds.has(String(x.id)));selectAll.indeterminate=list.some(x=>selectedMuseSuggestionIds.has(String(x.id)))&&!selectAll.checked;}
+ const selectedCount=list.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;
+ const countEl=document.querySelector("#muse-review-selected-count");if(countEl)countEl.textContent=selectedCount+" selecionado(s)";
+ const bulkButton=document.querySelector("#muse-approve-selected");if(bulkButton){bulkButton.disabled=!selectedCount;bulkButton.textContent=selectedCount?"Publicar selecionados ("+selectedCount+")":"Publicar selecionados";}
+ const bulkPanel=document.querySelector("#muse-review-bulk-panel");if(bulkPanel){bulkPanel.hidden=!selectedCount;if(!selectedCount)bulkPanel.open=false;}
+ if(!list.length)museReviewGrid.append(node("p","notice",all.length?"Nenhuma proposta corresponde aos filtros.":"Não há alterações aguardando revisão."));
+ for(const item of list){
+  const p=item.proposed_data||{},o=item.original_data||{},card=node("article","muse-review-card");card.dataset.suggestionId=item.id;
+  const pick=node("label","muse-review-select"),checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selectedMuseSuggestionIds.has(String(item.id));checkbox.setAttribute("aria-label","Selecionar proposta de "+(item.pets?.name||o.name||"item"));
+  checkbox.addEventListener("change",()=>{if(checkbox.checked)selectedMuseSuggestionIds.add(String(item.id));else selectedMuseSuggestionIds.delete(String(item.id));loadMuseReviewSelectionState(list);});
+  pick.append(checkbox,node("span","","Selecionar"));card.append(pick,node("strong","",item.pets?.name||o.name||"Item"),node("small","muted",new Date(item.created_at).toLocaleString("pt-BR")+" · Aguardando"));
+  const diff=node("div","muse-comparison");
+  [["Nome",o.name,p.name],["Categoria",museSuggestionCategory({proposed_data:{variation:o.variation}}),museSuggestionCategory(item)],["Variação",o.variation,p.variation],["Preço",brl(o.price),brl(p.price)],["Quantidade",o.quantity,p.quantity],["Foto",o.image_url?"Atual":"Sem foto",p.image_url?"Nova foto":"Mantida"]].forEach(([label,before,after])=>{const row=node("div","muse-diff-row");row.append(node("span","",label),node("span","",String(before??"—")),node("strong","",String(after??"—")));diff.append(row);});
+  const photoBox=node("div","muse-photo-comparison"),currentPhoto=o.image_url||item.pets?.image_url||"",proposedPhoto=p.image_url||currentPhoto;
+  const addReviewPhoto=(label,url,alt)=>{const wrap=node("div","muse-photo-option");wrap.append(node("strong","",label));if(url){const img=node("img","muse-review-image");img.src=url;img.alt=alt;img.loading="lazy";wrap.append(img);}else wrap.append(node("div","muse-no-photo","Sem foto disponível"));photoBox.append(wrap);};
+  addReviewPhoto("Foto atual",currentPhoto,"Foto atual de "+(item.pets?.name||o.name||"item"));addReviewPhoto(p.image_url?"Foto proposta":"Foto mantida",proposedPhoto,"Foto proposta de "+(p.name||o.name||"item"));card.append(photoBox,diff);
+  const actions=node("div","muse-review-actions"),yes=node("button","","Aprovar alteração"),no=node("button","button-secondary","Rejeitar");yes.type=no.type="button";
+  yes.addEventListener("click",async()=>{yes.disabled=true;try{await approveMuseSuggestion(item);selectedMuseSuggestionIds.delete(String(item.id));await loadMuseReview();await loadPreapproval();await loadPets();}catch(e){yes.disabled=false;museReviewStatus.textContent=e.message;}});
+  no.addEventListener("click",async()=>{no.disabled=true;const d=await supabase.from("muse_change_suggestions").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser?.id}).eq("id",item.id).eq("status","pending");if(d.error){no.disabled=false;museReviewStatus.textContent=d.error.message;}else{selectedMuseSuggestionIds.delete(String(item.id));await loadMuseReview();}});
+  actions.append(yes,no);card.append(actions);museReviewGrid.append(card);
+ }
+ museReviewStatus.textContent=list.length+" proposta(s) exibida(s) de "+all.length+" aguardando revisão. Edições em lote alteram somente as propostas; nada é aplicado ao inventário até a aprovação.";
+ await updateMuseReviewTab();
+}
+function loadMuseReviewSelectionState(list){
+ const visible=list||[];
+ const total=visible.filter(x=>selectedMuseSuggestionIds.has(String(x.id))).length;
+ const count=document.querySelector("#muse-review-selected-count");if(count)count.textContent=total+" selecionado(s)";
+ const button=document.querySelector("#muse-approve-selected");if(button){button.disabled=!total;button.textContent=total?"Publicar selecionados ("+total+")":"Publicar selecionados";}
+ const all=document.querySelector("#muse-review-select-all");if(all){all.checked=visible.length>0&&total===visible.length;all.indeterminate=total>0&&total<visible.length;}
+ const panel=document.querySelector("#muse-review-bulk-panel");if(panel){panel.hidden=!total;if(!total)panel.open=false;}
+}
+async function applyMuseReviewBulkChange(field){
+ const selected=[...selectedMuseSuggestionIds];
+ if(!selected.length){museReviewStatus.textContent="Selecione propostas primeiro.";return;}
+ let patch={};
+ if(field==="price"){
+  const raw=(document.querySelector("#muse-review-bulk-price")?.value||"").trim().replace(",",".");const value=Number(raw);
+  if(!raw||!Number.isFinite(value)||value<0){museReviewStatus.textContent="Informe um preço válido.";return;}patch.price=value;
+ }else if(field==="variation"){
+  const value=(document.querySelector("#muse-review-bulk-variation")?.value||"").trim();patch.variation=value||"Normal";
+ }else if(field==="category"){
+  const value=document.querySelector("#muse-review-bulk-category")?.value;
+  const codes={pet:"Normal",toy:"B",clothing:"P",vehicle:"V",sticker:"G",food:"C",stroller:"S"};
+  if(!value){museReviewStatus.textContent="Escolha uma categoria.";return;}patch.variation=codes[value];
+ }
+ const buttons=["price","variation","category"].map(k=>document.querySelector("#muse-review-bulk-"+k+"-button"));
+ buttons.forEach(b=>{if(b)b.disabled=true;});
+ try{
+  const {data,error}=await supabase.from("muse_change_suggestions").select("id,proposed_data").in("id",selected).eq("status","pending");
+  if(error)throw error;
+  let changed=0,failed=[];
+  for(const item of data||[]){
+   const proposed={...(item.proposed_data||{}),...patch};
+   const result=await supabase.from("muse_change_suggestions").update({proposed_data:proposed}).eq("id",item.id).eq("status","pending").select("id").maybeSingle();
+   if(result.error||!result.data)failed.push(item.id);else changed++;
+  }
+  await loadMuseReview();
+  museReviewStatus.textContent=changed+" proposta(s) atualizada(s)"+(failed.length?"; "+failed.length+" falha(s).":"; ainda aguardam sua aprovação. Nenhum item foi aplicado ou publicado.");
+ }catch(error){museReviewStatus.textContent="Não foi possível editar as propostas: "+error.message;}
+ finally{buttons.forEach(b=>{if(b)b.disabled=false;});}
+}
 function showMuseReview(){inventoryView.hidden=true;varietiesView.hidden=true;ordersView.hidden=true;if(preapprovalView)preapprovalView.hidden=true;if(museReviewView)museReviewView.hidden=false;if(bulkPhotosView)bulkPhotosView.hidden=true;const cv=document.querySelector("#collages-view");if(cv)cv.hidden=true;loadMuseReview();}
 function renderPreapproval(){
  if(!preapprovalGrid)return;
@@ -1777,3 +1873,8 @@ document.querySelector("#muse-review-select-all")?.addEventListener("change",eve
  museReviewGrid?.querySelectorAll(".muse-review-card").forEach(card=>{const box=card.querySelector(".muse-review-select input");if(box){box.checked=check;box.dispatchEvent(new Event("change"));}});
 });
 document.querySelector("#muse-approve-selected")?.addEventListener("click",approveSelectedMuseSuggestions);
+document.querySelector("#muse-review-select-all")?.addEventListener("change",event=>{const selected=event.target.checked;museReviewGrid?.querySelectorAll(".muse-review-card").forEach(card=>{const box=card.querySelector(".muse-review-select input");if(box){box.checked=selected;const id=String(card.dataset.suggestionId);if(selected)selectedMuseSuggestionIds.add(id);else selectedMuseSuggestionIds.delete(id);}});loadMuseReviewSelectionState([...selectedMuseSuggestionIds].map(id=>({id})));});
+["search","category","variation","price-sort"].forEach(key=>{const el=document.querySelector("#muse-review-"+key);el?.addEventListener(key==="search"?"input":"change",()=>loadMuseReview());});
+document.querySelector("#muse-review-bulk-price-button")?.addEventListener("click",()=>applyMuseReviewBulkChange("price"));
+document.querySelector("#muse-review-bulk-variation-button")?.addEventListener("click",()=>applyMuseReviewBulkChange("variation"));
+document.querySelector("#muse-review-bulk-category-button")?.addEventListener("click",()=>applyMuseReviewBulkChange("category"));
