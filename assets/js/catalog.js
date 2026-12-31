@@ -383,14 +383,14 @@ function showFirstVisitGuides() {
     const hint = document.createElement("div");
     hint.className = "catalog-guide-hint " + className;
     hint.setAttribute("role", "status");
-    hint.innerHTML = '<span class="catalog-guide-arrow" aria-hidden="true">↓</span><strong></strong>';
+    hint.innerHTML = '<span class="catalog-guide-arrow" aria-hidden="true">↑</span><strong></strong>';
     hint.querySelector("strong").textContent = message;
     document.body.append(hint);
     const rect = target.getBoundingClientRect();
     const width = Math.min(250, window.innerWidth - 24);
     hint.style.width = width + "px";
     hint.style.left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2)) + "px";
-    hint.style.top = Math.min(window.innerHeight - 76, Math.max(8, rect.bottom + 7)) + "px";
+    hint.style.top = Math.max(8, rect.top - 62) + "px";
     return hint;
   };
   window.setTimeout(() => {
@@ -493,6 +493,13 @@ function render() {
     const stock = document.createElement("span");
     stock.className = "stock-label";
     stock.textContent = Number(pet.quantity) === 1 ? "1 disponível" : `${pet.quantity} disponíveis`;
+    if (Number(pet.quantity) === 1) {
+      const lastBadge = document.createElement("span");
+      lastBadge.className = "pet-last-badge";
+      lastBadge.textContent = "último!";
+      lastBadge.setAttribute("aria-label", "Última unidade disponível");
+      imageWrap.append(lastBadge);
+    }
     bottom.append(price, stock);
     info.append(titleLine, bottom);
     const addButton = document.createElement("button");
