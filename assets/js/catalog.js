@@ -126,6 +126,162 @@ cartBar.hidden = true;
 cartBar.addEventListener("click", openCart);
 document.body.append(cartBar);
 
+// Traduções apenas para exibição e busca. pet.name permanece sempre o nome oficial em inglês.
+const PT_ITEM_NAMES = {
+  "hedgehog":"Ouriço",
+  "bat dragon":"Dragão Morcego",
+  "frost dragon":"Dragão de Gelo",
+  "shadow dragon":"Dragão das Sombras",
+  "giraffe":"Girafa",
+  "parrot":"Papagaio",
+  "owl":"Coruja",
+  "crow":"Corvo",
+  "evil unicorn":"Unicórnio Maligno",
+  "unicorn":"Unicórnio",
+  "kangaroo":"Canguru",
+  "turtle":"Tartaruga",
+  "dancing dragon":"Dragão Dançarino",
+  "diamond butterfly":"Borboleta Diamante",
+  "blue dog":"Cachorro Azul",
+  "pink cat":"Gato Rosa",
+  "arctic reindeer":"Rena Ártica",
+  "reindeer":"Rena",
+  "monkey king":"Rei Macaco",
+  "albino monkey":"Macaco Albino",
+  "business monkey":"Macaco Executivo",
+  "ninja monkey":"Macaco Ninja",
+  "queen bee":"Abelha Rainha",
+  "king bee":"Abelha-Rei",
+  "golden penguin":"Pinguim Dourado",
+  "penguin":"Pinguim",
+  "lion":"Leão",
+  "elephant":"Elefante",
+  "hyena":"Hiena",
+  "flamingo":"Flamingo",
+  "meerkat":"Suricato",
+  "dalmatian":"Dálmata",
+  "cow":"Vaca",
+  "pig":"Porco",
+  "sheep":"Ovelha",
+  "goat":"Cabra",
+  "horse":"Cavalo",
+  "zebra":"Zebra",
+  "bear":"Urso",
+  "polar bear":"Urso Polar",
+  "brown bear":"Urso-Pardo",
+  "panda":"Panda",
+  "red panda":"Panda-Vermelho",
+  "koala":"Coala",
+  "sloth":"Bicho-Preguiça",
+  "otter":"Lontra",
+  "seal":"Foca",
+  "dolphin":"Golfinho",
+  "shark":"Tubarão",
+  "whale":"Baleia",
+  "octopus":"Polvo",
+  "crab":"Caranguejo",
+  "starfish":"Estrela-do-Mar",
+  "jellyfish":"Água-Viva",
+  "frog":"Sapo",
+  "toad":"Rã",
+  "axolotl":"Axolote",
+  "salamander":"Salamandra",
+  "snake":"Cobra",
+  "cobra":"Naja",
+  "lizard":"Lagarto",
+  "chameleon":"Camaleão",
+  "t-rex":"Tiranossauro",
+  "trex":"Tiranossauro",
+  "dodo":"Dodô",
+  "dragon":"Dragão",
+  "griffin":"Grifo",
+  "phoenix":"Fênix",
+  "unicorn":"Unicórnio",
+  "cerberus":"Cérbero",
+  "kitsune":"Kitsune",
+  "wyvern":"Serpe",
+  "hydra":"Hidra",
+  "swan":"Cisne",
+  "flamingo":"Flamingo",
+  "eagle":"Águia",
+  "hawk":"Falcão",
+  "falcon":"Falcão",
+  "raven":"Corvo",
+  "bat":"Morcego",
+  "ghost":"Fantasma",
+  "skeleton dog":"Cachorro Esqueleto",
+  "zombie wolf":"Lobo Zumbi",
+  "werewolf":"Lobisomem",
+  "vampire dragon":"Dragão Vampiro",
+  "snow owl":"Coruja-das-Neves",
+  "snow leopard":"Leopardo-das-Neves",
+  "arctic fox":"Raposa-do-Ártico",
+  "fennec fox":"Raposa-do-Deserto",
+  "red fox":"Raposa-Vermelha",
+  "fox":"Raposa",
+  "wolf":"Lobo",
+  "coyote":"Coiote",
+  "raccoon":"Guaxinim",
+  "skunk":"Gambá",
+  "badger":"Texugo",
+  "hedgehog":"Ouriço",
+  "hamster":"Hamster",
+  "mouse":"Rato",
+  "rat":"Rato",
+  "squirrel":"Esquilo",
+  "chipmunk":"Esquilo-Listrado",
+  "rabbit":"Coelho",
+  "bunny":"Coelhinho",
+  "cat":"Gato",
+  "dog":"Cachorro",
+  "chicken":"Galinha",
+  "rooster":"Galo",
+  "duck":"Pato",
+  "goose":"Ganso",
+  "turkey":"Peru",
+  "parakeet":"Periquito",
+  "cockatiel":"Calopsita",
+  "pigeon":"Pombo",
+  "seagull":"Gaivota",
+  "butterfly":"Borboleta",
+  "bee":"Abelha",
+  "ladybug":"Joaninha",
+  "caterpillar":"Lagarta",
+  "snail":"Caracol",
+  "ant":"Formiga",
+  "spider":"Aranha",
+  "scorpion":"Escorpião",
+  "dinosaur":"Dinossauro",
+  "pterodactyl":"Pterodáctilo",
+  "stegosaurus":"Estegossauro",
+  "triceratops":"Tricerátops",
+  "velociraptor":"Velociraptor",
+  "bicycle":"Bicicleta",
+  "motorcycle":"Motocicleta",
+  "scooter":"Patinete",
+  "skateboard":"Skate",
+  "hoverboard":"Hoverboard",
+  "car":"Carro",
+  "truck":"Caminhão",
+  "train":"Trem",
+  "boat":"Barco",
+  "speedboat":"Lancha",
+  "jet ski":"Jet ski",
+  "helicopter":"Helicóptero",
+  "airplane":"Avião",
+  "plane":"Avião",
+  "rocket":"Foguete",
+  "submarine":"Submarino",
+  "stroller":"Carrinho de Bebê",
+  "dog house":"Casinha de Cachorro"
+};
+function normalizeSearchText(value) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+}
+function getPortugueseItemName(officialName) {
+  return PT_ITEM_NAMES[normalizeSearchText(officialName)] || "";
+}
+
 function displayVariation(value) {
   const code = (value || "Normal").trim().toUpperCase();
   if (["B","V","P","G","C","S"].includes(code)) return "";
@@ -410,7 +566,8 @@ function showFirstVisitGuides() {
 function render() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   let rows = pets.filter((pet) => {
-    const text = `${pet.name} ${pet.variation || ""}`.toLocaleLowerCase("pt-BR");
+    const portugueseName = getPortugueseItemName(pet.name);
+    const text = normalizeSearchText(`${pet.name} ${portugueseName} ${pet.variation || ""}`);
     const petVariation = (pet.variation || "Normal").trim().toUpperCase();
     const variationGroups = {
       M: ["M", "MR", "MF"],
@@ -479,7 +636,8 @@ function render() {
     titleLine.className = "pet-title-line";
     const name = document.createElement("h2");
     name.className = "pet-name";
-    name.textContent = pet.name;
+    const portugueseName = getPortugueseItemName(pet.name);
+    name.textContent = pet.name + (portugueseName ? ` (${portugueseName})` : "");
     const variationText = document.createElement("span");
     variationText.className = "pet-variation";
     variationText.textContent = displayVariation(pet.variation);
