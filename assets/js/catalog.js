@@ -496,8 +496,8 @@ function render() {
     if (Number(pet.quantity) === 1) {
       const lastBadge = document.createElement("span");
       lastBadge.className = "pet-last-badge";
-      lastBadge.textContent = "último!";
-      lastBadge.setAttribute("aria-label", "Última unidade disponível");
+      lastBadge.textContent = "1 restante";
+      lastBadge.setAttribute("aria-label", "1 unidade restante");
       imageWrap.append(lastBadge);
     }
     bottom.append(price, stock);
