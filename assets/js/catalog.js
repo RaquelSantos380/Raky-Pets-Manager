@@ -383,7 +383,7 @@ function showFirstVisitGuides() {
     const hint = document.createElement("div");
     hint.className = "catalog-guide-hint " + className;
     hint.setAttribute("role", "status");
-    hint.innerHTML = '<span class="catalog-guide-arrow" aria-hidden="true">↑</span><strong></strong>';
+    hint.innerHTML = '<span class="catalog-guide-arrow" aria-hidden="true">↓</span><strong></strong>';
     hint.querySelector("strong").textContent = message;
     document.body.append(hint);
     const rect = target.getBoundingClientRect();
