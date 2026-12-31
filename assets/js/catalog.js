@@ -564,7 +564,7 @@ function showFirstVisitGuides() {
 }
 
 function render() {
-  const term = search.value.trim().toLocaleLowerCase("pt-BR");
+  const term = normalizeSearchText(search.value);
   let rows = pets.filter((pet) => {
     const portugueseName = getPortugueseItemName(pet.name);
     const text = normalizeSearchText(`${pet.name} ${portugueseName} ${pet.variation || ""}`);
