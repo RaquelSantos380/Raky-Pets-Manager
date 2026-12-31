@@ -1248,17 +1248,24 @@ function renderPreapproval(){
    const result=await supabase.from("muse_change_suggestions").insert({pet_id:pet.id,proposed_data:proposed,original_data:original,created_by:user.id});if(result.error)throw result.error;note.textContent="Enviado para revisão. O item original continua intacto.";proposal.open=false;await updateMuseReviewTab();
   }catch(e){note.textContent="Falha ao enviar: "+e.message;}finally{send.disabled=false;}});
 
-  save.addEventListener("click",async()=>{
-   const value=Number(price.value);
-   if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido para "+pet.name+".";return;}
-   save.disabled=true;
-   try{
-    const {error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false);
-    if(error)throw error;
-    pet.price=value;preapprovalStatus.textContent="Preço de "+pet.name+" salvo. O item continua aguardando sua aprovação.";
-   }catch(error){preapprovalStatus.textContent="Não foi possível salvar o preço: "+error.message;}
-   finally{save.disabled=false;}
-  });
+  let priceSaveQueue=Promise.resolve();
+  const persistPreapprovalPrice=()=>{
+   priceSaveQueue=priceSaveQueue.then(async()=>{
+    const raw=price.value.trim(),value=Number(raw);
+    if(raw===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido para "+pet.name+".";return;}
+    save.disabled=true;
+    try{
+     const {data,error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+     if(error)throw error;
+     if(!data)throw new Error("Este item não está mais disponível na pré-aprovação.");
+     pet.price=value;preapprovalStatus.textContent="Preço de "+pet.name+" salvo automaticamente. O item continua aguardando aprovação.";
+    }catch(error){preapprovalStatus.textContent="Não foi possível salvar o preço de "+pet.name+": "+error.message;}
+    finally{save.disabled=false;}
+   });
+   return priceSaveQueue;
+  };
+  price.addEventListener("change",persistPreapprovalPrice);
+  save.addEventListener("click",persistPreapprovalPrice);
   approve.addEventListener("click",async()=>{
    const value=Number(price.value);
    if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido antes de aprovar.";price.focus();return;}
