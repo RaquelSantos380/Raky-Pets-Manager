@@ -373,6 +373,40 @@ function openCart() {
   document.body.append(overlay);
 }
 
+function showFirstVisitGuides() {
+  const storageKey = "raky_catalog_guides_seen_v1";
+  try { if (sessionStorage.getItem(storageKey) === "1") return; } catch {}
+  const filter = document.querySelector("#variation-filter");
+  const sort = document.querySelector("#sort-toggle");
+  if (!filter || !sort) return;
+  const makeHint = (target, message, className) => {
+    const hint = document.createElement("div");
+    hint.className = "catalog-guide-hint " + className;
+    hint.setAttribute("role", "status");
+    hint.innerHTML = '<span class="catalog-guide-arrow" aria-hidden="true">↓</span><strong></strong>';
+    hint.querySelector("strong").textContent = message;
+    document.body.append(hint);
+    const rect = target.getBoundingClientRect();
+    const width = Math.min(250, window.innerWidth - 24);
+    hint.style.width = width + "px";
+    hint.style.left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2)) + "px";
+    hint.style.top = Math.min(window.innerHeight - 76, Math.max(8, rect.bottom + 7)) + "px";
+    return hint;
+  };
+  window.setTimeout(() => {
+    if (!document.body.contains(filter)) return;
+    const filterHint = makeHint(filter, "É aqui que muda as variações dos pets!", "guide-filter");
+    window.setTimeout(() => {
+      filterHint.remove();
+      const sortHint = makeHint(sort, "Clique aqui para ver os menores valores.", "guide-sort");
+      window.setTimeout(() => {
+        sortHint.remove();
+        try { sessionStorage.setItem(storageKey, "1"); } catch {}
+      }, 4200);
+    }, 4200);
+  }, 900);
+}
+
 function render() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   let rows = pets.filter((pet) => {
@@ -848,6 +882,7 @@ supabase?.auth.onAuthStateChange((_event,session)=>{
 
 loadCustomerOrders();
 loadCatalog();
+showFirstVisitGuides();
 loadSellerPresence();
 loadCatalogMaintenanceNotice();
 window.setInterval(loadSellerPresence,30000);
