@@ -34,7 +34,7 @@ if(requestButton&&isSupabaseConfigured){
   const parts=variationParts(variation),values=pet?.values||{};
   const raw=values?.[parts.age]?.[parts.potion]??(parts.potion==="nopotion"?(values?.[parts.age]?.base??pet?.value):null);
   if(raw===null||raw===undefined||raw==="")return null;
-  const number=Number(raw);return Number.isFinite(number)&&number>0?number:null;
+  const number=Number(raw);return Number.isFinite(number)&&number>0?Math.round(number*100)/100:null;
  }
  function portugueseName(pet){
   const official=String(pet?.name||"");
@@ -164,7 +164,7 @@ if(requestButton&&isSupabaseConfigured){
   const notice=node("p","purchase-notice");form.append(nick.closest("label"),builder,summary,photoLabel,photoHint,notesLabel,loginHint,loginButton,send,notice);
   panel.append(form,node("h3","sell-pet-section-title","Minhas avaliações"));const mine=node("div","sell-pet-list");panel.append(mine);
   function recalc(){
-   const known=activeItems.filter(item=>item.elve_unit_value!==null),sum=known.reduce((acc,item)=>acc+item.elve_unit_value*item.quantity,0);
+   const known=activeItems.filter(item=>item.elve_unit_value!==null),sumCents=known.reduce((acc,item)=>acc+Math.round(item.elve_unit_value*100)*item.quantity,0),sum=sumCents/100;
    total.textContent=known.length?money(sum):"Sob avaliação";
    const hasManual=manualOnly||activeItems.some(item=>item.elve_unit_value===null);
    summaryNote.textContent=hasManual?"A soma considera somente itens com valor disponível. Os demais serão conferidos manualmente pela loja.":"A oferta é uma estimativa inicial; a loja ainda fará a conferência antes de decidir.";
@@ -184,7 +184,9 @@ if(requestButton&&isSupabaseConfigured){
     const variation=variationSelect(item.variation,next=>{item.variation=next;item.elve_unit_value=elveValue(item.source_pet,next);renderItems();});
     const qtyLabel=node("label","","Quantidade"),qty=document.createElement("input");qty.type="number";qty.min="1";qty.max="999";qty.step="1";qty.value=String(item.quantity);
     qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));item.quantity=Number.isFinite(n)?Math.max(1,Math.min(999,n)):1;renderItems();});qtyLabel.append(qty);
-    const subtotal=node("strong","seller-eval-item-subtotal",item.elve_unit_value===null?"Sob avaliação":money(item.elve_unit_value*item.quantity));
+    const subtotal=node("strong","seller-eval-item-subtotal",item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*item.quantity/100));
+    qty.addEventListener("input",()=>{const raw=Number(qty.value);if(Number.isInteger(raw)&&raw>=1&&raw<=999){item.quantity=raw;subtotal.textContent=item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*raw/100);recalc();}});
+    qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));item.quantity=Number.isFinite(n)?Math.max(1,Math.min(999,n)):1;qty.value=String(item.quantity);subtotal.textContent=item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*item.quantity/100);recalc();});
     controls.append(variation,qtyLabel,subtotal);card.append(controls);itemsList.append(card);
    });
    recalc();
@@ -235,11 +237,11 @@ if(requestButton&&isSupabaseConfigured){
     const items=manualOnly?[]:activeItems.map(item=>({
      pet_name:item.pet_name,translation:item.translation||null,variation:item.variation,quantity:item.quantity,
      elve_unit_value:item.elve_unit_value,offer_unit_value:item.elve_unit_value,
-     subtotal:item.elve_unit_value===null?null:Math.round(item.elve_unit_value*item.quantity*100)/100,
+     subtotal:item.elve_unit_value===null?null:Math.round(item.elve_unit_value*100)*item.quantity/100,
      valuation_status:item.elve_unit_value===null?"manual":"elve"
     }));
-    const known=items.filter(item=>item.offer_unit_value!==null),totalOffer=known.reduce((sum,item)=>sum+item.offer_unit_value*item.quantity,0);
-    const offerTotal=known.length?Math.round(totalOffer*100)/100:null;
+    const known=items.filter(item=>item.offer_unit_value!==null),totalCents=known.reduce((sum,item)=>sum+Math.round(item.offer_unit_value*100)*item.quantity,0);
+    const offerTotal=known.length?totalCents/100:null;
     const manualReview=manualOnly||items.some(item=>item.valuation_status==="manual")||valueSource==="unavailable";
     const detailLines=manualOnly?["Avaliação manual: cliente não soube identificar os pets."]:items.map(itemSummary);
     detailLines.unshift("Oferta estimada da loja: "+(offerTotal===null?"sob avaliação":money(offerTotal)));
@@ -266,9 +268,9 @@ if(requestButton&&isSupabaseConfigured){
   renderItems();renderSuggestions();recalc();
   try{
    await loadPetSources();
-   sourceStatus.textContent=valueSource==="api"?"Valores atualizados da loja carregados.":valueSource==="backup"?"Valores de contingência carregados.":"Os valores automáticos estão temporariamente indisponíveis; você ainda pode enviar para avaliação manual.";
+   sourceStatus.textContent=valueSource==="api"||valueSource==="backup"?"Valores da loja carregados.":"Os valores não estão disponíveis agora; você ainda pode enviar para avaliação manual.";
    renderSuggestions();renderItems();
-  }catch(error){sourceStatus.textContent=error.message+" Você ainda pode enviar a foto para avaliação manual.";sourceStatus.classList.add("is-warning");}
+  }catch(error){sourceStatus.textContent="Não foi possível atualizar os valores agora. Você ainda pode enviar para avaliação manual.";sourceStatus.classList.add("is-warning");}
   await loadMine(mine);
  }
  const mine=node("div","sell-pet-list");
