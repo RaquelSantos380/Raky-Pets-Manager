@@ -105,6 +105,7 @@ if(requestButton&&isSupabaseConfigured){
   });
  }
  async function loadMine(target){
+  if(!user){target.replaceChildren(node("p","sell-pet-muted","Entre com Google para acompanhar suas avaliações enviadas."));return;}
   const {data,error}=await supabase.from("seller_pet_offers").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
   target.replaceChildren();
   if(error){target.append(node("p","sell-pet-muted","Não foi possível carregar suas avaliações: "+error.message));return;}
