@@ -183,7 +183,7 @@ if(requestButton&&isSupabaseConfigured){
     const controls=node("div","seller-eval-item-controls");
     const variation=variationSelect(item.variation,next=>{item.variation=next;item.elve_unit_value=elveValue(item.source_pet,next);renderItems();});
     const qtyLabel=node("label","","Quantidade"),qty=document.createElement("input");qty.type="number";qty.min="1";qty.max="999";qty.step="1";qty.value=String(item.quantity);
-    qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));item.quantity=Number.isFinite(n)?Math.max(1,Math.min(999,n)):1;renderItems();});qtyLabel.append(qty);
+    qtyLabel.append(qty);
     const subtotal=node("strong","seller-eval-item-subtotal",item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*item.quantity/100));
     qty.addEventListener("input",()=>{const raw=Number(qty.value);if(Number.isInteger(raw)&&raw>=1&&raw<=999){item.quantity=raw;subtotal.textContent=item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*raw/100);recalc();}});
     qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));item.quantity=Number.isFinite(n)?Math.max(1,Math.min(999,n)):1;qty.value=String(item.quantity);subtotal.textContent=item.elve_unit_value===null?"Sob avaliação":money(Math.round(item.elve_unit_value*100)*item.quantity/100);recalc();});
