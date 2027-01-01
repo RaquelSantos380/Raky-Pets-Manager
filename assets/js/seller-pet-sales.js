@@ -30,7 +30,7 @@ if(requestButton&&isSupabaseConfigured){
   return {age,potion};
  }
  function elveValue(pet,variation){
-  if(valueSource!=="api")return null;
+  if(valueSource!=="api"&&valueSource!=="backup")return null;
   const parts=variationParts(variation),values=pet?.values||{};
   const raw=values?.[parts.age]?.[parts.potion]??(parts.potion==="nopotion"?(values?.[parts.age]?.base??pet?.value):null);
   if(raw===null||raw===undefined||raw==="")return null;
@@ -91,7 +91,7 @@ if(requestButton&&isSupabaseConfigured){
   const translation=item.translation?" ("+item.translation+")":"";
   const price=item.elve_unit_value===null?"valor sob avaliação":money(item.elve_unit_value)+" por unidade";
   const subtotal=item.elve_unit_value===null?"sem oferta automática":money(item.elve_unit_value*item.quantity);
-  return item.pet_name+translation+" · "+item.variation+" · "+item.quantity+"x · Elve: "+price+" · Subtotal: "+subtotal;
+  return item.pet_name+translation+" · "+item.variation+" · "+item.quantity+"x · Valor da loja: "+price+" · Subtotal: "+subtotal;
  }
  async function notifySeller(row){
   if(!window.emailjs)return Promise.resolve();
@@ -112,7 +112,7 @@ if(requestButton&&isSupabaseConfigured){
   const labels={pending:"Aguardando conferência da loja",offer_made:"Você recebeu uma proposta da loja",countered:"Sua contraproposta foi enviada",accepted:"Proposta aceita! Vamos combinar a entrega",declined:"Avaliação encerrada",completed:"Pet recebido pela loja · Obrigada!"};
   for(const row of data){
    const card=node("article","sell-pet-card");card.append(node("strong",""," "+(row.pet_name||"Inventário")),node("p","sell-pet-status",labels[row.status]||row.status));
-   if(Number(row.offer_total)>0)card.append(node("p","sell-pet-offer","Estimativa Elvebredd 1:1: "+money(row.offer_total)));
+   if(Number(row.offer_total)>0)card.append(node("p","sell-pet-offer","Oferta estimada da loja: "+money(row.offer_total)));
    if(row.manual_review)card.append(node("p","sell-pet-muted","Um ou mais itens estão sob avaliação manual. A loja conferirá a foto antes de decidir."));
    if(Array.isArray(row.pet_items)&&row.pet_items.length){const details=node("ul","seller-eval-history-items");for(const item of row.pet_items)details.append(node("li","",itemSummary(item)));card.append(details);}
    if(row.status==="offer_made"){
@@ -136,42 +136,38 @@ if(requestButton&&isSupabaseConfigured){
   const overlay=node("div","purchase-overlay");overlay.id="sell-pet-overlay";
   const panel=node("section","purchase-panel sell-pet-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
   const close=node("button","purchase-close","✕");close.type="button";close.addEventListener("click",()=>overlay.remove());
-  panel.append(close,node("h2","seller-eval-heading","Confira na hora quanto você recebe pelos seus pets"),node("p","sell-pet-intro","Digite o nome em português, toque no pet certo e veja sua oferta."));
-  panel.append(node("p","seller-eval-disclaimer","A estimativa usa os valores numéricos do Elvebredd convertidos 1:1 em reais. É uma oferta inicial para conferência da loja, não uma promessa de pagamento. Após conferir a foto/inventário, a loja pode aceitar, recusar ou fazer uma contraproposta."));
-  if(!user){
-   panel.append(node("p","sell-pet-muted","Entre com Google para enviar e acompanhar sua avaliação."));
-   const login=document.querySelector(".account-login-button")||document.querySelector(".account-button"),enter=node("button","","Entrar com Google");
-   enter.type="button";enter.addEventListener("click",()=>{overlay.remove();login?.click();});panel.append(enter);overlay.append(panel);document.body.append(overlay);return;
-  }
-  const form=document.createElement("form");form.className="purchase-form seller-eval-form";
+  panel.append(close,node("h2","seller-eval-heading","Saiba o valor do seu pet instantaneamente"),node("p","sell-pet-intro","Digite seu nick do Roblox, escolha seus pets e descubra sua oferta na hora."));
+  panel.append(node("p","seller-eval-disclaimer","Você vê uma estimativa da oferta da loja. A equipe confere as informações e pode aceitar, recusar ou fazer uma contraproposta. Não há pagamento automático ou prazo garantido."));
+    const form=document.createElement("form");form.className="purchase-form seller-eval-form";
   const field=(labelText,name,type="text",required=true)=>{const label=node("label","",labelText),input=document.createElement("input");input.name=name;input.type=type;input.required=required;label.append(input);form.append(label);return input;};
-  const customer=field("Seu nome","customer_name");customer.value=String(user.user_metadata?.full_name||user.user_metadata?.name||"").slice(0,100);
-  const nick=field("Nick do Roblox","roblox_nick");nick.value=String(user.user_metadata?.roblox_nick||"");nick.maxLength=40;
+  const nick=field("Seu nick do Roblox","roblox_nick");nick.value=String(user?.user_metadata?.roblox_nick||"");nick.maxLength=40;nick.placeholder="Digite seu nick para começar";
   const builder=node("section","seller-eval-builder"),searchLabel=node("label","seller-eval-search-label","Buscar pet");
   const searchInput=document.createElement("input");searchInput.type="search";searchInput.placeholder="Ex.: camelo, raposa, Camel, Red Fox...";searchInput.autocomplete="off";searchLabel.append(searchInput);
   const variationLabel=node("label","seller-eval-search-variation","Variação para adicionar"),searchVariation=variationSelect("Normal",()=>{});
   variationLabel.append(searchVariation);
-  const sourceStatus=node("p","seller-eval-source-status","Carregando valores do Elvebredd..."),suggestions=node("div","seller-eval-suggestions");
+  const sourceStatus=node("p","seller-eval-source-status","Preparando os valores da loja..."),suggestions=node("div","seller-eval-suggestions");
   const itemsTitle=node("h3","seller-eval-section-title","Pets adicionados"),itemsList=node("div","seller-eval-items");
   const manualButton=node("button","seller-eval-manual-button","Não sei o nome");manualButton.type="button";
   const backButton=node("button","secondary-action seller-eval-back-button","Voltar à lista");backButton.type="button";backButton.hidden=true;
   builder.append(searchLabel,variationLabel,sourceStatus,suggestions,manualButton,backButton,itemsTitle,itemsList);
-  const photoLabel=node("label","seller-eval-photo-label","Foto/print do inventário (obrigatória)"),photo=document.createElement("input");
-  photo.type="file";photo.accept="image/jpeg,image/png,image/webp";photo.required=true;photoLabel.append(photo);
-  const photoHint=node("p","sell-pet-muted","Envie uma imagem JPG, PNG ou WEBP de até 5 MB. Você pode montar a lista antes de anexar a foto.");
+  const photoLabel=node("label","seller-eval-photo-label","Foto do inventário (opcional para pets identificados)"),photo=document.createElement("input");
+  photo.type="file";photo.accept="image/jpeg,image/png,image/webp";photoLabel.append(photo);
+  const photoHint=node("p","sell-pet-muted","Se quiser, anexe uma foto para ajudar na conferência. Para “Não sei o nome”, a foto é necessária.");
   const notesLabel=node("label","seller-eval-notes-label","Observações (opcional)"),notes=document.createElement("textarea");notes.rows=2;notes.maxLength=500;notes.placeholder="Algum detalhe que a loja precisa saber?";notesLabel.append(notes);
   const summary=node("aside","seller-eval-summary"),summaryTitle=node("strong","","Total estimado da oferta"),total=node("span","seller-eval-total","—");
-  const summaryNote=node("small","seller-eval-summary-note","Itens sem valor Elve confiável ficam sob avaliação manual e não entram na soma automática.");
+  const summaryNote=node("small","seller-eval-summary-note","Itens sem valor confiável ficam sob avaliação manual e não entram na soma automática.");
   summary.append(summaryTitle,total,summaryNote);
-  const send=node("button","seller-eval-submit","Enviar inventário para avaliação");send.type="submit";
-  const notice=node("p","purchase-notice");form.append(builder,photoLabel,photoHint,notesLabel,summary,send,notice);
+  const send=node("button","seller-eval-submit","Enviar para avaliação");send.type="submit";
+  const loginHint=node("p","sell-pet-muted","Para enviar sua oferta, entre com Google. Você pode montar sua lista antes.");
+  const loginButton=node("button","secondary-action","Entrar com Google");loginButton.type="button";loginButton.addEventListener("click",()=>{const login=document.querySelector(".account-login-button")||document.querySelector(".account-button");login?.click();});
+  const notice=node("p","purchase-notice");form.append(nick.closest("label"),builder,summary,photoLabel,photoHint,notesLabel,loginHint,loginButton,send,notice);
   panel.append(form,node("h3","sell-pet-section-title","Minhas avaliações"));const mine=node("div","sell-pet-list");panel.append(mine);
   function recalc(){
    const known=activeItems.filter(item=>item.elve_unit_value!==null),sum=known.reduce((acc,item)=>acc+item.elve_unit_value*item.quantity,0);
    total.textContent=known.length?money(sum):"Sob avaliação";
    const hasManual=manualOnly||activeItems.some(item=>item.elve_unit_value===null);
-   summaryNote.textContent=hasManual?"A soma considera somente itens com valor Elve disponível. Os demais serão conferidos manualmente pela loja.":"Oferta estimada 1:1 com o Elvebredd; a loja ainda precisa conferir a foto e pode aceitar, recusar ou contrapropor.";
-   send.disabled=!(photo.files?.length&&(manualOnly||activeItems.length>0));
+   summaryNote.textContent=hasManual?"A soma considera somente itens com valor disponível. Os demais serão conferidos manualmente pela loja.":"A oferta é uma estimativa inicial; a loja ainda fará a conferência antes de decidir.";
+   photo.required=manualOnly;loginHint.hidden=Boolean(user);loginButton.hidden=Boolean(user);send.disabled=!(nick.value.trim().length>=2&&(manualOnly?photo.files?.length:activeItems.length>0)&&Boolean(user));
   }
   function renderItems(){
    itemsList.replaceChildren();
@@ -181,7 +177,7 @@ if(requestButton&&isSupabaseConfigured){
     const card=node("article","seller-eval-item"),top=node("div","seller-eval-item-top");top.append(petImage(item.pet_name,item.pet_name));
     const title=node("strong","",item.pet_name+(item.translation?" · "+item.translation:"")),remove=node("button","seller-eval-remove","Remover");
     remove.type="button";remove.addEventListener("click",()=>{activeItems.splice(index,1);renderItems();});
-    const nameWrap=node("div","seller-eval-item-name");nameWrap.append(title,node("small","",item.elve_unit_value===null?"Valor sob avaliação":"Elve "+money(item.elve_unit_value)+" = "+money(item.elve_unit_value)+" por unidade"));
+    const nameWrap=node("div","seller-eval-item-name");nameWrap.append(title,node("small","",item.elve_unit_value===null?"Valor sob avaliação":"Valor da loja: "+money(item.elve_unit_value)+" por unidade"));
     top.append(nameWrap,remove);card.append(top);
     const controls=node("div","seller-eval-item-controls");
     const variation=variationSelect(item.variation,next=>{item.variation=next;item.elve_unit_value=elveValue(item.source_pet,next);renderItems();});
@@ -200,7 +196,7 @@ if(requestButton&&isSupabaseConfigured){
     const translation=portugueseName(pet),value=elveValue(pet,searchVariation.value),card=node("article","seller-eval-suggestion");
     card.append(petImage(pet.name,pet.name));const info=node("div","seller-eval-suggestion-info");info.append(node("strong","",pet.name));
     if(translation)info.append(node("small","",translation));
-    info.append(node("span","seller-eval-suggestion-value",value===null?"Valor sob avaliação":"Elve "+money(value)+" · oferta "+money(value)));
+    info.append(node("span","seller-eval-suggestion-value",value===null?"Valor sob avaliação":"Oferta da loja: "+money(value)));
     const add=node("button","seller-eval-add","Adicionar");add.type="button";
     add.addEventListener("click",()=>{
      if(activeItems.length>=100){notice.textContent="Você pode adicionar até 100 itens diferentes por avaliação.";return;}
@@ -227,14 +223,15 @@ if(requestButton&&isSupabaseConfigured){
   }
   form.addEventListener("submit",async event=>{
    event.preventDefault();const file=photo.files?.[0];
-   if(!file){notice.textContent="Anexe a foto/print do inventário antes de enviar.";return;}
-   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){notice.textContent="Use JPG, PNG ou WEBP de até 5 MB.";return;}
+   if(manualOnly&&!file){notice.textContent="Anexe uma foto do inventário para a avaliação manual.";return;}
+   if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){notice.textContent="Use JPG, PNG ou WEBP de até 5 MB.";return;}
+   if(!user){notice.textContent="Entre com Google para enviar sua oferta.";return;}
+   if(nick.value.trim().length<2){notice.textContent="Digite seu nick do Roblox.";nick.focus();return;}
    if(!manualOnly&&!activeItems.length){notice.textContent="Adicione pelo menos um pet ou escolha “Não sei o nome” para avaliação manual.";return;}
    send.disabled=true;send.textContent="Enviando...";
-   const path=user.id+"/"+crypto.randomUUID()+"."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);
+   const path=file?user.id+"/"+crypto.randomUUID()+"."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]):null;
    try{
-    const {error:uploadError}=await supabase.storage.from("order-request-images").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError)throw uploadError;
+    if(file){const {error:uploadError}=await supabase.storage.from("order-request-images").upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;}
     const items=manualOnly?[]:activeItems.map(item=>({
      pet_name:item.pet_name,translation:item.translation||null,variation:item.variation,quantity:item.quantity,
      elve_unit_value:item.elve_unit_value,offer_unit_value:item.elve_unit_value,
@@ -245,12 +242,12 @@ if(requestButton&&isSupabaseConfigured){
     const offerTotal=known.length?Math.round(totalOffer*100)/100:null;
     const manualReview=manualOnly||items.some(item=>item.valuation_status==="manual")||valueSource!=="api";
     const detailLines=manualOnly?["Avaliação manual: cliente não soube identificar os pets."]:items.map(itemSummary);
-    detailLines.unshift("Oferta estimada Elvebredd 1:1: "+(offerTotal===null?"sob avaliação":money(offerTotal)));
-    if(manualReview)detailLines.push("Atenção: há itens sem valor Elve confiável; conferir manualmente.");
+    detailLines.unshift("Oferta estimada da loja: "+(offerTotal===null?"sob avaliação":money(offerTotal)));
+    if(manualReview)detailLines.push("Atenção: há itens sem valor confiável; conferir manualmente.");
     if(notes.value.trim())detailLines.push("Observações: "+notes.value.trim());
     const description=detailLines.join("\n").slice(0,12000);
     const row={
-     user_id:user.id,customer_name:customer.value.trim(),customer_email:user.email,roblox_nick:nick.value.trim(),
+     user_id:user.id,customer_name:String(user.user_metadata?.full_name||user.user_metadata?.name||nick.value.trim()).slice(0,100),customer_email:user.email,roblox_nick:nick.value.trim(),
      pet_name:manualOnly?"Inventário para avaliação manual":"Inventário com "+items.length+" pets",
      pet_variation:null,description,image_path:path,asking_price:null,pet_items:items,
      elve_total:offerTotal,offer_total:offerTotal,manual_review:manualReview,
@@ -258,24 +255,24 @@ if(requestButton&&isSupabaseConfigured){
      valuation_checked_at:valueSource==="api"?new Date().toISOString():null
     };
     const {data,error}=await supabase.from("seller_pet_offers").insert(row).select("*").single();
-    if(error){await supabase.storage.from("order-request-images").remove([path]);throw error;}
+    if(error){if(path)await supabase.storage.from("order-request-images").remove([path]);throw error;}
     try{await notifySeller(data);}catch(mailError){console.warn("Aviso por e-mail não enviado:",mailError);}
-    form.reset();activeItems=[];if(manualOnly)leaveManualMode();else renderItems();restoreCustomerFields();
+    form.reset();activeItems=[];nick.value=String(user.user_metadata?.roblox_nick||"");if(manualOnly)leaveManualMode();else renderItems();
     notice.textContent="Inventário enviado para avaliação! A loja vai conferir a foto e a estimativa.";
-    send.textContent="Enviar inventário para avaliação";await loadMine(mine);recalc();
+    send.textContent="Enviar para avaliação";await loadMine(mine);recalc();
    }catch(error){console.error(error);notice.textContent="Não foi possível enviar: "+error.message;send.disabled=false;send.textContent="Tentar novamente";}
   });
   overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
   renderItems();renderSuggestions();recalc();
   try{
    await loadPetSources();
-   sourceStatus.textContent=valueSource==="api"?"Valores carregados da API Elvebredd.":"Lista de pets carregada; valores indisponíveis nesta fonte. Todos os itens ficarão sob avaliação manual.";
+   sourceStatus.textContent=valueSource==="api"?"Valores atualizados da loja carregados.":valueSource==="backup"?"Valores de contingência carregados.":"Os valores automáticos estão temporariamente indisponíveis; você ainda pode enviar para avaliação manual.";
    renderSuggestions();renderItems();
   }catch(error){sourceStatus.textContent=error.message+" Você ainda pode enviar a foto para avaliação manual.";sourceStatus.classList.add("is-warning");}
   await loadMine(mine);
  }
  const mine=node("div","sell-pet-list");
  trigger.addEventListener("click",openPanel);
- supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;});
+ supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;document.querySelector("#sell-pet-overlay .seller-eval-submit")?.closest("form")?.dispatchEvent(new Event("input"));});
  supabase.auth.getSession().then(({data})=>{user=data.session?.user||null;});
 }
