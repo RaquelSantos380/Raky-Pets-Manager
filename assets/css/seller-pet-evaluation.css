@@ -30,3 +30,14 @@
 .seller-eval-summary small{grid-column:1/-1;color:#71806d;font-size:.73rem;line-height:1.4}.seller-eval-submit:disabled{opacity:.55;cursor:not-allowed}
 .seller-eval-history-items{padding-left:19px;color:#687764;font-size:.8rem;line-height:1.55}.seller-eval-history-items li{margin:4px 0;overflow-wrap:anywhere}
 @media(max-width:520px){.sell-pet-panel{max-height:96vh;border-radius:18px;padding:16px 13px}.seller-eval-suggestion{grid-template-columns:54px minmax(0,1fr);gap:8px;padding:8px}.seller-eval-pet-image{width:54px;height:54px}.seller-eval-suggestion-info{grid-template-columns:minmax(0,1fr) auto}.seller-eval-suggestion-info strong{font-size:.84rem}.seller-eval-add{min-width:74px;padding:8px;font-size:.78rem}.seller-eval-item-controls{grid-template-columns:minmax(0,1fr) 70px minmax(70px,auto);gap:6px}.seller-eval-item-subtotal{font-size:.76rem}.seller-eval-item-top{grid-template-columns:46px minmax(0,1fr) auto;gap:7px}.seller-eval-item-top .seller-eval-pet-image{width:46px;height:46px}.seller-eval-summary{padding:11px}}
+
+/* Ajustes de leitura e largura dos cards de avaliação */
+.seller-eval-panel,.seller-eval-panel *{box-sizing:border-box}
+.seller-eval-item,.seller-eval-suggestion{min-width:0;max-width:100%}
+.seller-eval-item-name,.seller-eval-suggestion-info{min-width:0;flex:1 1 0}
+.seller-eval-item-name strong,.seller-eval-suggestion-info strong{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25}
+.seller-eval-item-name small,.seller-eval-suggestion-info small{display:block;overflow-wrap:anywhere}
+.seller-eval-summary{position:sticky;bottom:10px;z-index:4;box-shadow:0 8px 28px #173d261c}
+.seller-eval-photo-label{margin-top:12px}
+.seller-eval-form>label:first-child{margin-bottom:12px}
+@media(max-width:520px){.seller-eval-item-top{gap:9px}.seller-eval-item-name{width:calc(100% - 100px)}.seller-eval-item-controls{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}.seller-eval-item-subtotal{grid-column:1/-1;text-align:right}.seller-eval-summary{bottom:6px}}
