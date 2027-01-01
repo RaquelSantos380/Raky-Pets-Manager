@@ -68,13 +68,13 @@ if(requestButton&&isSupabaseConfigured){
   }
   if(valuesResult.status==="fulfilled"){
    const data=valuesResult.value,list=Array.isArray(data)?data:data.items;
-   if(Array.isArray(list)&&list.length){petList=list.filter(item=>item&&typeof item.name==="string");valueSource="api";return;}
+   if(Array.isArray(list)&&list.length){petList=list.filter(item=>item&&typeof item.name==="string"&&(!item.type||item.type==="pets"));valueSource="api";return;}
   }
   try{
    const response=await fetch(ELVEBREDD_BACKUP,{cache:"no-store"});
    if(!response.ok)throw new Error("Backup de valores HTTP "+response.status);
    const data=await response.json();if(!Array.isArray(data.items))throw new Error("Formato do backup inválido.");
-   petList=data.items.filter(item=>item&&typeof item.name==="string");valueSource="backup";
+   petList=data.items.filter(item=>item&&typeof item.name==="string"&&item.type==="pets");valueSource="backup";
   }catch(error){petList=[];valueSource="unavailable";throw new Error("Não foi possível carregar a lista de pets: "+error.message);}
  }
  function variationSelect(selected,onChange){
