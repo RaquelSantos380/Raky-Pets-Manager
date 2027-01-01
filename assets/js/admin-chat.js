@@ -61,7 +61,7 @@ if(nav&&dashboard&&isSupabaseConfigured){
   document.querySelectorAll("#dashboard-view>section").forEach(s=>{if(s!==view)s.hidden=true;});
   await loadOwner();await paintList();
  }
- tab.addEventListener("click",open);refreshBtn.addEventListener("click",()=>{paintList();if(currentId)loadMessages(currentId);});
+ tab.addEventListener("click",open);nav.addEventListener("click",event=>{if(event.target.closest("button")!==tab){active=false;view.hidden=true;}});refreshBtn.addEventListener("click",()=>{paintList();if(currentId)loadMessages(currentId);});
  back.addEventListener("click",()=>{currentId=null;conversationView.classList.remove("is-open");conversationTitle.textContent="Selecione uma conversa";});
  form.addEventListener("submit",async e=>{
   e.preventDefault();const message=input.value.trim();if(!message||!currentId)return;send.disabled=true;
@@ -87,7 +87,9 @@ if(nav&&dashboard&&isSupabaseConfigured){
   settingsStatus.textContent=error?"Foto enviada, mas não foi possível salvar o perfil: "+error.message:"Foto profissional atualizada.";
   if(!error)await loadOwner();
  });
- supabase.auth.onAuthStateChange(()=>{if(active)paintList();});
- supabase.channel("raky-customer-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"customer_chat_messages"},()=>{if(active){paintList();if(currentId)loadMessages(currentId);}}).on("postgres_changes",{event:"*",schema:"public",table:"customer_chat_conversations"},()=>{if(active)paintList();}).subscribe();
- window.setInterval(()=>{if(active){paintList();if(currentId)loadMessages(currentId);}},12000);
+ async function initializeAdminChat(){const {data:{session}}=await supabase.auth.getSession();if(!session?.user){tab.hidden=true;return;}const {data:allowed}=await supabase.rpc("is_raky_admin");if(!allowed){tab.hidden=true;return;}tab.hidden=false;await paintList();}
+ initializeAdminChat();
+ supabase.auth.onAuthStateChange(async(_event,session)=>{if(!session?.user){tab.hidden=true;active=false;view.hidden=true;return;}const {data:allowed}=await supabase.rpc("is_raky_admin");tab.hidden=!allowed;if(allowed)await paintList();});
+ supabase.channel("raky-customer-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"customer_chat_messages"},()=>{if(!tab.hidden){paintList();if(active&&currentId)loadMessages(currentId);}}).on("postgres_changes",{event:"*",schema:"public",table:"customer_chat_conversations"},()=>{if(!tab.hidden)paintList();}).subscribe();
+ window.setInterval(()=>{if(!tab.hidden){paintList();if(active&&currentId)loadMessages(currentId);}},12000);
 }
