@@ -107,7 +107,7 @@ begin
          and o.inventory_deducted = true
          and o.status in ('received', 'awaiting_payment', 'paid', 'preparing');
 
-      v_unavailable := concat_ws(E'\\n', nullif(v_unavailable, ''),
+      v_unavailable := concat_ws(E'\n', nullif(v_unavailable, ''),
         format('• %s%s — solicitado: %s; disponível: %s; motivo: %s.',
           v_pet.name,
           case when nullif(trim(coalesce(v_pet.variation, '')), '') is null
