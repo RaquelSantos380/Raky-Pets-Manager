@@ -729,3 +729,9 @@ body{
 
 /* Nome oficial em inglês + tradução conhecida em português no catálogo. */
 .pet-title-line{align-items:flex-start;flex-wrap:wrap;column-gap:5px;row-gap:2px}.pet-title-line .pet-name{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+
+/* Protege nomes compridos (ex.: Aurora Fox Sticker) contra quebra em coluna estreita. */
+.pet-title-line{display:block!important;width:100%;min-width:0;max-width:100%}
+.pet-title-line .pet-name,.pet-name{display:block;width:100%;min-width:0;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.25}
+.pet-title-line .pet-variation{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.pet-info{min-width:0;overflow:hidden}
