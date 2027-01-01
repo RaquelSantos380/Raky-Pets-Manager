@@ -38,6 +38,18 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
    card.append(node("p","muted","Cliente: "+row.customer_name+" · Roblox: "+row.roblox_nick+" · "+row.customer_email));
    if(row.pet_variation)card.append(node("p","muted","Variação: "+row.pet_variation));
    if(row.description)card.append(node("p","muted",row.description));
+   if(Number(row.offer_total)>0)card.append(node("p","pet-request-offer","Estimativa Elvebredd 1:1: "+money(row.offer_total)));
+   if(row.manual_review)card.append(node("p","muted","Há itens sem valor Elve confiável ou inventário sem identificação; conferir manualmente."));
+   if(Array.isArray(row.pet_items)&&row.pet_items.length){
+    const items=node("div","seller-offer-items");items.append(node("strong","muted","Itens da avaliação:"));
+    for(const item of row.pet_items){
+     const translation=item.translation?" ("+item.translation+")":"";
+     const unit=item.elve_unit_value===null?"valor sob avaliação":money(item.elve_unit_value)+" por unidade";
+     const subtotal=item.subtotal===null?"sem oferta automática":money(item.subtotal);
+     items.append(node("p","muted",item.pet_name+translation+" · "+item.variation+" · "+item.quantity+"x · Elve: "+unit+" · subtotal: "+subtotal));
+    }
+    card.append(items);
+   }
    const {data:imageData}=await supabase.storage.from("order-request-images").createSignedUrl(row.image_path,3600);
    if(imageData?.signedUrl){const img=node("img","pet-request-admin-image");img.src=imageData.signedUrl;img.alt="Pet oferecido para compra";card.append(img);}
    card.append(node("p","pet-request-status","Status: "+({pending:"Aguardando avaliação",offer_made:"Proposta da loja enviada",countered:"Cliente enviou contraproposta",accepted:"Negociação aceita",declined:"Recusada",completed:"Pet recebido"}[row.status]||row.status)));

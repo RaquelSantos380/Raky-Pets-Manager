@@ -1052,3 +1052,5 @@ loadSellerPresence();
 loadCatalogMaintenanceNotice();
 window.setInterval(loadSellerPresence,30000);
 window.setInterval(()=>{if(signedInUser&&accountArea&&!accountArea.hidden)loadCustomerOrders();},15000);
+
+export { getPortugueseItemName, normalizeSearchText };
