@@ -59,7 +59,7 @@ if(requestButton&&isSupabaseConfigured){
  }
  async function loadPetSources(){
   const [valuesResult,imagesResult]=await Promise.allSettled([
-   fetch(ELVEBREDD_API+"/api/pets",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("API Elvebredd HTTP "+response.status);return response.json();}),
+   fetch(ELVEBREDD_API+"/api/pets",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("API de valores HTTP "+response.status);return response.json();}),
    fetch(IMAGE_REFERENCES,{cache:"force-cache"}).then(async response=>{if(!response.ok)throw new Error("Catálogo de imagens HTTP "+response.status);return response.json();})
   ]);
   if(imagesResult.status==="fulfilled"){
@@ -72,7 +72,7 @@ if(requestButton&&isSupabaseConfigured){
   }
   try{
    const response=await fetch(ELVEBREDD_BACKUP,{cache:"no-store"});
-   if(!response.ok)throw new Error("Backup Elvebredd HTTP "+response.status);
+   if(!response.ok)throw new Error("Backup de valores HTTP "+response.status);
    const data=await response.json();if(!Array.isArray(data.items))throw new Error("Formato do backup inválido.");
    petList=data.items.filter(item=>item&&typeof item.name==="string");valueSource="backup";
   }catch(error){petList=[];valueSource="unavailable";throw new Error("Não foi possível carregar a lista de pets: "+error.message);}
@@ -216,11 +216,10 @@ if(requestButton&&isSupabaseConfigured){
    manualButton.hidden=false;backButton.hidden=true;renderItems();renderSuggestions();
   }
   manualButton.addEventListener("click",setManualMode);backButton.addEventListener("click",leaveManualMode);
-  searchInput.addEventListener("input",renderSuggestions);searchVariation.addEventListener("change",renderSuggestions);photo.addEventListener("change",recalc);
-  function restoreCustomerFields(){
-   customer.value=String(user.user_metadata?.full_name||user.user_metadata?.name||"").slice(0,100);
-   nick.value=String(user.user_metadata?.roblox_nick||"");
-  }
+  searchInput.addEventListener("input",renderSuggestions);searchVariation.addEventListener("change",renderSuggestions);photo.addEventListener("change",recalc);nick.addEventListener("input",recalc);
+  supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;nick.value=String(user?.user_metadata?.roblox_nick||nick.value||"");loginHint.hidden=Boolean(user);loginButton.hidden=Boolean(user);recalc();});
+  supabase.auth.getSession().then(({data})=>{user=data.session?.user||null;nick.value=String(user?.user_metadata?.roblox_nick||nick.value||"");loginHint.hidden=Boolean(user);loginButton.hidden=Boolean(user);recalc();});
+  
   form.addEventListener("submit",async event=>{
    event.preventDefault();const file=photo.files?.[0];
    if(manualOnly&&!file){notice.textContent="Anexe uma foto do inventário para a avaliação manual.";return;}
@@ -240,7 +239,7 @@ if(requestButton&&isSupabaseConfigured){
     }));
     const known=items.filter(item=>item.offer_unit_value!==null),totalOffer=known.reduce((sum,item)=>sum+item.offer_unit_value*item.quantity,0);
     const offerTotal=known.length?Math.round(totalOffer*100)/100:null;
-    const manualReview=manualOnly||items.some(item=>item.valuation_status==="manual")||valueSource!=="api";
+    const manualReview=manualOnly||items.some(item=>item.valuation_status==="manual")||valueSource==="unavailable";
     const detailLines=manualOnly?["Avaliação manual: cliente não soube identificar os pets."]:items.map(itemSummary);
     detailLines.unshift("Oferta estimada da loja: "+(offerTotal===null?"sob avaliação":money(offerTotal)));
     if(manualReview)detailLines.push("Atenção: há itens sem valor confiável; conferir manualmente.");
@@ -251,8 +250,8 @@ if(requestButton&&isSupabaseConfigured){
      pet_name:manualOnly?"Inventário para avaliação manual":"Inventário com "+items.length+" pets",
      pet_variation:null,description,image_path:path,asking_price:null,pet_items:items,
      elve_total:offerTotal,offer_total:offerTotal,manual_review:manualReview,
-     elve_source:valueSource==="api"?"elvebredd-value-api":valueSource==="backup"?"github-backup-manual":"unavailable",
-     valuation_checked_at:valueSource==="api"?new Date().toISOString():null
+     elve_source:valueSource==="api"?"elvebredd-value-api":valueSource==="backup"?"github-backup-values":"unavailable",
+     valuation_checked_at:valueSource==="api"||valueSource==="backup"?new Date().toISOString():null
     };
     const {data,error}=await supabase.from("seller_pet_offers").insert(row).select("*").single();
     if(error){if(path)await supabase.storage.from("order-request-images").remove([path]);throw error;}
