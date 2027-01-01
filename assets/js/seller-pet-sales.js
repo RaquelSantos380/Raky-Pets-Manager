@@ -46,7 +46,7 @@ if(requestButton&&isSupabaseConfigured){
  }
  function searchScore(query,text){
   if(!text)return 0;if(text===query)return 1;if(text.startsWith(query))return .96;if(text.includes(query))return .9;
-  return text.split(" ").some(part=>part.startsWith(query))?.82:0;
+  return text.split(" ").some(part=>part.startsWith(query)) ? .82 : 0;
  }
  function findPets(query){
   const q=normalize(query);if(q.length<2)return [];
@@ -54,7 +54,7 @@ if(requestButton&&isSupabaseConfigured){
   return petList.map(pet=>{
    const names=[normalize(pet.name),normalize(portugueseName(pet)),...aliasesFor(pet)];
    return {pet,score:Math.max(0,...names.flatMap(name=>[searchScore(q,name),searchScore(singular,name)]))};
-  }).filter(x=>x.score>=.48).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en")).slice(0,12).map(x=>x.pet);
+  }).filter(x=>x.score>=.48).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en")).slice(0,20).map(x=>x.pet);
  }
  async function loadPetSources(){
   const [valuesResult,imagesResult]=await Promise.allSettled([

@@ -85,7 +85,7 @@ if(nav&&dashboard&&ordersView&&inventory&&isSupabaseConfigured){
  function offerDialog(row){
   const overlay=node("div","editor-overlay"),panel=node("section","editor-panel");panel.append(node("p","eyebrow","PROPOSTA DE COMPRA"),node("h2","","Quanto você oferece pelo pet?"));
   const form=document.createElement("form");form.className="pet-editor-form";
-  const label=node("label","","Valor da proposta (R$)"),price=document.createElement("input");price.type="number";price.min="0.01";price.step="0.01";price.required=true;price.value=String(row.customer_counter||row.asking_price||"");label.append(price);form.append(label);
+  const label=node("label","","Valor da proposta (R$)"),price=document.createElement("input");price.type="number";price.min="0.01";price.step="0.01";price.required=true;price.value=String(row.offer_total||row.customer_counter||row.asking_price||"");label.append(price);form.append(label);
   const msgLabel=node("label","","Mensagem (opcional)"),msg=document.createElement("textarea");msg.rows=3;msg.maxLength=500;msg.placeholder="Escreva uma mensagem...";msg.value=row.seller_message||"";msgLabel.append(msg);form.append(msgLabel);
   const actions=node("div","editor-actions"),cancel=node("button","button-secondary","Cancelar"),send=node("button","","Enviar proposta");cancel.type="button";send.type="submit";actions.append(cancel,send);form.append(actions);
   const note=node("p","muted","A pessoa poderá aceitar, recusar ou enviar uma contraproposta.");cancel.addEventListener("click",()=>overlay.remove());
