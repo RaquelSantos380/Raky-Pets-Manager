@@ -24,6 +24,7 @@ if(requestButton&&isSupabaseConfigured){
  const normalize=value=>normalizeSearchText(value).replace(/[^a-z0-9]+/g," ").trim();
  function variationParts(variation){
   const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");let age="default",potion="nopotion";
+  if(!code||code==="NORMAL")return {age,potion};
   if(code==="M"||code.startsWith("M"))age="mega";else if(code==="N"||code.startsWith("N"))age="neon";
   if(code.includes("FR"))potion="fly_ride";else if(code.endsWith("R"))potion="ride";else if(code.endsWith("F"))potion="fly";
   return {age,potion};
