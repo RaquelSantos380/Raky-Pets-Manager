@@ -61,7 +61,8 @@ if(header&&isSupabaseConfigured){
  });
  async function onSession(session){
   user=session?.user||null;login.hidden=Boolean(user);form.hidden=!user;
-  if(user){try{await refresh();}catch{}}
+  if(channel){await supabase.removeChannel(channel);channel=null;}
+  if(user){channel=supabase.channel("raky-customer-chat-"+user.id).on("postgres_changes",{event:"*",schema:"public",table:"customer_chat_messages",filter:"customer_id=eq."+user.id},()=>refresh()).subscribe();try{await refresh();}catch{}}
   else{conversation=null;messages.replaceChildren();}
  }
  await loadOwner();
