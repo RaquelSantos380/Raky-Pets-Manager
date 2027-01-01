@@ -513,9 +513,18 @@ function openCart() {
       const isValidationFailure = /estoque|reservad|indispon[ií]vel|carrinho|preencha|quantidade|inválid/i.test(failureMessage);
       if (isValidationFailure) {
         notice.style.whiteSpace = "pre-line";
+        const detailedFailure = failureMessage.replace(
+          /(solicitado:\s*)(\d+)(;\s*disponível:\s*)(\d+)(\.[^\\n]*)?/gi,
+          (_match, requestedLabel, requestedValue, availableLabel, availableValue, suffix = "") => {
+            const requested = Number(requestedValue);
+            const available = Number(availableValue);
+            return requestedLabel + requestedValue + availableLabel + availableValue +
+              "; faltam: " + Math.max(0, requested - available) + suffix;
+          }
+        );
         notice.textContent = "⚠️ Não foi possível finalizar o pedido. Confira os itens abaixo:\n\n" +
-          failureMessage +
-          "\n\nO carrinho foi mantido. Remova ou ajuste os itens indicados e tente novamente. 💚";
+          detailedFailure +
+          "\n\n💚 Seu carrinho foi mantido. Diminua a quantidade ou remova somente os pets indicados; os demais itens continuam no carrinho.";
       } else {
         notice.textContent = "A conexão não confirmou a resposta. Seu pedido pode ter sido registrado. Toque em “Tentar novamente”: vamos repetir a mesma tentativa sem criar outro pedido. Não faça um novo pedido enquanto isso. 💚";
       }
