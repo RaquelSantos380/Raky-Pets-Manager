@@ -38,3 +38,6 @@
 .admin-chat-conversation-title{display:flex;align-items:center;gap:9px;padding:10px;border-bottom:1px solid #e0e8df;font-weight:700}
 .chat-back{display:none;margin:8px}
 @media(max-width:700px){.admin-chat-layout{display:block;min-height:0}.admin-chat-conversation{display:none;min-height:65vh}.admin-chat-conversation.is-open{display:flex}.admin-chat-list{max-height:none}.admin-chat-layout:has(.admin-chat-conversation.is-open) .admin-chat-list{display:none}.chat-back{display:block;align-self:flex-start}.admin-chat-messages{min-height:300px}.admin-chat-form{position:sticky;bottom:0}.admin-chat-form textarea{font-size:16px}}
+
+/* Native hidden state must win over badge display rules. */
+.raky-chat-badge[hidden],.chat-admin-badge[hidden],.admin-chat-unread[hidden]{display:none!important}
