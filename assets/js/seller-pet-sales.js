@@ -66,7 +66,7 @@ if(requestButton&&isSupabaseConfigured){
   const overlay=node("div","purchase-overlay");overlay.id="sell-pet-overlay";
   const panel=node("section","purchase-panel sell-pet-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
   const close=node("button","purchase-close","✕");close.type="button";close.addEventListener("click",()=>overlay.remove());
-  panel.append(close,node("h2","","Venda seu pet para a Raky Pets"),node("p","sell-pet-intro","Envie os dados do pet. Você não precisa informar um preço: nós podemos fazer a primeira proposta."));
+  panel.append(close,node("h2","","Venda seu pet para a Raky Pets"),node("p","sell-pet-intro","Envie seu pet ou inventário para avaliação. A loja pode aceitar, recusar ou fazer uma contraproposta."));
   if(!user){
    panel.append(node("p","sell-pet-muted","Entre com Google para enviar e acompanhar sua oferta."));
    const login=document.querySelector(".account-login-button")||document.querySelector(".account-button");
