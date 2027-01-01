@@ -514,7 +514,7 @@ function openCart() {
       if (isValidationFailure) {
         notice.style.whiteSpace = "pre-line";
         const detailedFailure = failureMessage.replace(
-          /(solicitado:\s*)(\d+)(;\s*disponível:\s*)(\d+)(\.[^\\n]*)?/gi,
+          /(solicitado:\s*)(\d+)(;\s*disponível:\s*)(\d+)(\.[^\n]*)?/gi,
           (_match, requestedLabel, requestedValue, availableLabel, availableValue, suffix = "") => {
             const requested = Number(requestedValue);
             const available = Number(availableValue);
