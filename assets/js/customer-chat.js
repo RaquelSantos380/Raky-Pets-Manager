@@ -33,7 +33,8 @@ if(header&&isSupabaseConfigured){
  }
  async function refresh(){
   if(!user)return;
-  await ensureConversation();
+  if(panel.hidden&&!conversation){const {count}=await supabase.from("customer_chat_messages").select("id",{count:"exact",head:true}).eq("customer_id",user.id).eq("sender_role","seller").is("read_at",null);unread=count||0;badge.textContent=String(unread);badge.hidden=unread===0;return;}
+  if(!conversation)await ensureConversation();
   const {data,error}=await supabase.from("customer_chat_messages").select("*").eq("customer_id",user.id).order("created_at",{ascending:true});
   if(error)return;
   unread=(data||[]).filter(m=>m.sender_role==="seller"&&!m.read_at).length;
