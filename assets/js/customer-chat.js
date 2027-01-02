@@ -4,8 +4,12 @@ if(header&&isSupabaseConfigured){
  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
  const moneyless=()=>{};
  let user=null,conversation=null,owner={name:"Raky Pets",avatar:null},unread=0,channel=null;
- const launcher=node("button","raky-chat-launcher","💬 Enviar mensagem");launcher.type="button";
- const badge=node("span","raky-chat-badge","0");badge.hidden=true;launcher.append(badge);header.append(launcher);
+ const existingLaunchers=[...header.querySelectorAll(".raky-chat-launcher")];
+ const launcher=existingLaunchers.shift()||node("button","raky-chat-launcher","💬 Enviar mensagem");
+ existingLaunchers.forEach(button=>button.remove());
+ launcher.type="button";launcher.className="raky-chat-launcher";launcher.textContent="💬 Enviar mensagem";
+ const badge=node("span","raky-chat-badge","0");badge.hidden=true;launcher.append(badge);
+ if(!launcher.isConnected)header.append(launcher);
  const panel=node("section","raky-chat-panel");panel.hidden=true;panel.setAttribute("aria-label","Conversa com a loja");
  const top=node("div","raky-chat-top"),ownerAvatar=node("div","raky-chat-avatar","R"),ownerTitle=node("div","raky-chat-owner");
  const title=node("strong","","Raky Pets"),subtitle=node("small","","Atendimento da loja");ownerTitle.append(title,subtitle);
