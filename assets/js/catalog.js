@@ -475,6 +475,8 @@ function openCart() {
         customer_email: signedInUser?.email || "",
         roblox_nick: customerNick
       });
+      let guestTrackingToken=null;
+      if(!signedInUser){const tokenKey="raky_guest_tracking_"+activeCheckoutRequestId;try{guestTrackingToken=localStorage.getItem(tokenKey)||"";}catch{}if(!guestTrackingToken){guestTrackingToken=crypto.randomUUID()+"-"+crypto.randomUUID();try{localStorage.setItem(tokenKey,guestTrackingToken);}catch{}}}
       const { data, error } = await supabase.rpc("create_grouped_public_order", {
         p_request_id: activeCheckoutRequestId,
         p_items: orderItems,
@@ -482,7 +484,8 @@ function openCart() {
         p_customer_email: signedInUser?.email || "",
         p_roblox_nick: customerNick,
         p_customer_message: "Pedido feito pelo carrinho Raky Pets.",
-        p_points_to_use: Number(pointsInput.value||0)
+        p_points_to_use: Number(pointsInput.value||0),
+        p_tracking_token: guestTrackingToken
       });
       if (error) throw error;
       const created = Array.isArray(data) ? data[0] : data;
@@ -526,6 +529,7 @@ function openCart() {
       summary.textContent = "Nome: " + customerName + " · Roblox: " + customerNick + " · Código: " + orderCode;
       const copyOrderCode=document.createElement("button");copyOrderCode.type="button";copyOrderCode.className="secondary-action";copyOrderCode.textContent="Copiar código do pedido";copyOrderCode.onclick=async()=>{try{await navigator.clipboard.writeText(orderCode);copyOrderCode.textContent="Código copiado!";}catch{copyOrderCode.textContent=orderCode;}};
       summary.append(copyOrderCode);
+      if(guestTrackingToken){const trackGuest=document.createElement("button");trackGuest.type="button";trackGuest.className="secondary-action";trackGuest.textContent="Acompanhar pedido";trackGuest.onclick=async()=>{trackGuest.disabled=true;try{const {data,error}=await supabase.rpc("track_guest_order",{p_order_code:orderCode,p_token:guestTrackingToken});if(error)throw error;trackGuest.textContent="Status: "+(data?.status||"em análise");}catch(err){trackGuest.textContent="Não foi possível consultar";console.warn(err);}finally{trackGuest.disabled=false;}};summary.append(trackGuest);}
       const friendLink = document.createElement("a");
       friendLink.className = "roblox-friend-action";
       friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile";
@@ -782,7 +786,7 @@ function openPetPurchase(pet){
  const send=document.createElement("button");send.type="submit";send.textContent="Enviar pedido";form.append(send);
  const notice=document.createElement("p");notice.className="purchase-notice";
  form.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;notice.textContent="Enviando...";
- try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:savedNick||nick.value.trim(),p_customer_message:msg.value.trim(),p_points_to_use:Number(pointsInput.value||0)});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
+ try{const {data,error}=await supabase.rpc("create_public_order",{p_pet_id:pet.id,p_customer_name:customer.value.trim(),p_customer_email:signedInUser?.email||"",p_roblox_nick:savedNick||nick.value.trim(),p_customer_message:msg.value.trim(),p_points_to_use:Number(pointsInput.value||0),p_tracking_token:(!signedInUser?(crypto.randomUUID()+"-"+crypto.randomUUID()):null)});if(error)throw error;const order=Array.isArray(data)?data[0]:data;
  try{if(window.emailjs)await window.emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_ORDER_TEMPLATE_ID,{pet_name:pet.name,pet_variation:displayVariation(pet.variation),pet_price:price.textContent,customer_name:customer.value.trim(),customer_email:signedInUser?.email||"",roblox_nick:savedNick||nick.value.trim(),message:msg.value.trim(),order_id:order.order_code||order.id});}catch(mailErr){console.warn("Notificação por e-mail falhou",mailErr);}
  const code=order.order_code||order.id;notice.textContent=Number(order.final_total??price.textContent.replace(/[^0-9,]/g,"").replace(",","."))===0?"Pedido enviado! Pagamento realizado com pontinhos.":"Pedido enviado! Aguarde a confirmação manual do Pix.";const copyCode=document.createElement("button");copyCode.type="button";copyCode.textContent="Copiar código do pedido";copyCode.onclick=async()=>{try{await navigator.clipboard.writeText(code);copyCode.textContent="Código copiado!";}catch{copyCode.textContent=code;}};const heading=document.createElement("strong");heading.textContent="Pedido enviado! Código: "+code;notice.append(document.createElement("br"),heading,copyCode);form.reset();send.textContent="Pedido enviado";
  }catch(err){console.error("Falha ao criar pedido individual:",err);notice.textContent=/não está mais disponível|estoque/i.test(err.message||"")?"Esse pet acabou de esgotar. Atualize o catálogo para ver a disponibilidade. 💚":"Não foi possível concluir seu pedido agora. Tente novamente ou fale com a vendedora pelo chat. 💚";send.disabled=false;send.textContent="Tentar novamente";}});
