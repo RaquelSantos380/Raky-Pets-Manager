@@ -276,7 +276,7 @@ const PT_ITEM_NAMES = {
   "dog house":"Casinha de Cachorro"
 };
 function normalizeSearchText(value) {
-  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").replace(/[\\s-]+/g, " ").trim();
+  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").trim();
 }
 function compactSearchText(value) {
   return normalizeSearchText(value).replace(/[^a-z0-9]/g, "");
