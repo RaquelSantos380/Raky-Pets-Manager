@@ -65,10 +65,12 @@ if(requestButton&&isSupabaseConfigured){
   const nameQuery=q.split(" ").filter(word=>!variationWords.has(word)).join(" ");
   const effective=nameQuery||q;
   const singular=effective.endsWith("s")?effective.slice(0,-1):effective;
-  return petList.map(pet=>{
+  const ranked=petList.map(pet=>{
    const names=[normalize(pet.name),normalize(portugueseName(pet)),...aliasesFor(pet)];
    return {pet,score:Math.max(0,...names.flatMap(name=>[searchScore(effective,name),searchScore(singular,name)]))};
-  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en")).slice(0,20).map(x=>x.pet);
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en"));
+  const bestScore=ranked[0]?.score||0;
+  return ranked.filter(x=>x.score===bestScore).slice(0,20).map(x=>x.pet);
  }
  async function loadPetSources(){
   const [valuesResult,imagesResult]=await Promise.allSettled([
