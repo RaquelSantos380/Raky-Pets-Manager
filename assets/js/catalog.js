@@ -310,6 +310,10 @@ function catalogFuzzyNameScore(query,candidate) {
   const allowed=Math.max(1,Math.floor(Math.min(q.length,c.length)*0.22));
   return distance<=allowed&&ratio>=0.78?Math.round(600+ratio*200):0;
 }
+function catalogCategoryCode(pet) {
+  const code=String(pet.variation||"NORMAL").trim().toUpperCase();
+  return ({B:"toy",V:"vehicle",P:"clothing",G:"sticker",C:"food",S:"stroller"})[code]||"pet";
+}
 function catalogPetSearchScore(query, pet) {
   const rawName=String(pet.name||"");
   const name=normalizeSearchText(rawName+" "+getPortugueseItemName(rawName));
@@ -317,25 +321,33 @@ function catalogPetSearchScore(query, pet) {
   const full=normalizeSearchText(name+" "+variation);
   const q=normalizeSearchText(query),qc=compactSearchText(q),fc=compactSearchText(full),nc=compactSearchText(name);
   if(!qc)return 1;
-  const queryTokens=q.split(/\\s+/).filter(Boolean);
-  const nameTokens=name.split(/\\s+/).filter(Boolean);
-  const exactCompact=qc===nc||qc===fc;
-  if(exactCompact)return 1400;
-  if(fc.startsWith(qc))return 1300;
-  if(nc.includes(qc))return 1200+qc.length;
-  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\\s+/).some(candidate=>candidate===token));
-  if(allTokens)return 1100+queryTokens.length*20+qc.length;
-  const compactScore=catalogFuzzyNameScore(q,rawName);
-  const tokenScores=queryTokens.map(token=>{
-    let best=0;
-    for(const candidate of nameTokens)best=Math.max(best,catalogFuzzyNameScore(token,candidate));
-    return best;
-  });
-  const matched=tokenScores.filter(score=>score>=600);
-  if(matched.length===queryTokens.length&&matched.length)return 900+Math.round(matched.reduce((a,b)=>a+b,0)/matched.length);
-  if(compactScore>=600)return compactScore;
-  return 0;
+  const queryTokens=q.split(/\s+/).filter(Boolean);
+  const nameTokens=name.split(/\s+/).filter(Boolean);
+  const categoryWords={toy:["brinquedo","brinquedos","toy","toys"],vehicle:["veiculo","veiculos","carro","carros","vehicle","vehicles"],clothing:["roupa","roupas"],sticker:["figurinha","figurinhas"],food:["comida","comidas"],stroller:["carrinho","carrinhos","carrinho de bebe"]};
+  let requestedCategory=null;
+  for(const [category,words] of Object.entries(categoryWords))if(words.some(word=>q.includes(word)))requestedCategory=category;
+  const actualCategory=catalogCategoryCode(pet);
+  if(requestedCategory&&requestedCategory!==actualCategory)return 0;
+  const cleanQuery=queryTokens.filter(token=>!Object.values(categoryWords).flat().includes(token)&&!["de","bebe"].includes(token)).join(" ");
+  const searchQuery=cleanQuery||q;
+  const searchCompact=compactSearchText(searchQuery);
+  if(!searchCompact)return 0;
+  const exactCompact=searchCompact===nc||searchCompact===fc;
+  let score=0;
+  if(exactCompact)score=1400;
+  else if(nc.includes(searchCompact))score=1200+searchCompact.length;
+  else {
+    const compactScore=catalogFuzzyNameScore(searchQuery,rawName);
+    const tokens=normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean);
+    const tokenScores=tokens.map(token=>Math.max(0,...nameTokens.map(candidate=>catalogFuzzyNameScore(token,candidate))));
+    const matched=tokenScores.filter(value=>value>=600);
+    if(tokens.length&&matched.length===tokens.length)score=900+Math.round(matched.reduce((a,b)=>a+b,0)/matched.length);
+    else if(compactScore>=600)score=compactScore;
+    else return 0;
+  }
+  return score+(actualCategory==="pet"?8:0);
 }
+
 function getPortugueseItemName(officialName) {
   return PT_ITEM_NAMES[normalizeSearchText(officialName)] || "";
 }
