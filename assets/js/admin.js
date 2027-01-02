@@ -1679,7 +1679,7 @@ async function loadOrders(){
    else{ordersStatus.textContent=nextStatus==="delivered"?"Pedido marcado como entregue.":nextStatus==="cancelled"?"Pedido cancelado e estoque devolvido.":"Status do pedido "+order.order_code+" corrigido.";await loadPets();await loadOrders();}
   });
   statusLabel.append(select);if(!showingOrderHistory)card.append(categoryChips);
-  card.append(top,buyer,itemList,total);if(!showingOrderHistory){card.append(deliveryProgress);card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));}
+  card.append(top,buyer,financial,itemList,total);if(!showingOrderHistory){card.append(deliveryProgress);card.append(buildAdminConversation(order,messagesByOrder[order.id]||[]));}
   if(order.customer_message)card.append(node("p","muted","Mensagem: "+order.customer_message));
   card.append(statusLabel);
   const deleteButton=node("button","delete-order-button","Excluir do histórico");deleteButton.type="button";
