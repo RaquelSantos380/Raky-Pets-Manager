@@ -653,6 +653,19 @@ function render() {
     .sort((a,b)=>b.matchScore-a.matchScore)
     .map(item=>item.pet);
 
+  // Uma única oferta visível por nome + variação/categoria. Mantém todos
+  // os registros no banco; escolhe a cópia de menor preço para a vitrine.
+  const uniqueOffers = new Map();
+  for (const pet of rows) {
+    const key = [String(pet.name||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("pt-BR"), String(pet.variation||"Normal").trim().toUpperCase()].join("::");
+    const current = uniqueOffers.get(key);
+    if (!current || Number(pet.price) < Number(current.price) ||
+        (Number(pet.price) === Number(current.price) && Number(pet.quantity) > Number(current.quantity))) {
+      uniqueOffers.set(key, pet);
+    }
+  }
+  rows = [...uniqueOffers.values()];
+
   const ranked=rows.map(pet=>({pet,score:catalogPetSearchScore(term,pet)}));
   const bestScore=ranked.length?Math.max(...ranked.map(item=>item.score)):0;
   const bestMatches=ranked.filter(item=>item.score===bestScore);
