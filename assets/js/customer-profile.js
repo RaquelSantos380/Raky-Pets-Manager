@@ -11,7 +11,7 @@ if(header&&isSupabaseConfigured){
  const avatar=(url,name)=>{const a=el("div","raky-profile-avatar");if(url){const i=el("img");i.src=url;i.alt="Foto do perfil";i.onerror=()=>a.textContent=(name||"R").slice(0,1).toUpperCase();a.append(i);}else a.textContent=(name||"R").slice(0,1).toUpperCase();return a;};
  async function load(){
   body.replaceChildren(el("p","raky-profile-loading","Carregando perfil..."));
-  if(!user){body.replaceChildren(el("h2","","Seu perfil Raky Pets"),el("p","","Entre com Google para ver seus pontinhos, pedidos e check-in."));const b=el("button","raky-profile-primary","Entrar com Google");b.onclick=()=>document.querySelector(".account-login-button")?.click();body.append(b);return;}
+  if(!user){const welcome=el("section","raky-profile-welcome");welcome.append(el("div","raky-profile-fox","🦊"),el("h2","","Seu cantinho Raky Pets"),el("p","","Entre para acompanhar seus pedidos, guardar seus pontinhos e fazer check-in diário."));const b=el("button","raky-profile-primary","Entrar com Google");b.type="button";b.onclick=()=>document.querySelector(".account-button")?.click();welcome.append(b);body.replaceChildren(welcome);return;}
   const meta=user.user_metadata||{},name=String(meta.full_name||meta.name||user.email?.split("@")[0]||"Cliente");
   const [{data:ledger,error:le},{data:check,error:ce},{data:orders,error:oe}]=await Promise.all([
    supabase.from("customer_points_ledger").select("points,description,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),
@@ -33,5 +33,6 @@ if(header&&isSupabaseConfigured){
  async function open(){overlay.hidden=false;const {data:{session}}=await supabase.auth.getSession();user=session?.user||null;await load();close.focus();}
  close.onclick=()=>overlay.hidden=true;overlay.onclick=e=>{if(e.target===overlay)overlay.hidden=true;};document.addEventListener("keydown",e=>{if(e.key==="Escape")overlay.hidden=true;});
  const menu=document.querySelector(".header-menu-panel");if(menu){const row=el("div","header-menu-row"),label=el("span","header-menu-label","SUA CONTA"),b=el("button","header-menu-action","👤 Perfil");b.type="button";b.onclick=()=>{menu.hidden=true;document.querySelector(".header-menu-trigger")?.setAttribute("aria-expanded","false");open();};row.append(label,b);menu.prepend(row);}
+ const nav=document.querySelector(".raky-bottom-nav");if(nav){const profile=el("button","raky-bottom-nav-item","");profile.type="button";profile.innerHTML='<span aria-hidden="true">👤</span><small>Perfil</small>';profile.addEventListener("click",open);nav.append(profile);}
  supabase.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;});
 }
