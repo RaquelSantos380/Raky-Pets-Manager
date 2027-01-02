@@ -307,7 +307,7 @@ function catalogFuzzyNameScore(query,candidate) {
   }
   const distance=catalogEditDistance(q,c);
   const ratio=1-distance/Math.max(q.length,c.length);
-  const allowed=Math.max(1,Math.floor(Math.min(q.length,c.length)*0.22));
+  const allowed=Math.max(1,Math.ceil(Math.min(q.length,c.length)*0.22));
   return distance<=allowed&&ratio>=0.78?Math.round(600+ratio*200):0;
 }
 function catalogCategoryCode(pet) {
