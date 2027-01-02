@@ -659,13 +659,13 @@ function render() {
   bestMatches.sort((a,b)=>sortMode==="price-asc"?Number(a.pet.price)-Number(b.pet.price):sortMode==="price-desc"?Number(b.pet.price)-Number(a.pet.price):a.pet.name.localeCompare(b.pet.name,"pt-BR"));
   rows=bestMatches.map(item=>item.pet);
 
-  count.textContent = `${rows.length} pet(s) disponível(is)`;
+  count.textContent = `${rows.length} item(ns) disponível(is)`;
   grid.replaceChildren();
 
   if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "state-card";
-    empty.textContent = pets.length ? "Nenhum pet encontrado com esses filtros." : "Ainda não há pets publicados.";
+    empty.textContent = pets.length ? "Nenhum item encontrado com esses filtros." : "Ainda não há pets publicados.";
     grid.append(empty);
     return;
   }
