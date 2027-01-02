@@ -286,24 +286,54 @@ function catalogVariationSearchName(value) {
   if(!code||code==="NORMAL")return "normal";
   return ({M:"mega neon",MR:"mega neon ride",MF:"mega neon fly",MFR:"mega neon fly ride",N:"neon",NR:"neon ride",NF:"neon fly",NFR:"neon fly ride",F:"fly",R:"ride",FR:"fly ride"})[code]||"";
 }
+function catalogEditDistance(a,b) {
+  const left=compactSearchText(a),right=compactSearchText(b);
+  if(!left||!right)return Math.max(left.length,right.length);
+  let prev=Array.from({length:right.length+1},(_,i)=>i);
+  for(let i=1;i<=left.length;i++){
+    const next=[i];
+    for(let j=1;j<=right.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(left[i-1]===right[j-1]?0:1));
+    prev=next;
+  }
+  return prev[right.length];
+}
+function catalogFuzzyNameScore(query,candidate) {
+  const q=compactSearchText(query),c=compactSearchText(candidate);
+  if(!q||!c)return 0;
+  if(q===c)return 1200;
+  if(q.includes(c)||c.includes(q)){
+    const ratio=Math.min(q.length,c.length)/Math.max(q.length,c.length);
+    return ratio>=0.78?850+Math.round(ratio*100):0;
+  }
+  const distance=catalogEditDistance(q,c);
+  const ratio=1-distance/Math.max(q.length,c.length);
+  const allowed=Math.max(1,Math.floor(Math.min(q.length,c.length)*0.22));
+  return distance<=allowed&&ratio>=0.78?Math.round(600+ratio*200):0;
+}
 function catalogPetSearchScore(query, pet) {
-  const name=normalizeSearchText(pet.name+" "+getPortugueseItemName(pet.name));
+  const rawName=String(pet.name||"");
+  const name=normalizeSearchText(rawName+" "+getPortugueseItemName(rawName));
   const variation=catalogVariationSearchName(pet.variation);
   const full=normalizeSearchText(name+" "+variation);
-  const q=normalizeSearchText(query), qc=compactSearchText(q), fc=compactSearchText(full), nc=compactSearchText(name);
+  const q=normalizeSearchText(query),qc=compactSearchText(q),fc=compactSearchText(full),nc=compactSearchText(name);
   if(!qc)return 1;
-  if(qc===fc)return 1200;
-  if(qc===nc)return variation?1050:1200;
-  if(fc.startsWith(qc))return 1000;
-  if(nc===qc)return 1100;
-  if(nc.includes(qc))return 900+qc.length;
-  const queryTokens=q.split(/\s+/).filter(Boolean);
-  const nameTokens=name.split(/\s+/).filter(Boolean);
-  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\s+/).some(candidate=>candidate===token));
-  if(allTokens)return 700+queryTokens.length*20+qc.length;
-  const matched=queryTokens.filter(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))).length;
-  if(matched===queryTokens.length&&matched>0)return 700+matched*20;
-  if(matched>0)return 100+matched*10;
+  const queryTokens=q.split(/\\s+/).filter(Boolean);
+  const nameTokens=name.split(/\\s+/).filter(Boolean);
+  const exactCompact=qc===nc||qc===fc;
+  if(exactCompact)return 1400;
+  if(fc.startsWith(qc))return 1300;
+  if(nc.includes(qc))return 1200+qc.length;
+  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\\s+/).some(candidate=>candidate===token));
+  if(allTokens)return 1100+queryTokens.length*20+qc.length;
+  const compactScore=catalogFuzzyNameScore(q,rawName);
+  const tokenScores=queryTokens.map(token=>{
+    let best=0;
+    for(const candidate of nameTokens)best=Math.max(best,catalogFuzzyNameScore(token,candidate));
+    return best;
+  });
+  const matched=tokenScores.filter(score=>score>=600);
+  if(matched.length===queryTokens.length&&matched.length)return 900+Math.round(matched.reduce((a,b)=>a+b,0)/matched.length);
+  if(compactScore>=600)return compactScore;
   return 0;
 }
 function getPortugueseItemName(officialName) {
