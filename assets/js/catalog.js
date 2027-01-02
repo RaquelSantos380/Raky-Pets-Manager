@@ -610,10 +610,11 @@ function render() {
     .sort((a,b)=>b.matchScore-a.matchScore)
     .map(item=>item.pet);
 
-  const bestScore=rows.length?catalogPetSearchScore(term,rows[0]):0;
   const ranked=rows.map(pet=>({pet,score:catalogPetSearchScore(term,pet)}));
-  ranked.sort((a,b)=>b.score-a.score || (sortMode==="price-asc"?Number(a.pet.price)-Number(b.pet.price):sortMode==="price-desc"?Number(b.pet.price)-Number(a.pet.price):a.pet.name.localeCompare(b.pet.name,"pt-BR")));
-  rows=ranked.map(item=>item.pet);
+  const bestScore=ranked.length?Math.max(...ranked.map(item=>item.score)):0;
+  const bestMatches=ranked.filter(item=>item.score===bestScore);
+  bestMatches.sort((a,b)=>sortMode==="price-asc"?Number(a.pet.price)-Number(b.pet.price):sortMode==="price-desc"?Number(b.pet.price)-Number(a.pet.price):a.pet.name.localeCompare(b.pet.name,"pt-BR"));
+  rows=bestMatches.map(item=>item.pet);
 
   count.textContent = `${rows.length} pet(s) disponível(is)`;
   grid.replaceChildren();
