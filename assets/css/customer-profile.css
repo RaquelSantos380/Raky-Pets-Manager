@@ -53,3 +53,7 @@
 .raky-points-history{background:#fffefa;border-color:#eee5d8}
 .raky-profile-welcome{margin:2px}
 .raky-profile-logout{color:#bd594d}
+
+/* Saída visível, mas discreta, somente no final do Perfil */
+.raky-profile-logout{justify-self:center;margin:8px auto 2px;padding:9px 17px;min-height:38px;border:1px solid #e8b4ae;border-radius:11px;background:#fff0ee;color:#b74640;font-size:.82rem;font-weight:750;text-decoration:none;opacity:1;box-shadow:0 2px 6px #b7464010}
+.raky-profile-logout:hover{background:#ffe6e2;color:#a83e39}
