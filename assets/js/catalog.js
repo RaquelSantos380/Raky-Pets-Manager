@@ -296,9 +296,9 @@ function catalogPetSearchScore(query, pet) {
   if(fc.startsWith(qc))return 1000;
   if(nc===qc)return 1100;
   if(nc.includes(qc))return 900+qc.length;
-  const queryTokens=q.split(/\\s+/).filter(Boolean);
-  const nameTokens=name.split(/\\s+/).filter(Boolean);
-  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\\s+/).some(candidate=>candidate===token));
+  const queryTokens=q.split(/\s+/).filter(Boolean);
+  const nameTokens=name.split(/\s+/).filter(Boolean);
+  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\s+/).some(candidate=>candidate===token));
   if(allTokens)return 700+queryTokens.length*20+qc.length;
   const matched=queryTokens.filter(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))).length;
   if(matched===queryTokens.length&&matched>0)return 700+matched*20;
