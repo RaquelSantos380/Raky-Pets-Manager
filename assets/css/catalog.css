@@ -1039,3 +1039,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#f1f2df 0,transparent 35%),rad
  .site-footer{padding-bottom:92px!important}
 }
 @media(max-width:380px){.pet-grid{gap:8px!important}.pet-info{padding:9px!important}.pet-name{font-size:.82rem!important}.add-cart-button{font-size:.73rem!important}}
+
+.raky-bottom-nav-item.is-active{background:#df715d;color:#fff}
+.raky-bottom-nav-item.has-items.is-active{background:#df715d;color:#fff}
+.sell-pet-entry{border-color:#dce7d4!important;border-radius:16px!important;background:linear-gradient(100deg,#edf4e7,#fff3e6)!important;color:#547b55!important;box-shadow:0 4px 14px #4b573b0d!important}
