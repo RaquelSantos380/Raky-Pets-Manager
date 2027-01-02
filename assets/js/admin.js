@@ -1538,7 +1538,7 @@ async function selectInBatches(table, columns, field, values, configure){
 }
 async function loadOrders(){
  ordersStatus.textContent=showingOrderHistory?"Carregando histórico...":"Carregando pedidos...";ordersList.replaceChildren();
- const orderColumns="id,status,created_at,order_code,customer_name,customer_email,roblox_nick,customer_message,pet_id,pet_name,pet_variation,pet_price";
+ const orderColumns="id,status,created_at,order_code,customer_name,customer_email,roblox_nick,customer_message,pet_id,pet_name,pet_variation,pet_price,subtotal,points_used,points_discount,final_total,payment_method";
  const ordersQuery=supabase.from("orders").select(orderColumns).order("created_at",{ascending:false});
  const pageEnd=showingOrderHistory?historyPage*HISTORY_PAGE_SIZE:HISTORY_PAGE_SIZE*5;
  const {data,error}=await (showingOrderHistory
@@ -1580,6 +1580,7 @@ async function loadOrders(){
   const card=node("article","admin-order-card"+(order.status==="delivered"?" order-completed":order.status==="cancelled"?" order-cancelled":"" )),top=node("div","order-top");
   top.append(node("strong","",order.order_code),node("span","order-date",new Date(order.created_at).toLocaleString("pt-BR")));
   const buyer=node("p","muted","Cliente: "+(order.customer_name||"Não informado")+" · Roblox: "+(order.roblox_nick||"Não informado")+" · "+(order.customer_email||"Sem e-mail"));
+  const financial=node("p","order-financial-summary","Subtotal: "+brl(order.subtotal??order.pet_price)+" · Pontinhos usados: "+Number(order.points_used||0)+" · Desconto: "+brl(order.points_discount)+" · Total final: "+brl(order.final_total??order.pet_price)+" · Pagamento: "+(order.payment_method==="points"?"Pontinhos (integral)":order.points_used>0?"Pontinhos + Pix":"Pix manual"));
   const items=itemsForOrder(order);
   const orderCategories=[...new Set(items.map(categoryForItem))];
   const categoryChips=node("div","order-category-chips");
