@@ -735,3 +735,42 @@ body{
 .pet-title-line .pet-name,.pet-name{display:block;width:100%;min-width:0;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.25}
 .pet-title-line .pet-variation{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .pet-info{min-width:0;overflow:hidden}
+
+
+/* Cabeçalho responsivo v20270102-02: uma única instância de cada ação, sem overflow. */
+html,body{max-width:100%;overflow-x:clip}
+.site-header{
+  width:100%;min-width:0;max-width:100%;display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-start!important;gap:9px 10px!important;
+  padding:10px clamp(12px,3vw,34px)!important;overflow:visible;
+}
+.site-header>.brand{order:0;flex:1 1 170px!important;min-width:0!important;margin:0!important}
+.site-header>.account-button,.site-header>.orders-shortcut,
+.site-header>.request-pet-button,.site-header>.raky-chat-launcher{
+  order:1;flex:0 1 auto!important;min-width:0!important;max-width:100%;
+  min-height:42px!important;padding:9px 13px!important;margin:0!important;
+  display:inline-flex;align-items:center;justify-content:center;white-space:normal!important;
+  text-align:center;line-height:1.2!important;font-size:.78rem!important;
+}
+.site-header>.account-button{margin-left:auto!important}
+.site-header>.raky-chat-launcher{position:static!important}
+@media(max-width:700px){
+  .site-header{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:8px!important;padding:10px 12px!important}
+  .site-header>.brand{grid-column:1/-1;flex:none!important;width:100%;margin:0!important}
+  .site-header>.account-button,.site-header>.orders-shortcut,
+  .site-header>.request-pet-button,.site-header>.raky-chat-launcher{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    min-height:42px!important;padding:8px 7px!important;margin:0!important;
+    font-size:clamp(.67rem,2.5vw,.76rem)!important;white-space:normal!important;
+    overflow-wrap:anywhere;box-sizing:border-box
+  }
+  .site-header>.account-button{margin:0!important}
+  .site-header>.request-pet-button{grid-column:1}
+  .site-header>.raky-chat-launcher{grid-column:2}
+}
+@media(max-width:360px){
+  .site-header{gap:7px!important;padding-left:9px!important;padding-right:9px!important}
+  .site-header>.account-button,.site-header>.orders-shortcut,
+  .site-header>.request-pet-button,.site-header>.raky-chat-launcher{font-size:.65rem!important;padding:8px 5px!important}
+}
