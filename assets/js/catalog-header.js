@@ -47,3 +47,15 @@ if(header){
     document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden){setOpen(false);trigger.focus();}});
   }
 }
+
+/* Navegação inferior compacta: atalhos para ações reais da loja. */
+const bottomNav=document.createElement("nav");
+bottomNav.className="raky-bottom-nav";
+bottomNav.setAttribute("aria-label","Navegação da loja");
+const navButton=(label,icon,action)=>{const b=document.createElement("button");b.type="button";b.className="raky-bottom-nav-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+label+'</small>';b.addEventListener("click",action);bottomNav.append(b);return b;};
+navButton("Comprar","🐾",()=>{document.querySelector(".catalog-controls")?.scrollIntoView({behavior:"smooth",block:"start"});document.querySelector("#search-input")?.focus({preventScroll:true});});
+navButton("Vender","♡",()=>{const sell=document.querySelector(".sell-pet-entry");if(sell)sell.click();else document.querySelector(".request-pet-button")?.click();});
+const cartNav=navButton("Carrinho","🛒",()=>{const cart=document.querySelector(".cart-bar");if(cart&&!cart.hidden)cart.click();else{document.querySelector(".catalog-controls")?.scrollIntoView({behavior:"smooth",block:"center"});document.querySelector("#search-input")?.focus({preventScroll:true});}});
+const cartBar=document.querySelector(".cart-bar");
+if(cartBar){const syncCart=()=>{const hasItems=!cartBar.hidden;cartNav.classList.toggle("has-items",hasItems);cartNav.setAttribute("aria-label",hasItems?cartBar.textContent:"Carrinho vazio. Adicione um pet para começar.");};syncCart();new MutationObserver(syncCart).observe(cartBar,{attributes:true,attributeFilter:["hidden"],childList:true,characterData:true,subtree:true});}
+document.body.append(bottomNav);
