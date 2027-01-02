@@ -22,7 +22,7 @@ if(requestButton&&isSupabaseConfigured){
  const EXTRA_TRANSLATIONS={"camel":"Camelo"};
  let user=null,petList=[],imageMap=new Map(),valueSource="unavailable",activeItems=[],manualOnly=false;
  const normalize=value=>normalizeSearchText(value).replace(/[^a-z0-9]+/g," ").trim();
- const compact=value=>normalize(value).replace(/\\s+/g,"");
+ const compact=value=>normalize(value).replace(/\s+/g,"");
  function variationParts(variation){
   const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");let age="default",potion="nopotion";
   if(!code||code==="NORMAL")return {age,potion};
