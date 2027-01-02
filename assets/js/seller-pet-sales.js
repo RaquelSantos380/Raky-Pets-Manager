@@ -22,6 +22,7 @@ if(requestButton&&isSupabaseConfigured){
  const EXTRA_TRANSLATIONS={"camel":"Camelo"};
  let user=null,petList=[],imageMap=new Map(),valueSource="unavailable",activeItems=[],manualOnly=false;
  const normalize=value=>normalizeSearchText(value).replace(/[^a-z0-9]+/g," ").trim();
+ const compact=value=>normalize(value).replace(/\s+/g,"");
  function variationParts(variation){
   const code=String(variation||"").trim().toUpperCase().replace(/\s+/g,"");let age="default",potion="nopotion";
   if(!code||code==="NORMAL")return {age,potion};
@@ -46,16 +47,30 @@ if(requestButton&&isSupabaseConfigured){
   return aliases.map(normalize);
  }
  function searchScore(query,text){
-  if(!text)return 0;if(text===query)return 1;if(text.startsWith(query))return .96;if(text.includes(query))return .9;
-  return text.split(" ").some(part=>part.startsWith(query)) ? .82 : 0;
+  if(!text)return 0;
+  const q=normalize(query),qc=compact(q),t=normalize(text),tc=compact(t);
+  if(!qc)return 0;
+  if(qc===tc)return 1200;
+  if(tc.startsWith(qc))return 1000;
+  if(tc.includes(qc))return 900+qc.length;
+  const qt=q.split(" ").filter(Boolean),tt=t.split(" ").filter(Boolean);
+  const matched=qt.filter(token=>tt.some(candidate=>candidate===token||candidate.startsWith(token))).length;
+  if(matched===qt.length&&matched>0)return 700+matched*20+qc.length;
+  if(matched>0)return 100+matched*10;
+  return 0;
  }
  function findPets(query){
   const q=normalize(query);if(q.length<2)return [];
-  const singular=q.endsWith("s")?q.slice(0,-1):q;
-  return petList.map(pet=>{
+  const variationWords=new Set(["neon","mega","fly","ride","normal"]);
+  const nameQuery=q.split(" ").filter(word=>!variationWords.has(word)).join(" ");
+  const effective=nameQuery||q;
+  const singular=effective.endsWith("s")?effective.slice(0,-1):effective;
+  const ranked=petList.map(pet=>{
    const names=[normalize(pet.name),normalize(portugueseName(pet)),...aliasesFor(pet)];
-   return {pet,score:Math.max(0,...names.flatMap(name=>[searchScore(q,name),searchScore(singular,name)]))};
-  }).filter(x=>x.score>=.48).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en")).slice(0,20).map(x=>x.pet);
+   return {pet,score:Math.max(0,...names.flatMap(name=>[searchScore(effective,name),searchScore(singular,name)]))};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||String(a.pet.name).localeCompare(String(b.pet.name),"en"));
+  const bestScore=ranked[0]?.score||0;
+  return ranked.filter(x=>x.score===bestScore).slice(0,20).map(x=>x.pet);
  }
  async function loadPetSources(){
   const [valuesResult,imagesResult]=await Promise.allSettled([
@@ -192,7 +207,15 @@ if(requestButton&&isSupabaseConfigured){
    recalc();
   }
   function renderSuggestions(){
-   suggestions.replaceChildren();const matches=findPets(searchInput.value);
+   suggestions.replaceChildren();
+   const queryWords=normalize(searchInput.value).split(" ").filter(Boolean);
+   const wantsMega=queryWords.includes("mega"),wantsNeon=queryWords.includes("neon");
+   const wantsFly=queryWords.includes("fly"),wantsRide=queryWords.includes("ride");
+   const requestedVariation=wantsMega?(wantsFly&&wantsRide?"MFR":wantsFly?"MF":wantsRide?"MR":"M"):
+    wantsNeon?(wantsFly&&wantsRide?"NFR":wantsFly?"NF":wantsRide?"NR":"N"):
+    wantsFly&&wantsRide?"FR":wantsFly?"F":wantsRide?"R":queryWords.includes("normal")?"Normal":null;
+   if(requestedVariation)searchVariation.value=requestedVariation;
+   const matches=findPets(searchInput.value);
    if(!searchInput.value.trim()){suggestions.append(node("p","sell-pet-muted","Comece digitando o nome em português ou inglês."));return;}
    if(!matches.length){suggestions.append(node("p","sell-pet-muted","Nenhum pet encontrado. Você pode usar “Não sei o nome” e enviar a foto para avaliação manual."));return;}
    for(const pet of matches){
