@@ -882,10 +882,14 @@ sortToggle.addEventListener("click", () => {
 
 
 const header=document.querySelector(".site-header");
-const accountButton=document.createElement("button");
+const existingAccountButtons=[...header.querySelectorAll(".account-button")];
+const accountButton=existingAccountButtons.shift()||document.createElement("button");
+existingAccountButtons.forEach(button=>button.remove());
 accountButton.type="button";accountButton.className="account-button";accountButton.innerHTML='<span aria-hidden="true">G</span> Entrar';accountButton.setAttribute("aria-label","Entrar com Google");
-header.append(accountButton);
-const ordersShortcut=document.createElement("button");
+if(!accountButton.isConnected)header.append(accountButton);
+const existingOrderButtons=[...header.querySelectorAll(".orders-shortcut")];
+const ordersShortcut=existingOrderButtons.shift()||document.createElement("button");
+existingOrderButtons.forEach(button=>button.remove());
 ordersShortcut.type="button";
 ordersShortcut.className="orders-shortcut";
 ordersShortcut.textContent="Meus pedidos";
@@ -904,7 +908,7 @@ ordersShortcut.addEventListener("click",()=>{
     else customerOrders.replaceChildren(orderNode("p","account-empty","Entre com Google para acompanhar sua encomenda, ver os status e conversar com a vendedora."));
   }
 });
-header.append(ordersShortcut);
+if(!ordersShortcut.isConnected)header.append(ordersShortcut);
 const accountArea=document.createElement("section");
 accountArea.className="customer-account";accountArea.hidden=true;
 accountArea.id="customer-orders-area";
