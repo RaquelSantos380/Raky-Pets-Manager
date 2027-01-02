@@ -442,3 +442,6 @@
 .muse-review-bulk-fields button{width:100%;min-height:40px}
 @media(max-width:760px){.muse-review-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.muse-review-filters{grid-template-columns:1fr}.muse-review-bulk-fields{grid-template-columns:1fr}.muse-review-toolbar{align-items:flex-start}.muse-review-toolbar strong{margin-right:0}}
+
+/* Identificação visual de itens antes excluídos da pré-aprovação */
+.preapproval-excluded-badge{display:inline-flex;align-items:center;width:max-content;margin-top:6px;padding:3px 9px;border:1px solid #d7a34a;border-radius:999px;background:#fff5dc;color:#80530b;font-size:.72rem;font-weight:800;letter-spacing:.01em}
