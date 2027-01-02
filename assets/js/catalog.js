@@ -283,6 +283,7 @@ function compactSearchText(value) {
 }
 function catalogVariationSearchName(value) {
   const code=String(value||"").trim().toUpperCase();
+  if(!code||code==="NORMAL")return "normal";
   return ({M:"mega neon",MR:"mega neon ride",MF:"mega neon fly",MFR:"mega neon fly ride",N:"neon",NR:"neon ride",NF:"neon fly",NFR:"neon fly ride",F:"fly",R:"ride",FR:"fly ride"})[code]||"";
 }
 function catalogPetSearchScore(query, pet) {
