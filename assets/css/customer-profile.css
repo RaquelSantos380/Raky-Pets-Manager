@@ -36,3 +36,20 @@
 .raky-points-rules p{margin:0 0 8px;color:#586b55;font-size:.82rem;line-height:1.45}
 .raky-points-rules ul{margin:0;padding-left:19px;color:#5b6657;font-size:.78rem;line-height:1.55}
 .raky-points-rules li+li{margin-top:5px}
+
+/* Perfil na mesma linguagem visual suave do marketplace */
+.raky-profile-panel{border-color:#eee5d8;background:#fffefa;border-radius:25px}
+.raky-profile-body{gap:11px}
+.raky-profile-identity{padding:4px 4px 8px}
+.raky-profile-edit{border-color:#eee7da;background:#fffaf1}
+.raky-profile-secondary{background:#edf3e8;color:#587b58}
+.raky-points-card{border-color:#e4e9d9;background:linear-gradient(135deg,#f0f6e9,#fff9ed)}
+.raky-points-number{color:#6b956d}
+.raky-checkin-card{border:1px solid #e9b1a3!important;background:linear-gradient(135deg,#fff0e8 0%,#f2f7e8 55%,#fff6df 100%)!important}
+.raky-checkin-card h3{color:#bd594d!important}
+.raky-checkin-card .raky-profile-primary{background:linear-gradient(100deg,#df715d,#e88a68)!important;border:0!important;color:#fff!important}
+.raky-points-rules{border-color:#eee5d8;background:linear-gradient(145deg,#fffaf0,#f5f7ec)}
+.raky-profile-orders{background:#fbfaf4;border-color:#eee5d8}
+.raky-points-history{background:#fffefa;border-color:#eee5d8}
+.raky-profile-welcome{margin:2px}
+.raky-profile-logout{color:#bd594d}
