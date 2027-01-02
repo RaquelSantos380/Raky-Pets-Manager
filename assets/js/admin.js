@@ -830,12 +830,12 @@ const orderLabels={received:"Em verificação",awaiting_payment:"Pagamento em ve
 function updatePreapprovalTab(){
  const varietySelect=document.querySelector("#preapproval-variety");if(varietySelect)varietySelect.dataset.loaded="";
  const button=document.querySelector("#show-preapproval-button");
- if(button)button.textContent="🟡 Pré-aprovação ("+preapprovalItems.filter(p=>p.approval_pending&&!p.approval_excluded&&!p.archived&&Number(p.quantity)>0).length+")";
+ if(button)button.textContent="🟡 Pré-aprovação ("+preapprovalItems.filter(p=>p.approval_pending&&!p.archived&&Number(p.quantity)>0).length+")";
 }
 async function loadPreapproval(){
  if(!preapprovalGrid||!preapprovalStatus)return;
  preapprovalStatus.textContent="Buscando itens aguardando aprovação...";
- const {data,error}=await supabase.from("pets").select("*").eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).order("created_at",{ascending:true});
+ const {data,error}=await supabase.from("pets").select("*").eq("approval_pending",true).eq("archived",false).gt("quantity",0).order("created_at",{ascending:true});
  if(error){preapprovalStatus.textContent="Não foi possível carregar a pré-aprovação: "+error.message;return;}
  preapprovalItems=data||[];updatePreapprovalTab();renderPreapproval();
 }
@@ -847,7 +847,7 @@ function preapprovalVisibleRows(){
  const priceRaw=document.querySelector("#preapproval-price-filter")?.value?.trim()||"";
  const exactPrice=priceRaw===""?null:Number(priceRaw);
  const sort=document.querySelector("#preapproval-sort")?.value||"oldest";
- const rows=preapprovalItems.filter(p=>!p.approval_excluded&&!p.archived&&Number(p.quantity)>0&&(!term||String(p.name||"").toLocaleLowerCase("pt-BR").includes(term))&&(!category||inventoryCategory(p)===category)&&(!variety||String(p.variation||"Normal").trim().toUpperCase()===(variety==="Normal"?"NORMAL":variety))&&(exactPrice===null||Number(p.price)===exactPrice));
+ const rows=preapprovalItems.filter(p=>p.approval_pending&&!p.archived&&Number(p.quantity)>0&&(!term||String(p.name||"").toLocaleLowerCase("pt-BR").includes(term))&&(!category||inventoryCategory(p)===category)&&(!variety||String(p.variation||"Normal").trim().toUpperCase()===(variety==="Normal"?"NORMAL":variety))&&(exactPrice===null||Number(p.price)===exactPrice));
  rows.sort((a,b)=>sort==="price-asc"?Number(a.price||0)-Number(b.price||0):sort==="price-desc"?Number(b.price||0)-Number(a.price||0):sort==="name"?String(a.name||"").localeCompare(String(b.name||""),"pt-BR"):new Date(a.created_at||0)-new Date(b.created_at||0));
  return rows;
 }
@@ -1273,7 +1273,7 @@ function renderPreapproval(){
  if(!preapprovalGrid)return;
  const rows=preapprovalVisibleRows();
  preapprovalGrid.replaceChildren();
- preapprovalStatus.textContent=rows.length+" item(ns) encontrados. Selecione vários ou aprove com um clique. Itens vendidos, removidos ou sem estoque não aparecem.";
+ preapprovalStatus.textContent=rows.length+" item(ns) elegíveis encontrados, incluindo registros marcados como excluídos. Itens arquivados ou sem estoque não aparecem.";
  updatePreapprovalSelection(rows);
  if(!rows.length){preapprovalGrid.append(node("div","notice","Nenhum item encontrado com esses filtros. 💚"));return;}
  for(const pet of rows){
@@ -1312,7 +1312,7 @@ function renderPreapproval(){
       const path=user.id+"/"+crypto.randomUUID()+".jpg";
       const up=await supabase.storage.from("pet-images").upload(path,blob,{upsert:false,contentType:"image/jpeg"});if(up.error)throw up.error;
       const url=supabase.storage.from("pet-images").getPublicUrl(path).data.publicUrl;
-      const saved=await supabase.from("pets").update({image_path:path,image_url:url,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+      const saved=await supabase.from("pets").update({image_path:path,image_url:url,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",Boolean(pet.approval_excluded)).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
       if(saved.error)throw saved.error;if(!saved.data)throw new Error("Este item não está mais disponível na pré-aprovação.");
       pet.image_path=path;pet.image_url=url;img.src=url;img.hidden=false;
       preapprovalStatus.textContent="Foto de "+pet.name+" atualizada e salva. O item continua aguardando aprovação.";
@@ -1323,7 +1323,7 @@ function renderPreapproval(){
    });
   });
   photoActions.append(photoButton,photoInput);
-  const info=node("div","preapproval-info");info.append(node("strong","",pet.name),node("span","muted",(pet.variation||"Normal")+" · "+pet.quantity+" unidade(s)"));
+  const info=node("div","preapproval-info");info.append(node("strong","",pet.name),node("span","muted",(pet.variation||"Normal")+" · "+pet.quantity+" unidade(s)"));if(pet.approval_excluded){const excludedBadge=node("span","preapproval-excluded-badge","Excluído");excludedBadge.title="Este item estava excluído da fila normal; será incluído somente após aprovação explícita.";info.append(excludedBadge); }
   const priceLabel=node("label","preapproval-price-label","Preço de venda (R$)");
   const price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.inputMode="decimal";price.value=Number(pet.price||0).toFixed(2);priceLabel.append(price);
   const actions=node("div","preapproval-actions");
@@ -1367,12 +1367,12 @@ function renderPreapproval(){
    if(price.value.trim()===""||!Number.isFinite(value)||value<0){preapprovalStatus.textContent="Informe um preço válido antes de aprovar.";price.focus();return;}
    approve.disabled=true;save.disabled=true;remove.disabled=true;
    try{
-    const {data,error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+    const {data,error:priceError}=await supabase.from("pets").update({price:value,approval_pending:false,approval_excluded:false,updated_at:new Date().toISOString()}).eq("id",pet.id).eq("approval_pending",true).eq("approval_excluded",Boolean(pet.approval_excluded)).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
     if(priceError)throw priceError;
     if(!data)throw new Error("Este item não está mais disponível para aprovação. Atualize a lista.");
     const {error:publishError}=await supabase.rpc("publish_changes");
     if(publishError){
-     const {error:rollbackError}=await supabase.from("pets").update({approval_pending:true}).eq("id",pet.id).eq("approval_excluded",false);
+     const {error:rollbackError}=await supabase.from("pets").update({approval_pending:true,approval_excluded:Boolean(pet.approval_excluded)}).eq("id",pet.id);
      throw new Error("Não foi possível publicar. "+publishError.message+(rollbackError?" · Não consegui devolver o item à fila: "+rollbackError.message:" · O item voltou para a pré-aprovação."));
     }
     selectedPreapprovalIds.delete(String(pet.id));preapprovalItems=preapprovalItems.filter(item=>item.id!==pet.id);renderPreapproval();await loadPets();
@@ -1403,7 +1403,7 @@ async function applyPreapprovalBulkPrice(){
  const button=document.querySelector("#preapproval-apply-bulk-price");
  if(button)button.disabled=true;
  try{
-  const {data,error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).in("id",ids).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id");
+  const {data,error}=await supabase.from("pets").update({price:value,updated_at:new Date().toISOString()}).in("id",ids).eq("approval_pending",true).eq("archived",false).gt("quantity",0).select("id");
   if(error)throw error;
   const updated=new Set((data||[]).map(item=>String(item.id)));
   if(updated.size!==ids.length){
@@ -1429,11 +1429,13 @@ async function approveSelectedPreapproval(){
  const button=document.querySelector("#preapproval-approve-selected");
  const selectAll=document.querySelector("#preapproval-select-all");
  if(button)button.disabled=true;if(selectAll)selectAll.disabled=true;
- preapprovalStatus.textContent="Aprovando "+updates.length+" item(ns)...";
+ preapprovalStatus.textContent="Aprovando "+updates.length+" item(ns), inclusive os marcados como excluídos, e publicando...";
  const changed=[];
  try{
+  const {data:sessionData}=await supabase.auth.getUser();if(!sessionData?.user||!currentUser||sessionData.user.id!==currentUser.id)throw new Error("Sessão de administradora inválida. Entre novamente no painel.");
   for(const item of updates){
-   const {data,error}=await supabase.from("pets").update({price:item.price,approval_pending:false,updated_at:new Date().toISOString()}).eq("id",item.id).eq("approval_pending",true).eq("approval_excluded",false).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
+   const pet=rows.find(row=>String(row.id)===String(item.id));
+   const {data,error}=await supabase.from("pets").update({price:item.price,approval_pending:false,approval_excluded:false,updated_at:new Date().toISOString()}).eq("id",item.id).eq("approval_pending",true).eq("approval_excluded",Boolean(pet?.approval_excluded)).eq("archived",false).gt("quantity",0).select("id").maybeSingle();
    if(error)throw error;
    if(!data)throw new Error("Um dos itens selecionados não está mais disponível. A lista será atualizada.");
    changed.push(item.id);
@@ -1443,9 +1445,9 @@ async function approveSelectedPreapproval(){
   const approved=new Set(changed.map(String));
   selectedPreapprovalIds.clear();preapprovalItems=preapprovalItems.filter(p=>!approved.has(String(p.id)));
   await loadPreapproval();await loadPets();
-  preapprovalStatus.textContent=changed.length+" item(ns) aprovado(s) e publicado(s)! 💚";
+  preapprovalStatus.textContent=changed.length+" item(ns) aprovado(s) e publicado(s)! Os itens excluídos foram liberados. 💚";
  }catch(error){
-  if(changed.length)await supabase.from("pets").update({approval_pending:true}).in("id",changed).eq("approval_excluded",false);
+  if(changed.length){for(const id of changed){const original=rows.find(row=>String(row.id)===String(id));await supabase.from("pets").update({approval_pending:true,approval_excluded:Boolean(original?.approval_excluded)}).eq("id",id);}}
   preapprovalStatus.textContent="Não consegui concluir a aprovação em lote: "+error.message+" Os itens foram mantidos na fila sempre que possível.";
   await loadPreapproval();
  }finally{if(selectAll)selectAll.disabled=false;updatePreapprovalSelection(preapprovalVisibleRows());}
