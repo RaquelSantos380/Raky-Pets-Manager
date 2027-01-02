@@ -519,11 +519,13 @@ function openCart() {
         console.warn("Notificação por e-mail não enviada:", mailError);
       }
 
-      notice.textContent = Number(created.final_total ?? created.total ?? total)===0 ? "Pedido enviado! Pagamento realizado com pontinhos." : "Pedido criado! Faça o Pix e confirme o pagamento abaixo.";
+      notice.textContent = "Pedido enviado! " + (Number(created.final_total ?? created.total ?? total)===0 ? "Pagamento realizado com pontinhos." : "O Pix será conferido manualmente.");
       form.remove();
       const summary = document.createElement("p");
       summary.className = "payment-summary";
       summary.textContent = "Nome: " + customerName + " · Roblox: " + customerNick + " · Código: " + orderCode;
+      const copyOrderCode=document.createElement("button");copyOrderCode.type="button";copyOrderCode.className="secondary-action";copyOrderCode.textContent="Copiar código do pedido";copyOrderCode.onclick=async()=>{try{await navigator.clipboard.writeText(orderCode);copyOrderCode.textContent="Código copiado!";}catch{copyOrderCode.textContent=orderCode;}};
+      summary.append(copyOrderCode);
       const friendLink = document.createElement("a");
       friendLink.className = "roblox-friend-action";
       friendLink.href = "https://www.roblox.com/pt/users/3259941596/profile";
