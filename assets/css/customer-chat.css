@@ -41,3 +41,12 @@
 
 /* Native hidden state must win over badge display rules. */
 .raky-chat-badge[hidden],.chat-admin-badge[hidden],.admin-chat-unread[hidden]{display:none!important}
+
+
+/* Corrige a sobreposição do atalho de chat com ações do catálogo/pedidos.
+   O botão participa do fluxo do cabeçalho; somente o painel da conversa é flutuante. */
+.site-header{flex-wrap:wrap}
+.raky-chat-launcher{position:static;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;min-height:46px;margin-left:auto;white-space:nowrap;cursor:pointer}
+@media(max-width:600px){
+ .raky-chat-launcher{min-height:46px;padding:12px 14px;margin-left:auto;max-width:100%;}
+}
