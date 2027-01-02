@@ -52,7 +52,7 @@ if(header){
 const bottomNav=document.createElement("nav");
 bottomNav.className="raky-bottom-nav";
 bottomNav.setAttribute("aria-label","Navegação da loja");
-const navButton=(label,icon,action)=>{const b=document.createElement("button");b.type="button";b.className="raky-bottom-nav-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+label+'</small>';b.addEventListener("click",action);bottomNav.append(b);return b;};
+const navButton=(label,icon,action)=>{const b=document.createElement("button");b.type="button";b.className="raky-bottom-nav-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+label+'</small>';b.addEventListener("click",()=>{bottomNav.querySelectorAll(".raky-bottom-nav-item").forEach(item=>item.classList.remove("is-active"));b.classList.add("is-active");action();});bottomNav.append(b);return b;};
 navButton("Comprar","🐾",()=>{document.querySelector(".catalog-controls")?.scrollIntoView({behavior:"smooth",block:"start"});document.querySelector("#search-input")?.focus({preventScroll:true});});
 navButton("Vender","♡",()=>{const sell=document.querySelector(".sell-pet-entry");if(sell)sell.click();else document.querySelector(".request-pet-button")?.click();});
 const cartNav=navButton("Carrinho","🛒",()=>{const cart=document.querySelector(".cart-bar");if(cart&&!cart.hidden)cart.click();else{document.querySelector(".catalog-controls")?.scrollIntoView({behavior:"smooth",block:"center"});document.querySelector("#search-input")?.focus({preventScroll:true});}});
