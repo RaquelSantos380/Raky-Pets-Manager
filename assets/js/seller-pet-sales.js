@@ -64,14 +64,14 @@ if(requestButton&&isSupabaseConfigured){
   if(tc.startsWith(qc))return 1050;
   if(tc.includes(qc))return 950+qc.length;
   const distance=editDistance(qc,tc),ratio=1-distance/Math.max(qc.length,tc.length);
-  const allowed=Math.max(1,Math.floor(Math.min(qc.length,tc.length)*0.22));
+  const allowed=Math.max(1,Math.ceil(Math.min(qc.length,tc.length)*0.22));
   if(distance<=allowed&&ratio>=0.78)return Math.round(700+ratio*200);
   const qt=q.split(" ").filter(Boolean),tt=t.split(" ").filter(Boolean);
   const scores=qt.map(token=>{
    let best=0;
    for(const candidate of tt){
     const d=editDistance(token,candidate),r=1-d/Math.max(token.length,candidate.length);
-    if(d<=Math.max(1,Math.floor(Math.min(token.length,candidate.length)*0.22))&&r>=0.78)best=Math.max(best,Math.round(700+r*200));
+    if(d<=Math.max(1,Math.ceil(Math.min(token.length,candidate.length)*0.22))&&r>=0.78)best=Math.max(best,Math.round(700+r*200));
    }
    return best;
   });
