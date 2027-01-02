@@ -46,18 +46,36 @@ if(requestButton&&isSupabaseConfigured){
   if(name.includes("fox")&&!aliases.includes("raposa"))aliases.push("raposa");
   return aliases.map(normalize);
  }
+ function editDistance(a,b){
+  const left=compact(a),right=compact(b);
+  let prev=Array.from({length:right.length+1},(_,i)=>i);
+  for(let i=1;i<=left.length;i++){
+   const next=[i];
+   for(let j=1;j<=right.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(left[i-1]===right[j-1]?0:1));
+   prev=next;
+  }
+  return prev[right.length];
+ }
  function searchScore(query,text){
   if(!text)return 0;
   const q=normalize(query),qc=compact(q),t=normalize(text),tc=compact(t);
-  if(!qc)return 0;
+  if(!qc||!tc)return 0;
   if(qc===tc)return 1200;
-  if(tc.startsWith(qc))return 1000;
-  if(tc.includes(qc))return 900+qc.length;
+  if(tc.startsWith(qc))return 1050;
+  if(tc.includes(qc))return 950+qc.length;
+  const distance=editDistance(qc,tc),ratio=1-distance/Math.max(qc.length,tc.length);
+  const allowed=Math.max(1,Math.floor(Math.min(qc.length,tc.length)*0.22));
+  if(distance<=allowed&&ratio>=0.78)return Math.round(700+ratio*200);
   const qt=q.split(" ").filter(Boolean),tt=t.split(" ").filter(Boolean);
-  const matched=qt.filter(token=>tt.some(candidate=>candidate===token||candidate.startsWith(token))).length;
-  if(matched===qt.length&&matched>0)return 700+matched*20+qc.length;
-  if(matched>0)return 100+matched*10;
-  return 0;
+  const scores=qt.map(token=>{
+   let best=0;
+   for(const candidate of tt){
+    const d=editDistance(token,candidate),r=1-d/Math.max(token.length,candidate.length);
+    if(d<=Math.max(1,Math.floor(Math.min(token.length,candidate.length)*0.22))&&r>=0.78)best=Math.max(best,Math.round(700+r*200));
+   }
+   return best;
+  });
+  return scores.length&&scores.every(score=>score>0)?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
  }
  function findPets(query){
   const q=normalize(query);if(q.length<2)return [];
