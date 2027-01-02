@@ -205,7 +205,15 @@ if(requestButton&&isSupabaseConfigured){
    recalc();
   }
   function renderSuggestions(){
-   suggestions.replaceChildren();const matches=findPets(searchInput.value);
+   suggestions.replaceChildren();
+   const queryWords=normalize(searchInput.value).split(" ").filter(Boolean);
+   const wantsMega=queryWords.includes("mega"),wantsNeon=queryWords.includes("neon");
+   const wantsFly=queryWords.includes("fly"),wantsRide=queryWords.includes("ride");
+   const requestedVariation=wantsMega?(wantsFly&&wantsRide?"MFR":wantsFly?"MF":wantsRide?"MR":"M"):
+    wantsNeon?(wantsFly&&wantsRide?"NFR":wantsFly?"NF":wantsRide?"NR":"N"):
+    wantsFly&&wantsRide?"FR":wantsFly?"F":wantsRide?"R":queryWords.includes("normal")?"Normal":null;
+   if(requestedVariation)searchVariation.value=requestedVariation;
+   const matches=findPets(searchInput.value);
    if(!searchInput.value.trim()){suggestions.append(node("p","sell-pet-muted","Comece digitando o nome em português ou inglês."));return;}
    if(!matches.length){suggestions.append(node("p","sell-pet-muted","Nenhum pet encontrado. Você pode usar “Não sei o nome” e enviar a foto para avaliação manual."));return;}
    for(const pet of matches){
