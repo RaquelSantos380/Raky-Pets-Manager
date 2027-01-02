@@ -859,7 +859,7 @@ function updatePreapprovalSelection(rows){
  const approveSelected=document.querySelector("#preapproval-approve-selected");
  if(count)count.textContent=selectedVisible+" selecionado(s)";
  if(selectAll){selectAll.checked=rows.length>0&&selectedVisible===rows.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<rows.length;}
- if(approveSelected){approveSelected.disabled=selectedVisible===0;approveSelected.textContent=selectedVisible?"Aprovar selecionados ("+selectedVisible+")":"Aprovar selecionados";}
+ if(approveSelected){approveSelected.disabled=selectedVisible===0;approveSelected.textContent=selectedVisible?"Aprovar selecionados e publicar ("+selectedVisible+")":"Aprovar selecionados e publicar";}
  const bulkPriceButton=document.querySelector("#preapproval-apply-bulk-price");
  if(bulkPriceButton)bulkPriceButton.disabled=selectedVisible===0;
  for(const id of [...selectedPreapprovalIds])if(!preapprovalItems.some(p=>String(p.id)===id))selectedPreapprovalIds.delete(id);
@@ -1273,7 +1273,8 @@ function renderPreapproval(){
  if(!preapprovalGrid)return;
  const rows=preapprovalVisibleRows();
  preapprovalGrid.replaceChildren();
- preapprovalStatus.textContent=rows.length+" item(ns) elegíveis encontrados, incluindo registros marcados como excluídos. Itens arquivados ou sem estoque não aparecem.";
+ const excludedCount=rows.filter(p=>p.approval_excluded).length;
+ preapprovalStatus.textContent=rows.length+" item(ns) elegíveis encontrados · "+excludedCount+" com selo Excluído. Marque “Selecionar todos” para liberar a fila inteira e publicar.";
  updatePreapprovalSelection(rows);
  if(!rows.length){preapprovalGrid.append(node("div","notice","Nenhum item encontrado com esses filtros. 💚"));return;}
  for(const pet of rows){
