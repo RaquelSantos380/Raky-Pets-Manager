@@ -1124,7 +1124,7 @@ function openRobloxNickEditor(required=false){
  panel.append(title,intro,form,notice);overlay.append(panel);document.body.append(overlay);input.focus();
 }
 accountButton.addEventListener("click",async()=>{
- if(signedInUser){await supabase.auth.signOut();return;}
+ if(signedInUser){document.querySelector(".raky-bottom-nav-item:last-child")?.click();return;}
  accountButton.disabled=true;accountButton.textContent="Abrindo Google...";
  const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
  if(error){accountHint.textContent="Não foi possível iniciar o login: "+error.message;accountButton.disabled=false;accountButton.textContent="Entrar com Google";}
@@ -1134,7 +1134,7 @@ customerHistoryButton.addEventListener("click",()=>{showingCustomerHistory=!show
 supabase?.auth.onAuthStateChange((_event,session)=>{
  signedInUser=session?.user||null;
  accountButton.disabled=false;
- if(signedInUser){accountButton.textContent="Sair";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
+ if(signedInUser){accountButton.textContent="Minha conta";ordersShortcut.hidden=false;refreshOrders.hidden=false;editRobloxNickButton.hidden=false;accountLoginButton.hidden=true;window.setTimeout(()=>claimPendingOrders(signedInUser),0);if(!getSavedRobloxNick())openRobloxNickEditor(true);if(!accountArea.hidden)window.setTimeout(loadCustomerOrders,0);}
  else{accountButton.textContent="Entrar com Google";updateOrdersShortcut(0);ordersShortcut.hidden=false;refreshOrders.hidden=true;editRobloxNickButton.hidden=true;accountLoginButton.hidden=false;accountHint.textContent="Meus pedidos";loadCustomerOrders();}
 });
 
