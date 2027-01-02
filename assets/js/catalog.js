@@ -276,7 +276,34 @@ const PT_ITEM_NAMES = {
   "dog house":"Casinha de Cachorro"
 };
 function normalizeSearchText(value) {
-  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").trim();
+  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").replace(/[\\s-]+/g, " ").trim();
+}
+function compactSearchText(value) {
+  return normalizeSearchText(value).replace(/[^a-z0-9]/g, "");
+}
+function catalogVariationSearchName(value) {
+  const code=String(value||"").trim().toUpperCase();
+  return ({M:"mega neon",MR:"mega neon ride",MF:"mega neon fly",MFR:"mega neon fly ride",N:"neon",NR:"neon ride",NF:"neon fly",NFR:"neon fly ride",F:"fly",R:"ride",FR:"fly ride"})[code]||"";
+}
+function catalogPetSearchScore(query, pet) {
+  const name=normalizeSearchText(pet.name+" "+getPortugueseItemName(pet.name));
+  const variation=catalogVariationSearchName(pet.variation);
+  const full=normalizeSearchText(name+" "+variation);
+  const q=normalizeSearchText(query), qc=compactSearchText(q), fc=compactSearchText(full), nc=compactSearchText(name);
+  if(!qc)return 1;
+  if(qc===fc)return 1200;
+  if(qc===nc)return variation?1050:1200;
+  if(fc.startsWith(qc))return 1000;
+  if(nc===qc)return 1100;
+  if(nc.includes(qc))return 900+qc.length;
+  const queryTokens=q.split(/\\s+/).filter(Boolean);
+  const nameTokens=name.split(/\\s+/).filter(Boolean);
+  const allTokens=queryTokens.every(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))||variation.split(/\\s+/).some(candidate=>candidate===token));
+  if(allTokens)return 700+queryTokens.length*20+qc.length;
+  const matched=queryTokens.filter(token=>nameTokens.some(candidate=>candidate===token||candidate.startsWith(token))).length;
+  if(matched===queryTokens.length&&matched>0)return 700+matched*20;
+  if(matched>0)return 100+matched*10;
+  return 0;
 }
 function getPortugueseItemName(officialName) {
   return PT_ITEM_NAMES[normalizeSearchText(officialName)] || "";
@@ -573,37 +600,20 @@ function showFirstVisitGuides() {
 }
 
 function render() {
-  const term = normalizeSearchText(search.value);
-  let rows = pets.filter((pet) => {
-    const portugueseName = getPortugueseItemName(pet.name);
-    const text = normalizeSearchText(`${pet.name} ${portugueseName} ${pet.variation || ""}`);
-    const petVariation = (pet.variation || "Normal").trim().toUpperCase();
-    const variationGroups = {
-      M: ["M", "MR", "MF"],
-      MFR: ["MFR"],
-      NFR: ["NFR"],
-      N: ["N", "NF", "NR"],
-      R: ["R"],
-      P: ["P"],
-      F: ["F"],
-      FR: ["FR"],
-      B: ["B"],
-      V: ["V"],
-      G: ["G"],
-      C: ["C"],
-      S: ["S"],
-      normal: ["", "NORMAL"],
-      outros: ["T"]
-    };
-    const matchesVariation = !variation.value ||
-      (variation.value === "pets" ? !["P", "B", "V", "G", "C", "S"].includes(petVariation) :
-       (variationGroups[variation.value] || []).includes(petVariation));
-    return text.includes(term) && matchesVariation && Number(pet.quantity) > 0;
-  });
+  const term = search.value;
+  let rows = pets.map(pet => ({pet, matchScore:catalogPetSearchScore(term,pet)}))
+    .filter(({pet,matchScore}) => matchScore>0 && Number(pet.quantity)>0 && (() => {
+      const petVariation=(pet.variation||"Normal").trim().toUpperCase();
+      const variationGroups={M:["M","MR","MF"],MFR:["MFR"],NFR:["NFR"],N:["N","NF","NR"],R:["R"],P:["P"],F:["F"],FR:["FR"],B:["B"],V:["V"],G:["G"],C:["C"],S:["S"],normal:["","NORMAL"],outros:["T"]};
+      return !variation.value || (variation.value==="pets" ? !["P","B","V","G","C","S"].includes(petVariation) : (variationGroups[variation.value]||[]).includes(petVariation));
+    })())
+    .sort((a,b)=>b.matchScore-a.matchScore)
+    .map(item=>item.pet);
 
-  if (sortMode === "price-asc") rows.sort((a, b) => Number(a.price) - Number(b.price));
-  else if (sortMode === "price-desc") rows.sort((a, b) => Number(b.price) - Number(a.price));
-  else rows.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const bestScore=rows.length?catalogPetSearchScore(term,rows[0]):0;
+  const ranked=rows.map(pet=>({pet,score:catalogPetSearchScore(term,pet)}));
+  ranked.sort((a,b)=>b.score-a.score || (sortMode==="price-asc"?Number(a.pet.price)-Number(b.pet.price):sortMode==="price-desc"?Number(b.pet.price)-Number(a.pet.price):a.pet.name.localeCompare(b.pet.name,"pt-BR")));
+  rows=ranked.map(item=>item.pet);
 
   count.textContent = `${rows.length} pet(s) disponível(is)`;
   grid.replaceChildren();
