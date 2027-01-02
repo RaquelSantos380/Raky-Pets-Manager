@@ -5,9 +5,11 @@ const header=document.querySelector(".site-header");
 const accountArea=document.querySelector("#customer-orders-area");
 if(!header||!accountArea||!isSupabaseConfigured) console.warn("Área de encomendas indisponível.");
 else {
- const requestButton=document.createElement("button");
+ const existingRequestButtons=[...header.querySelectorAll(".request-pet-button")];
+ const requestButton=existingRequestButtons.shift()||document.createElement("button");
+ existingRequestButtons.forEach(button=>button.remove());
  requestButton.type="button";requestButton.className="request-pet-button";requestButton.textContent="✧ Encomendar pet";
- header.append(requestButton);
+ if(!requestButton.isConnected)header.append(requestButton);
  const requestArea=document.createElement("section");
  requestArea.className="pet-request-area";
  requestArea.innerHTML='<div class="pet-request-heading"><div><strong>Encomendas personalizadas</strong><p>Peça um pet que não encontrou no catálogo.</p></div><button type="button" class="pet-request-close" aria-label="Fechar">✕</button></div><div class="pet-request-list" aria-live="polite"></div>';
