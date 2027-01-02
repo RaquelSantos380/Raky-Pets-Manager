@@ -826,3 +826,146 @@ html,body{max-width:100%;overflow-x:clip}
   .site-header>.request-pet-button{grid-column:1!important}
   .site-header>.raky-chat-launcher{grid-column:2!important}
 }
+
+
+/* v20270102-06 — topo enxuto: ações reunidas em um menu de perfil */
+.site-header{
+  position:relative!important;
+  z-index:40!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  min-height:76px!important;
+  padding:12px clamp(16px,5vw,64px)!important;
+  overflow:visible!important;
+}
+.site-header>.brand{
+  flex:0 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+}
+.header-menu-shell{
+  position:relative;
+  flex:0 0 auto;
+  margin-left:auto;
+}
+.header-menu-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-width:96px;
+  min-height:46px;
+  padding:9px 15px;
+  border:1px solid #dfe8da;
+  border-radius:15px;
+  background:#f4f7f0;
+  color:#456b4c;
+  font:inherit;
+  font-size:.9rem;
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 3px 12px #394b320a;
+  -webkit-tap-highlight-color:transparent;
+}
+.header-menu-trigger svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.header-menu-trigger:hover,.header-menu-trigger.is-open{
+  background:#eaf2e6;border-color:#cbdcc5;
+}
+.header-menu-trigger:focus-visible,.header-menu-action:focus-visible{
+  outline:3px solid #a9c2a1;outline-offset:2px;
+}
+.header-menu-panel{
+  position:absolute;
+  top:calc(100% + 10px);
+  right:0;
+  z-index:100;
+  display:grid;
+  gap:5px;
+  width:min(286px,calc(100vw - 24px));
+  padding:9px;
+  border:1px solid #e1e8dc;
+  border-radius:18px;
+  background:#fffefa;
+  box-shadow:0 16px 44px #26352b24;
+}
+.header-menu-panel[hidden]{display:none!important}
+.header-menu-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:4px;
+  min-width:0;
+  padding:6px 7px;
+  border-radius:12px;
+}
+.header-menu-row+.header-menu-row{border-top:1px solid #f0f1e9}
+.header-menu-label{
+  padding:0 5px;
+  color:#879082;
+  font-size:.68rem;
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.site-header .header-menu-action{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:46px!important;
+  margin:0!important;
+  padding:10px 12px!important;
+  border:0!important;
+  border-radius:11px!important;
+  background:#f3f6ef!important;
+  color:#456b4c!important;
+  box-shadow:none!important;
+  font:inherit!important;
+  font-size:.88rem!important;
+  font-weight:750!important;
+  line-height:1.25!important;
+  text-align:left!important;
+  text-decoration:none!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  cursor:pointer;
+}
+.site-header .header-menu-action:hover{background:#e8f0e4!important}
+.site-header .header-menu-action:disabled{opacity:.65;cursor:wait}
+.site-header .header-menu-action .raky-chat-badge{margin-left:auto}
+.site-header .header-menu-action.account-button span{
+  flex:0 0 22px;width:22px;height:22px;
+}
+@media(max-width:600px){
+  .site-header{
+    min-height:66px!important;
+    gap:10px!important;
+    padding:9px 14px!important;
+  }
+  .brand{font-size:1rem!important;gap:8px!important}
+  .brand-mark{width:37px!important;height:37px!important;font-size:1.2rem!important}
+  .brand small{font-size:.48rem!important}
+  .header-menu-trigger{
+    min-width:84px;min-height:46px;padding:8px 12px;
+    border-radius:14px;font-size:.82rem;
+  }
+  .header-menu-panel{
+    top:calc(100% + 7px);
+    right:0;
+    width:min(280px,calc(100vw - 20px));
+  }
+}
+@media(max-width:360px){
+  .site-header{padding-left:10px!important;padding-right:10px!important}
+  .brand{font-size:.92rem!important}
+  .header-menu-trigger{min-width:78px;padding:8px 9px}
+}
